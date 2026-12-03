@@ -7,8 +7,10 @@ from typing import Any
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from . import packing
+from .actions import ACTION_SPACE_SIZE
 
 
 def gae(
@@ -57,12 +59,146 @@ def late_rows(player_vec: np.ndarray, first_turn: int) -> np.ndarray:
     return player_vec[:, 0] * TURN_SCALE >= first_turn - 0.5
 
 
+def own_targets(
+    tr: dict[str, np.ndarray], horizons: tuple[int, ...], last_turn: int | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """The seat's own Health as auxiliary targets, from one trajectory's arrays: `(target, mask)`,
+    float32 and bool `[T, H]`, one column per horizon `k` (a positive number of turns).
+
+    A turn's effective Health is its Health plus Armor at its first decision. For a decision on turn
+    `t >= 1`, the target is the share of that the seat still has on turn `t + k` (clipped to 0..1),
+    if the trajectory has a decision then; 0 if it has none and the seat was knocked out (`done`, a
+    place above 1, and with `last_turn`, a last turn before it: a lobby cut off there places the
+    seats still alive); else the entry is masked. The hero phase (turn 0) is masked."""
+    if any(k < 1 for k in horizons):
+        raise ValueError(f"own-Health horizons are positive numbers of turns: {horizons}")
+    pv = tr["player_vec"]
+    T, H = len(pv), len(horizons)
+    target = np.zeros((T, H), dtype=np.float32)
+    mask = np.zeros((T, H), dtype=np.bool_)
+    if T == 0:
+        return target, mask
+    turn = np.rint(pv[:, 0] * TURN_SCALE).astype(np.int64)
+    eff = 30.0 * pv[:, 1] + 10.0 * pv[:, 2]
+    first: dict[int, int] = {}
+    for i in range(T):
+        first.setdefault(int(turn[i]), i)
+    last = int(turn.max())
+    out = bool(tr["done"]) and int(tr["place"]) > 1 and (last_turn is None or last < last_turn)
+    for j, k in enumerate(horizons):
+        for t, i in first.items():
+            if t < 1:
+                continue
+            rows = turn == t
+            if t + k in first:
+                target[rows, j] = min(max(eff[first[t + k]] / max(eff[i], 1.0), 0.0), 1.0)
+                mask[rows, j] = True
+            elif out:
+                mask[rows, j] = True
+    return target, mask
+
+
+def value_targets(place_probs: np.ndarray, turn_end: np.ndarray, place: int, lam: float) -> np.ndarray:
+    """The place distribution each decision of one trajectory is trained towards, float32 `[T, K]`.
+
+    The decisions up to and including each `turn_end` are one segment (a turn, or the hero phase), and
+    the decisions after the last one, if any, are a last segment. With `m[k]` the mean of `place_probs`
+    over segment `k`, the last segment's target is the one-hot of the final `place` (1-based), and going
+    backward `G[k] = (1 - lam) * m[k + 1] + lam * G[k + 1]`; every decision's target is its segment's.
+    With `lam` 1 that is the final place on every row, with 0 the next segment's own prediction. A seat
+    whose place is unknown (0) gets zeros, which the loss skips."""
+    T, K = place_probs.shape
+    out = np.zeros((T, K), dtype=np.float32)
+    if T == 0 or place <= 0:
+        return out
+    ends = np.asarray(turn_end, dtype=np.bool_)
+    segment = np.cumsum(ends) - ends  # the number of turn ends before each decision
+    n = int(segment[-1]) + 1
+    counts = np.bincount(segment, minlength=n).astype(np.float32)
+    mean = np.zeros((n, K), dtype=np.float32)
+    np.add.at(mean, segment, place_probs)
+    mean /= counts[:, None]
+    goal = np.zeros((n, K), dtype=np.float32)
+    goal[n - 1, min(place, K) - 1] = 1.0
+    for k in range(n - 2, -1, -1):
+        goal[k] = (1.0 - lam) * mean[k + 1] + lam * goal[k + 1]
+    return goal[segment]
+
+def place_predictions(
+    model: torch.nn.Module, trajectories: list[dict[str, np.ndarray]], device: torch.device, minibatch: int = 8192
+) -> tuple[list[np.ndarray], dict[str, float]]:
+    """The network's place distribution (softmax of the value logits, float32 `[T, K]`) at every
+    decision of each trajectory, and over the searched rows `search_kl` (the mean KL from the search's
+    policy to the network's) and `search_agree` (the share where both pick the same first action)."""
+    model.eval()
+    k = int(model.config.get("value_places", 0))
+    preds = [np.zeros((len(t["actions"]), k), np.float32) for t in trajectories]
+    # Whole trajectories to a block, up to `minibatch` rows (a longer trajectory is a block of its own).
+    blocks: list[list[int]] = []
+    size = 0
+    for i, t in enumerate(trajectories):
+        n = len(t["actions"])
+        if n == 0:
+            continue
+        if not blocks or size + n > minibatch:
+            blocks.append([])
+            size = 0
+        blocks[-1].append(i)
+        size += n
+    kl_sum, agree_sum, n_searched = 0.0, 0, 0
+    with torch.inference_mode():
+        for block in blocks:
+            ts = [trajectories[i] for i in block]
+            every = [np.arange(len(t["actions"])) for t in ts]
+            pv = np.concatenate([t["player_vec"] for t in ts]).astype(np.float32)
+            ci = np.concatenate([t["slot_card_ids"] for t in ts]).astype(np.int64)
+            # Dense float32: float16 is not supported on every device (MPS).
+            nf = np.concatenate([packing.unpack_rows(t["num_ptr"], t["num_idx"], t["num_val"], r) for t, r in zip(ts, every)])
+            mk = np.concatenate([packing.unpack_mask(t["mask_bits"], r) for t, r in zip(ts, every)])
+            logits, _, value_logits = model(
+                *(torch.from_numpy(x).to(device) for x in (pv, ci, nf, mk)), return_value_logits=True
+            )
+            probs = F.softmax(value_logits.float(), dim=-1).cpu().numpy()
+            at = 0
+            for i, r in zip(block, every):
+                preds[i] = probs[at : at + len(r)]
+                at += len(r)
+            if not any("search_policy" in t for t in ts):
+                continue
+            target = torch.from_numpy(
+                np.concatenate(
+                    [
+                        t["search_policy"].astype(np.float32)
+                        if "search_policy" in t
+                        else np.zeros((len(r), ACTION_SPACE_SIZE), np.float32)
+                        for t, r in zip(ts, every)
+                    ]
+                )
+            ).to(device)
+            s = target.sum(-1) > 0.5
+            if bool(s.any()):
+                logp = F.log_softmax(logits.float()[s], dim=-1)
+                tg = target[s]
+                kl = torch.where(tg > 0, tg * (tg.clamp_min(1e-30).log() - logp), torch.zeros_like(tg)).sum(-1)
+                kl_sum += float(kl.sum())
+                agree_sum += int((logp.argmax(-1) == tg.argmax(-1)).sum())
+                n_searched += int(s.sum())
+    metrics = {
+        "search_kl": kl_sum / n_searched if n_searched else 0.0,
+        "search_agree": agree_sum / n_searched if n_searched else 0.0,
+    }
+    return preds, metrics
+
+
 def build_batch(
     trajectories: list[dict[str, np.ndarray]],
     gamma: float,
     lam: float,
     lam_per: str = "turn",
     first_turn: int | None = None,
+    place_targets: list[np.ndarray] | None = None,
+    own_horizons: tuple[int, ...] = (),
+    last_turn: int | None = None,
 ) -> dict[str, Any]:
     """Concatenate trajectories (`Trajectory.arrays`) into one training batch, with advantages and
     returns. `slot_num_feats` stays float16 (`ppo_update` casts each minibatch). Packed trajectories
@@ -70,7 +206,12 @@ def build_batch(
     `ppo_update` densifies each minibatch); packed and dense ones cannot be mixed. `places` is each
     decision's trajectory's final place, 0-based (-1 if unknown): the placement critic's target.
     When every trajectory has `aux_target` and `aux_mask` (`PlayOptions.aux_probe`), they are carried
-    too (float32 `[N, H]` and bool `[N, H]`).
+    too (float32 `[N, H]` and bool `[N, H]`). With `own_horizons`, the columns of `own_targets` (with
+    `last_turn`) follow them, or are the only ones if the trajectories have none.
+
+    With `place_targets` (one float `[T, K]` array per trajectory, in order), the batch carries
+    `place_target`, float32 `[N, K]`: the placement critic's soft target (`value_targets`), which
+    `ppo_update` uses in place of `places`.
 
     With `first_turn`, the batch holds only the decisions of that turn and later (`late_rows`), for a
     learner that plays from there (`train_lobby --late-from`). Their advantages and returns are those
@@ -85,9 +226,13 @@ def build_batch(
     if packed:
         csr = []
     advs, rets, values, places = [], [], [], []
-    aux = bool(trajectories) and all("aux_target" in tr for tr in trajectories)
+    probe = bool(trajectories) and all("aux_target" in tr for tr in trajectories)
+    aux = probe or (bool(trajectories) and bool(own_horizons))
+    if place_targets is not None and len(place_targets) != len(trajectories):
+        raise ValueError("place_targets: one array per trajectory")
+    soft: list[np.ndarray] = []
     aux_cols: dict[str, list[np.ndarray]] = {"aux_target": [], "aux_mask": []}
-    for tr in trajectories:
+    for n, tr in enumerate(trajectories):
         a, r = gae(tr["rewards"], tr["values"], tr["turn_end"], bool(tr["done"]), gamma, lam, lam_per)
         # Every decision, or those of `first_turn` and later.
         keep = slice(None) if first_turn is None else np.flatnonzero(late_rows(tr["player_vec"], first_turn))
@@ -104,9 +249,14 @@ def build_batch(
                 if first_turn is None
                 else packing.select_rows(tr["num_ptr"], tr["num_idx"], tr["num_val"], keep)
             )
+        if place_targets is not None:
+            soft.append(np.asarray(place_targets[n], dtype=np.float32)[keep])
         if aux:
-            for k in aux_cols:
-                aux_cols[k].append(tr[k][keep])
+            parts = [(tr["aux_target"], tr["aux_mask"])] if probe else []
+            if own_horizons:
+                parts.append(own_targets(tr, own_horizons, last_turn))
+            aux_cols["aux_target"].append(np.concatenate([p[0][keep] for p in parts], axis=1).astype(np.float32))
+            aux_cols["aux_mask"].append(np.concatenate([p[1][keep] for p in parts], axis=1).astype(np.bool_))
     if packed:
         num_ptr, num_idx, num_val = packing.concat_packed(csr)
         feats: dict[str, Any] = {
@@ -124,8 +274,12 @@ def build_batch(
     if aux:
         feats["aux_target"] = torch.from_numpy(np.concatenate(aux_cols["aux_target"]))
         feats["aux_mask"] = torch.from_numpy(np.concatenate(aux_cols["aux_mask"]))
+    extra: dict[str, Any] = {}
+    if place_targets is not None:
+        extra["place_target"] = torch.from_numpy(np.concatenate(soft).astype(np.float32))
     return {
         **feats,
+        **extra,
         "player_vec": torch.from_numpy(np.concatenate(cols["player_vec"])),
         "slot_card_ids": torch.from_numpy(np.concatenate(cols["slot_card_ids"]).astype(np.int64)),
         "actions": torch.from_numpy(np.concatenate(cols["actions"])),
@@ -158,6 +312,10 @@ def ppo_update(
     With `aux_coef > 0`, a model with aux heads and a batch with `aux_target`/`aux_mask`, the loss
     adds `aux_coef` times the binary cross-entropy of the aux logits against the probe targets,
     averaged over the unmasked entries (0 if there are none). Reported as `aux_loss`.
+
+    With a placement critic and a batch with `place_target` (`build_batch`), the value loss is the soft
+    cross-entropy to it, averaged over the rows whose target sums to more than 0.5 (0 if none: an
+    all-zero target is a place not known).
     """
     device = next(model.parameters()).device
     n = batch["actions"].shape[0]
@@ -166,6 +324,7 @@ def ppo_update(
     stats: dict[str, list[float]] = {"policy_loss": [], "value_loss": [], "entropy": [], "kl": [], "clip_frac": [], "aux_loss": []}
     aux_on = aux_coef > 0 and model.config.get("aux_heads", 0) > 0 and "aux_target" in batch
     placement = model.config.get("value_places", 0) > 0
+    soft = placement and "place_target" in batch
     model.train()
     stop = False
     epochs_run = 0
@@ -200,7 +359,12 @@ def ppo_update(
             ratio = log_ratio.exp()
             a = adv[idx].to(device)
             policy_loss = -torch.min(ratio * a, ratio.clamp(1 - clip_eps, 1 + clip_eps) * a).mean()
-            if placement:
+            if soft:
+                target = batch["place_target"][idx].to(device)
+                known = target.sum(-1) > 0.5
+                ce = -(target * torch.log_softmax(value_logits, dim=-1)).sum(-1)
+                value_loss = (ce * known).sum() / known.sum() if bool(known.any()) else value_logits.sum() * 0.0
+            elif placement:
                 value_loss = nn.functional.cross_entropy(
                     value_logits, batch["places"][idx].to(device), ignore_index=-1
                 )

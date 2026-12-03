@@ -64,6 +64,7 @@ from .behavior import behavior_stats, format_behavior
 from .device import cpu_state_dict, empty_cache, pick_device
 from .evaluate import evaluate, format_result
 from .play import LEARNER, GameSpec, LostPlay, Player, PlayOptions
+from .ppo import place_predictions, value_targets
 from .probe import ProbeSpec
 from .search import SearchSpec
 from .yardstick import YardstickSpec
@@ -82,12 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--window", type=int, default=16, help="iterations of games kept")
     p.add_argument("--reuse", type=float, default=3.0, help="rows drawn for the update per new row")
     p.add_argument("--warmup", type=int, default=4, help="iterations in the window before the first update")
-    p.add_argument(
-        "--value-lam",
-        type=float,
-        default=0.9,
-        help="the value target's weight on what follows the next turn (1: the final place alone)",
-    )
+    # `--value-lam` is `train_lobby`'s flag; the loop's default is below 1.
+    p.set_defaults(value_lam=0.9)
     p.add_argument("--policy-coef", type=float, default=1.0, help="weight of the policy loss")
     return p
 
@@ -121,33 +118,6 @@ def refuse(args: argparse.Namespace) -> None:
 
 
 # -- Targets --------------------------------------------------------------------------------------
-
-
-def value_targets(place_probs: np.ndarray, turn_end: np.ndarray, place: int, lam: float) -> np.ndarray:
-    """The place distribution each decision of one trajectory is trained towards, float32 `[T, K]`.
-
-    The decisions up to and including each `turn_end` are one segment (a turn, or the hero phase), and
-    the decisions after the last one, if any, are a last segment. With `m[k]` the mean of `place_probs`
-    over segment `k`, the last segment's target is the one-hot of the final `place` (1-based), and going
-    backward `G[k] = (1 - lam) * m[k + 1] + lam * G[k + 1]`; every decision's target is its segment's.
-    With `lam` 1 that is the final place on every row, with 0 the next segment's own prediction. A seat
-    whose place is unknown (0) gets zeros, which the loss skips."""
-    T, K = place_probs.shape
-    out = np.zeros((T, K), dtype=np.float32)
-    if T == 0 or place <= 0:
-        return out
-    ends = np.asarray(turn_end, dtype=np.bool_)
-    segment = np.cumsum(ends) - ends  # the number of turn ends before each decision
-    n = int(segment[-1]) + 1
-    counts = np.bincount(segment, minlength=n).astype(np.float32)
-    mean = np.zeros((n, K), dtype=np.float32)
-    np.add.at(mean, segment, place_probs)
-    mean /= counts[:, None]
-    goal = np.zeros((n, K), dtype=np.float32)
-    goal[n - 1, min(place, K) - 1] = 1.0
-    for k in range(n - 2, -1, -1):
-        goal[k] = (1.0 - lam) * mean[k + 1] + lam * goal[k + 1]
-    return goal[segment]
 
 
 def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.ndarray], lam: float) -> dict[str, np.ndarray]:
@@ -241,75 +211,6 @@ class Window:
                 }
             )
         return {k: torch.from_numpy(np.concatenate([p[k] for p in parts])) for k in parts[0]}
-
-
-# -- The network's reading of the games -----------------------------------------------------------
-
-
-def place_predictions(
-    model: torch.nn.Module, trajectories: list[dict[str, np.ndarray]], device: torch.device, minibatch: int = 8192
-) -> tuple[list[np.ndarray], dict[str, float]]:
-    """The network's place distribution (softmax of the value logits, float32 `[T, K]`) at every
-    decision of each trajectory, and over the searched rows `search_kl` (the mean KL from the search's
-    policy to the network's) and `search_agree` (the share where both pick the same first action)."""
-    model.eval()
-    k = int(model.config.get("value_places", 0))
-    preds = [np.zeros((len(t["actions"]), k), np.float32) for t in trajectories]
-    # Whole trajectories to a block, up to `minibatch` rows (a longer trajectory is a block of its own).
-    blocks: list[list[int]] = []
-    size = 0
-    for i, t in enumerate(trajectories):
-        n = len(t["actions"])
-        if n == 0:
-            continue
-        if not blocks or size + n > minibatch:
-            blocks.append([])
-            size = 0
-        blocks[-1].append(i)
-        size += n
-    kl_sum, agree_sum, n_searched = 0.0, 0, 0
-    with torch.inference_mode():
-        for block in blocks:
-            ts = [trajectories[i] for i in block]
-            every = [np.arange(len(t["actions"])) for t in ts]
-            pv = np.concatenate([t["player_vec"] for t in ts]).astype(np.float32)
-            ci = np.concatenate([t["slot_card_ids"] for t in ts]).astype(np.int64)
-            # Dense float32: float16 is not supported on every device (MPS).
-            nf = np.concatenate([packing.unpack_rows(t["num_ptr"], t["num_idx"], t["num_val"], r) for t, r in zip(ts, every)])
-            mk = np.concatenate([packing.unpack_mask(t["mask_bits"], r) for t, r in zip(ts, every)])
-            logits, _, value_logits = model(
-                *(torch.from_numpy(x).to(device) for x in (pv, ci, nf, mk)), return_value_logits=True
-            )
-            probs = F.softmax(value_logits.float(), dim=-1).cpu().numpy()
-            at = 0
-            for i, r in zip(block, every):
-                preds[i] = probs[at : at + len(r)]
-                at += len(r)
-            if not any("search_policy" in t for t in ts):
-                continue
-            target = torch.from_numpy(
-                np.concatenate(
-                    [
-                        t["search_policy"].astype(np.float32)
-                        if "search_policy" in t
-                        else np.zeros((len(r), ACTION_SPACE_SIZE), np.float32)
-                        for t, r in zip(ts, every)
-                    ]
-                )
-            ).to(device)
-            s = target.sum(-1) > 0.5
-            if bool(s.any()):
-                logp = F.log_softmax(logits.float()[s], dim=-1)
-                tg = target[s]
-                kl = torch.where(tg > 0, tg * (tg.clamp_min(1e-30).log() - logp), torch.zeros_like(tg)).sum(-1)
-                kl_sum += float(kl.sum())
-                agree_sum += int((logp.argmax(-1) == tg.argmax(-1)).sum())
-                n_searched += int(s.sum())
-    metrics = {
-        "search_kl": kl_sum / n_searched if n_searched else 0.0,
-        "search_agree": agree_sum / n_searched if n_searched else 0.0,
-    }
-    return preds, metrics
 
 
 def update(

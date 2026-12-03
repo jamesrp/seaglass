@@ -70,7 +70,7 @@ from .model import BattlegroundsMLP
 from .play import BOTS, LobbyConfig, LEARNER, SCHOOL_BUYS, GameSpec, LostPlay, Player, PlayOptions
 from .positioning import PositionSpec
 from .probe import ProbeSpec
-from .ppo import build_batch, ppo_update
+from .ppo import build_batch, place_predictions, ppo_update, value_targets
 from .transformer import EntityTransformer
 from .yardstick import YardstickSpec
 
@@ -308,7 +308,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--aux-horizons",
         default="0,2,4",
-        help="turns ahead the auxiliary head predicts the board probe at (comma-separated; 0 is this turn's board)",
+        help="turns ahead the auxiliary head predicts the board probe at (comma-separated; 0 is this turn's board; "
+        "none: no probe targets, with --aux-own)",
+    )
+    p.add_argument(
+        "--aux-own",
+        default="",
+        help="with --aux-coef: turns ahead (comma-separated, from 1) at which an auxiliary head predicts the share "
+        "of its Health and Armor the seat still has, from the trajectory itself (no fights). A head each, after "
+        "the probe's. An --init network without aux heads gains them",
+    )
+    p.add_argument(
+        "--value-lam",
+        type=float,
+        default=1.0,
+        help="at 1 the placement critic's target is the final place alone; below 1 the target of a decision on "
+        "turn t is (1 - L) * p(t+1) + L * target(t+1), where p(t+1) is the mean place distribution the network "
+        "gives the seat's decisions of the next turn and the last turn's target is the final place; the "
+        "predictions are made by the network as it stands before the update",
     )
     p.add_argument("--no-eval-probe", action="store_true", help="skip the per-turn board probe in ladder evaluations")
     p.add_argument(
@@ -348,11 +365,27 @@ def aux_horizons(args: argparse.Namespace) -> tuple[int, ...]:
     if getattr(args, "aux_coef", 0.0) <= 0:
         return ()
     try:
-        hs = tuple(int(x) for x in args.aux_horizons.split(",") if x.strip())
+        text = args.aux_horizons.strip()
+        hs = () if text.lower() == "none" else tuple(int(x) for x in text.split(",") if x.strip())
     except ValueError:
         raise SystemExit(f"--aux-horizons: not a comma-separated list of integers: {args.aux_horizons!r}")
-    if not hs or any(h < 0 for h in hs):
+    if not hs and not aux_own(args):
         raise SystemExit("--aux-horizons needs at least one non-negative integer")
+    if any(h < 0 for h in hs):
+        raise SystemExit("--aux-horizons needs at least one non-negative integer")
+    return hs
+
+
+def aux_own(args: argparse.Namespace) -> tuple[int, ...]:
+    """`--aux-own` as a tuple when the auxiliary loss is on (`--aux-coef > 0`), else ()."""
+    if getattr(args, "aux_coef", 0.0) <= 0:
+        return ()
+    try:
+        hs = tuple(int(x) for x in args.aux_own.split(",") if x.strip())
+    except ValueError:
+        raise SystemExit(f"--aux-own: not a comma-separated list of integers: {args.aux_own!r}")
+    if any(h < 1 for h in hs):
+        raise SystemExit("--aux-own: horizons are whole turns from 1")
     return hs
 
 
@@ -371,7 +404,7 @@ def build_model(args: argparse.Namespace, kind_prior: bool, units: int) -> torch
             kind_prior=kind_prior,
             static_features=not args.no_static_features,
             value_places=value_places,
-            aux_heads=len(aux_horizons(args)),
+            aux_heads=len(aux_horizons(args)) + len(aux_own(args)),
         )
     return BattlegroundsMLP(
         hidden_dim=args.hidden,
@@ -380,7 +413,7 @@ def build_model(args: argparse.Namespace, kind_prior: bool, units: int) -> torch
         kind_prior=kind_prior,
         static_features=not args.no_static_features,
         value_places=value_places,
-        aux_heads=len(aux_horizons(args)),
+        aux_heads=len(aux_horizons(args)) + len(aux_own(args)),
     )
 
 
@@ -427,7 +460,7 @@ def forced_curve(args: argparse.Namespace, training: bool) -> tuple[tuple[int, i
 
 def play_options(args: argparse.Namespace, deterministic: bool = False, aux: bool = False) -> PlayOptions:
     """The rollout rules of `args`. With `aux` (training rollouts only) and `--aux-coef > 0`, the
-    recorded seats also get the probe targets; the forced curve of a training rollout is the one of
+    recorded seats also get the probe targets (if `--aux-horizons` has any); the forced curve of a training rollout is the one of
     `--force-curve`, and an evaluation's is `forced_curve(args, training=False)`."""
     horizons = aux_horizons(args) if aux else ()
     return PlayOptions(
@@ -580,6 +613,12 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
     if args.pure and (args.auto_position or args.aux_coef > 0):
         # Both score boards against a probe library of the rule bots' boards: hand-written play.
         raise SystemExit("--pure trains on no rule bots' play: no --auto-position and no --aux-coef")
+    if not 0.0 <= args.value_lam <= 1.0:
+        raise SystemExit("--value-lam is a weight: 0..1")
+    if args.value_lam < 1.0 and args.value_head != "placement":
+        raise SystemExit("--value-lam below 1 mixes place distributions: it needs --value-head placement")
+    if args.value_lam < 1.0 and args.late_from is not None:
+        raise SystemExit("--value-lam below 1 is not for the late school (--late-from)")
     if args.pure and args.force_curve is not None:
         # The curve is a hand-written leveling rule (`curriculum.py`).
         raise SystemExit("--pure trains with no hand-written play rule: no --force-curve")
@@ -657,12 +696,20 @@ def main(argv: list[str] | None = None) -> None:
         learner = model.late
         for param in model.early.parameters():
             param.requires_grad_(False)
-    if args.aux_coef > 0 and learner.config.get("aux_heads", 0) != len(aux_horizons(args)):
+    aux_n = len(aux_horizons(args)) + len(aux_own(args))
+    have = learner.config.get("aux_heads", 0)
+    if args.aux_coef > 0 and have == 0 and args.init and not args.resume and args.late_from is None:
+        # The network gains the heads (an `--init` one): its other weights are kept.
+        model = learner = checkpoint.with_aux_heads(model, aux_n)
+        print(f"--init network has no aux heads: added {aux_n}", flush=True)
+    elif args.aux_coef > 0 and have != aux_n:
         raise SystemExit(
-            f"--aux-coef with --aux-horizons {args.aux_horizons} needs {len(aux_horizons(args))} aux heads, but "
-            f"the {'--resume' if args.resume else '--init'} checkpoint has {learner.config.get('aux_heads', 0)}. "
-            "A model can't grow a head in place: start fresh with the same horizons."
+            f"--aux-coef with --aux-horizons {args.aux_horizons} and --aux-own {args.aux_own!r} needs {aux_n} aux "
+            f"heads, but the {'--resume' if args.resume else '--init'} checkpoint has {have}. A network with "
+            "heads keeps them: use the same horizons (only an --init network with none gains them)."
         )
+    if args.value_lam < 1.0 and learner.config.get("value_places", 0) == 0:
+        raise SystemExit("--value-lam below 1 needs a placement critic: the network's critic is a scalar")
     if learner.config.get("value_places", 0) > 0 and (args.gamma != 1.0 or args.shaping != 0.0 or args.health_shaping != 0.0):
         raise SystemExit(
             "a placement critic needs --gamma 1 and no shaping (--shaping 0 --health-shaping 0): the "
@@ -750,7 +797,23 @@ def main(argv: list[str] | None = None) -> None:
             t_play = time.time() - t0
             trajs = [t for r in results for t in r.trajectories]
             # In the late school only the learner's own turns are its to learn from.
-            batch = build_batch(trajs, args.gamma, args.lam, args.lam_per, first_turn=args.late_from)
+            place_targets = None
+            if args.value_lam < 1.0:
+                # The network's reading of each seat's later turns, before the update (it ends in eval mode).
+                probs, _ = place_predictions(learner, trajs, device)
+                place_targets = [
+                    value_targets(probs[i], t["turn_end"], int(t["place"]), args.value_lam) for i, t in enumerate(trajs)
+                ]
+            batch = build_batch(
+                trajs,
+                args.gamma,
+                args.lam,
+                args.lam_per,
+                first_turn=args.late_from,
+                place_targets=place_targets,
+                own_horizons=aux_own(args),
+                last_turn=config.max_turns,
+            )
             metrics = ppo_update(
                 learner,
                 optimizer,
