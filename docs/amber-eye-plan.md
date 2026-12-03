@@ -210,9 +210,46 @@ versus`, 4,000 lobbies, seed 7900000, four seats a side, plain play (± 0.02 to 
   either: its lobbies were full of its own recent snapshots, all levelling late, and only the fixed
   rule bots of the ladder check showed the loss.
 
-This reading is mine and partly unchecked. The checks under way: whether L2 with the search at every
-decision levels later than L2 without it; the race of loop_a's snapshots against L2, to see when it
-fell; and the critic's values of upgrades in loop_a's network.
+**Checks (cloud, 2026-12-03 evening).**
+
+- *At play the search hardly levels later.* L2 in all eight seats, sampled, 24 lobbies each way on the
+  same seeds, with and without the search at every shopping decision (no Gumbel noise):
+
+  | | Tier on turn 3 | 5 | 7 | 9 | 11 | 13 | Upgrades a seat-turn | Hero Power a seat-turn |
+  |---|---|---|---|---|---|---|---|---|
+  | L2 | 1.34 | 1.99 | 2.52 | 3.17 | 3.37 | 3.66 | 0.254 | 0 |
+  | L2 with the search | 1.35 | 2.03 | 2.58 | 3.05 | 3.27 | 3.59 | 0.235 | 0 |
+
+  The policy's prior holds the pick: with no noise at the root an upgrade the network wants is still
+  among the candidates and usually still chosen, and the Hero Power, ten nats down, is never a
+  candidate at all.
+- *The search's target moves upgrades down at every decision.* On the decisions of step 1's
+  repeatability test (Gumbel noise at the root, as in training), the share of the policy on each kind
+  of action, network against the mean of four searches:
+
+  | Kind | Turn 5 | Turn 10 |
+  |---|---|---|
+  | Upgrade | 0.162 to 0.134 (0.83 times) | 0.0056 to 0.0053 (0.95) |
+  | Dark Discovery | 0.116 to 0.085 (0.73) | 0.225 to 0.277 (1.23) |
+  | Refresh | 0.019 to 0.023 (1.20) | 0.287 to 0.281 (0.98) |
+  | Buy | 0.315 to 0.335 (1.06) | 0.251 to 0.248 (0.99) |
+  | Hero Power | 0.000003 to 0.00006 (22 times) | 0.81 times |
+
+  The gain at play and the loss in the loop are the same search. At play one round of improvement is
+  taken once, and the pick mostly follows the prior. In the loop the target asks for 17% less of the
+  turn-5 upgrade at every decision of every iteration, and nothing answers back: the critic's target
+  does not tell the state after an upgrade from the state before it, so its view of the upgrade never
+  changes. Gumbel noise brings the Hero Power into the candidates now and then; the critic rates it,
+  the target lifts it, and it is a candidate more often next time.
+
+**What the loop needs before it runs again.** The search's values have to be grounded where they are
+used: inside the turn. A value target at each decision (the network's prediction at the seat's next
+decision, mixed down the trajectory to the final place) teaches the critic the difference an upgrade
+makes from the states that follow it in the same game, with far less noise than the final place gives.
+The test of it is cheap and comes first: train L2's critic so on L2's own games, then measure again how
+the search's target moves upgrades on turn 5. If the push is gone, a second loop run, with L2 kept in
+every training lobby so that drift costs places. If it is not, the search judges only the play of
+cards, where the effect is in the state at once and where 0.13 of step 1's 0.27 came from.
 
 ## Step 3: three PPO tests
 
