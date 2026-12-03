@@ -294,6 +294,10 @@ class PlayOptions:
     # by the policy, as a seat that does not search plays them. Drawn for each decision from the game's
     # seed, the player, the turn and the decision's index, so a game replays the same. 1: every one.
     search_share: float = 1.0
+    # With search: a searched decision's trajectory row also keeps the candidates' mean values
+    # (`SearchResult.q`) as `search_q`, float16 `[T, ACTION_SPACE_SIZE]`, NaN where an action was not a
+    # candidate or the decision was not searched (`scripts/review/tierlist.py`).
+    search_q: bool = False
     # `(controller, spec)` for a searching controller whose search is another one than `search`, so
     # that two searches can meet in one game (`ladder versus`).
     search_by: "tuple[tuple[str, SearchSpec], ...]" = ()
@@ -406,6 +410,8 @@ class Trajectory:
     # With search: each decision's improved policy (`SearchResult.policy_target`), zeros where the
     # decision was not searched. None without search.
     search_policy: list[np.ndarray] | None = None
+    # With `PlayOptions.search_q`: each decision's candidates' values, NaN elsewhere.
+    search_q: list[np.ndarray] | None = None
     # With `PlayOptions.aux_probe` or `aux_strength`: each decision's turn (0 in the hero phase), the
     # seat's score by turn (the probe's, or log2 of the measured strength; a turn it was alive at the
     # end of, and for the probe one the library covers), and the horizons.
@@ -455,6 +461,8 @@ class Trajectory:
             out["aux_turn"] = np.asarray(self.decision_turn, dtype=np.int16)
         if self.search_policy is not None:
             out["search_policy"] = np.asarray(self.search_policy, dtype=np.float16).reshape(-1, ACTION_SPACE_SIZE)
+        if self.search_q is not None:
+            out["search_q"] = np.asarray(self.search_q, dtype=np.float16).reshape(-1, ACTION_SPACE_SIZE)
         sparse = bool(self.num_idx)
         feats = None
         if not sparse:
@@ -641,6 +649,8 @@ def play_games(
                 traj.aux_horizons = tuple(opts.aux_horizons)
             if traj is not None and searching and ctrl in opts.search_controllers:
                 traj.search_policy = []
+                if opts.search_q:
+                    traj.search_q = []
             st = _Seat(ctrl, _bot(ctrl, spec.seed * 16 + p), traj)
             st.forced = (
                 curve is not None
@@ -889,6 +899,10 @@ def play_games(
                         opts.search_share >= 1.0
                         or (search.decision_seed(dseed, 7001) >> 11) * 2.0**-53 < opts.search_share
                     )
+                    # A decision with a kept card to buy is always searched (`SearchSpec.keep_cards`).
+                    keep = search_by.get(st.controller, opts.search).keep_cards
+                    if keep and not drawn and st.controller in opts.search_controllers:
+                        drawn = bool(search.kept_buys(enc[1], mask, keep))
                 if (
                     searching
                     and st.controller in opts.search_controllers
@@ -921,6 +935,10 @@ def play_games(
                     if st.traj is not None:
                         _record(st.traj, enc, mask, res.action, res.log_prob, res.root_value, phi, opts.gamma)
                         st.traj.search_policy[-1] = res.policy_target
+                        if st.traj.search_q is not None:
+                            values = np.full(ACTION_SPACE_SIZE, np.nan, dtype=np.float32)
+                            values[list(res.q)] = list(res.q.values())
+                            st.traj.search_q[-1] = values
                     note = {"value": res.root_value, "logp": res.log_prob} if opts.keep_replays else None
                     model_step(g, p, res.action, note, nboard)
             for ctrl, rows in by_model.items():
@@ -1059,6 +1077,7 @@ def play_games(
 
 
 _NO_TARGET = np.zeros(ACTION_SPACE_SIZE, dtype=np.float32)
+_NO_Q = np.full(ACTION_SPACE_SIZE, np.nan, dtype=np.float32)
 
 
 def _record(
@@ -1100,6 +1119,8 @@ def _record(
     traj.potentials.append(phi)
     if traj.search_policy is not None:
         traj.search_policy.append(_NO_TARGET)
+    if traj.search_q is not None:
+        traj.search_q.append(_NO_Q)
 
 
 def _apply(

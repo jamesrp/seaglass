@@ -57,8 +57,18 @@ import seaglass
 import torch
 
 from . import features, strength
-from .actions import ACTION_KIND_IDS, ACTION_KINDS, ACTION_SPACE_SIZE, END_TURN_INDEX, action_from_index, action_mask
+from .actions import (
+    ACTION_KIND_IDS,
+    ACTION_KINDS,
+    ACTION_SPACE_SIZE,
+    ACTION_TO_INDEX,
+    END_TURN_INDEX,
+    MAX_SHOP,
+    action_from_index,
+    action_mask,
+)
 from .features import encode_observation
+from .transformer import SHOP_OFFSET
 
 if TYPE_CHECKING:
     from .play import PlayOptions
@@ -127,6 +137,13 @@ class SearchSpec:
     # of the turn); otherwise the policy's first choice is made. "none": always the first choice.
     # The search runs the same either way: this splits its gain by the kind of decision it changes.
     accept: str = "all"
+    # Cards kept among the candidates (card indices as in `slot_card_ids`): where one is in the shop and
+    # can be bought, its Buy action counts at the root as if the policy rated it with its first choice,
+    # in the choice of candidates, in the halving and in the improved policy. So the search tries the
+    # card and the critic decides: it is picked where its state is valued as high as the best other
+    # one's, and the policy is taught to buy it there. For cards the policy has stopped buying, whose
+    # own logit would keep them out of every search (`train_search --explore-quota`).
+    keep_cards: tuple[int, ...] = ()
     # False: no lines. Each sample of a root action is the state right after it (in its own belief
     # Tavern, so a refresh or a Discover is sampled), scored by the critic as the shopping decision
     # it is; End Turn is scored by the end-of-turn state, as a line's end. `sims` is then the samples
@@ -156,6 +173,15 @@ class SearchSpec:
             raise ValueError("the judge reads a line as its turn ends and looks ahead itself: the horizon is end")
         if not self.lines and (self.value != "critic" or self.horizon != "end"):
             raise ValueError("without lines the critic scores the state after each root action: value critic, horizon end")
+
+
+_BUY = [ACTION_TO_INDEX[("buy", s, None)] for s in range(MAX_SHOP)]
+
+
+def kept_buys(card_ids: np.ndarray, mask: np.ndarray, keep: "set[int] | frozenset[int] | tuple[int, ...]") -> list[int]:
+    """The legal Buy actions whose shop card is one of `keep` (`SearchSpec.keep_cards`), from a
+    decision's `slot_card_ids` and action mask."""
+    return [a for s, a in enumerate(_BUY) if mask[a] and int(card_ids[SHOP_OFFSET + s]) in keep]
 
 
 @dataclass
@@ -571,9 +597,15 @@ def search_coroutine(
         action = int(_sample(logits_t, spec.temperature, rng)[0])
         return result(action, prior, {}, {}, 0, v0)
 
-    # The candidates: the top `top_m` legal actions by Gumbel noise + logit.
+    # The candidates: the top `top_m` legal actions by Gumbel noise + logit. A kept card's Buy counts
+    # with the first choice's logit (`SearchSpec.keep_cards`), here, in the halving and in the target.
+    rated = logits
+    kept = kept_buys(enc[1], mask, spec.keep_cards) if spec.keep_cards else []
+    if kept:
+        rated = logits.copy()
+        rated[kept] = np.maximum(rated[kept], logits[legal].max())
     g = rng.gumbel(size=ACTION_SPACE_SIZE) if spec.gumbel_noise else np.zeros(ACTION_SPACE_SIZE)
-    base = g + logits
+    base = g + rated
     order = legal[np.argsort(-base[legal], kind="stable")]
     cands = [int(a) for a in order[: spec.top_m]]
     q_sum = {a: 0.0 for a in cands}
@@ -729,7 +761,7 @@ def search_coroutine(
     q = {a: mean_q(a) for a in cands if visits[a]}
     n = {a: visits[a] for a in cands if visits[a]}
     # A measured Q is against the decision's own lines: the actions not tried are worth their mean.
-    target, vmix = completed_policy(logits, legal, 0.0 if measured else v0, q, n, spec)
+    target, vmix = completed_policy(rated, legal, 0.0 if measured else v0, q, n, spec)
     return result(action, target, q, n, lines_run, vmix)
 
 
