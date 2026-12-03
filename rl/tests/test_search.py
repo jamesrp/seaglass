@@ -455,3 +455,101 @@ def test_ladder_search_flags_reach_the_spec() -> None:
     assert (spec.horizon, spec.ahead, spec.value) == ("end", 1, "critic") and spec == SearchSpec()
     assert "strength at 3 turn(s) on" in ladder._search_label({"top_m": 8, "sims": 16, "temperature": 0.0, "gumbel_noise": False, "horizon": "next_end", "ahead": 3, "value": "strength"})
     assert "scored" not in ladder._search_label({"top_m": 8, "sims": 16, "temperature": 1.0, "gumbel_noise": False})
+
+
+# -- No lines: the critic scores the state after each root action (`SearchSpec.lines = False`) ------
+
+
+def test_no_lines_scores_the_state_after_each_action_with_the_critic() -> None:
+    """Q(s, a) is the critic's value of the state `a` leaves, read as a shopping decision; End Turn's is
+    the value of the end-of-turn state. An action with no luck in it has that value whatever the sample."""
+    from seaglass_rl import features
+
+    model, opts = _model(4), PlayOptions()
+    spec = SearchSpec(top_m=8, sims=16, lines=False)
+    rust = features.rust_encoder()
+    checked = ended = 0
+    for seed in range(3, 8):
+        game = _shopping_game(seed=seed, turn=4)
+        p = game.active_players()[0]
+        ctx = game.context(p)
+        res = search_decision(model, game, p, opts, spec, np.random.default_rng(0), 23)
+        only_end = np.zeros(ACTION_SPACE_SIZE, dtype=np.bool_)
+        only_end[END_TURN_INDEX] = True
+        for a, q in res.q.items():
+            kind = action_from_index(a).kind
+            if kind not in ("end_turn", "sell", "upgrade_tavern"):
+                continue  # these have no luck in them, whatever the cards
+            t = game.belief_tavern(p, seed=1)
+            if a != END_TURN_INDEX:
+                t.step(action_from_index(a))
+            enc = features.fast_encode_tavern(rust, t, ctx, a == END_TURN_INDEX)
+            _, v = search._forward(model, [enc], [only_end])
+            assert abs(float(v[0]) - q) < 1e-5, (kind, float(v[0]), q)
+            checked += 1
+            ended += a == END_TURN_INDEX
+    assert checked >= 5 and ended >= 1
+
+
+def test_no_lines_is_legal_deterministic_and_cheap() -> None:
+    model, game = _model(1), _shopping_game()
+    opts = PlayOptions()
+    for p in game.active_players()[:3]:
+        legal = {int(i) for i in np.flatnonzero(action_mask(Seat(game, p)))}
+        before = _snapshot(game, p)
+        for spec in (SearchSpec(top_m=8, sims=16, lines=False), SearchSpec(top_m=4, sims=24, lines=False, gumbel_noise=True)):
+            a, b = (search_decision(model, game, p, opts, spec, np.random.default_rng(9), 17) for _ in range(2))
+            assert a.action == b.action and a.q == b.q and a.visits == b.visits and a.lines == b.lines
+            assert np.array_equal(a.policy_target, b.policy_target)
+            assert a.action in legal and _snapshot(game, p) == before
+            m = min(spec.top_m, len(legal))
+            budget = line_budget(spec, m)
+            # Every candidate is counted as the budget says; the samples played are no more than that
+            # (a settled candidate's are not played), and a phase makes two forwards at most: one for
+            # the samples that tell whether an action has luck in it, one for the rest.
+            assert sum(a.visits.values()) == sum(left * per for left, per in budget)
+            assert a.lines <= sum(left * per for left, per in budget)
+            assert a.forwards <= 1 + 2 * len(budget)
+            assert abs(float(a.policy_target.sum()) - 1.0) < 1e-5
+
+
+def test_no_lines_counts_a_settled_action_without_playing_it() -> None:
+    """A root action whose first two samples leave the same state is not played again."""
+    model, opts = _model(3), PlayOptions()
+    spec = SearchSpec(top_m=2, sims=40, lines=False)
+    fewer = 0
+    for seed in range(3, 9):
+        game = _shopping_game(seed=seed, turn=4)
+        p = game.active_players()[0]
+        res = search_decision(model, game, p, opts, spec, np.random.default_rng(0), 5)
+        assert sum(res.visits.values()) == 40
+        fewer += res.lines < 40
+    assert fewer >= 1
+
+
+def test_no_lines_needs_the_critic_at_the_turns_end() -> None:
+    for bad in (dict(value="strength"), dict(value="judge"), dict(horizon="next_start"), dict(horizon="next_end")):
+        with pytest.raises(ValueError):
+            SearchSpec(lines=False, **bad)
+
+
+def test_play_games_with_a_search_without_lines() -> None:
+    spec = SearchSpec(top_m=4, sims=8, lines=False, gumbel_noise=True)
+    (a,), (b,) = _play(spec), _play(spec)
+    assert a.placements == b.placements
+    for x, y in zip(a.trajectories, b.trajectories):
+        assert np.array_equal(x["actions"], y["actions"])
+        searched = x["search_policy"].astype(np.float32).sum(axis=1) > 0.5
+        assert searched.any() and not searched.all()
+        assert np.allclose(x["search_policy"][searched].astype(np.float32).sum(axis=1), 1.0, atol=2e-2)
+
+
+def test_ladder_flags_for_a_search_without_lines() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    ladder._search_args(parser)
+    spec = ladder._search_spec(parser.parse_args(["--search-no-lines", "--search-accept", "other"]))
+    assert spec.lines is False and spec.accept == "other" and spec.value == "critic" and spec.horizon == "end"
+    assert ladder._search_spec(parser.parse_args([])) == SearchSpec()
+    assert ladder.spec_with(SearchSpec(), "lines=false").lines is False

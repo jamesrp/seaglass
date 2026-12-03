@@ -457,6 +457,9 @@ def _search_label(s: dict[str, Any]) -> str:
     where = "" if horizon == "end" and s.get("value", "critic") == "critic" else f" scored by {s.get('value', 'critic')} at {horizon}"
     scale = f" c_scale={s['c_scale']:g}" if s.get("c_scale", 1.0) != 1.0 else ""
     accept = f" accept={s['accept']}" if s.get("accept", "all") != "all" else ""
+    if not s.get("lines", True):
+        # No lines: the temperature is not used.
+        return f"search m={s['top_m']} samples={s['sims']} no lines" + (" gumbel" if s["gumbel_noise"] else "") + scale + accept
     return f"search m={s['top_m']} sims={s['sims']} T={s['temperature']}" + (" gumbel" if s["gumbel_noise"] else "") + where + scale + accept
 
 
@@ -937,6 +940,19 @@ def _search_args(parser: argparse.ArgumentParser) -> None:
         default=defaults.c_scale,
         help="how far a candidate's score moves the pick from the policy's own order (SearchSpec.c_scale)",
     )
+    parser.add_argument(
+        "--search-no-lines",
+        action="store_true",
+        help="no lines: the critic scores the state right after each root action, and --search-sims is the samples "
+        "of a decision (SearchSpec.lines; with --search-value critic and no --search-ahead)",
+    )
+    parser.add_argument(
+        "--search-accept",
+        choices=("all", "place", "other", "none"),
+        default=defaults.accept,
+        help="which of the search's picks are made where they differ from the policy's first choice: all, only where "
+        "a card is played (place), only the others (purchases, sales, refreshes, the turn's end), or none",
+    )
 
 
 def spec_with(spec: SearchSpec, changes: str) -> SearchSpec:
@@ -961,6 +977,8 @@ def _search_spec(args: argparse.Namespace) -> SearchSpec:
         value=args.search_value,
         judge_weight=args.search_judge_weight,
         c_scale=args.search_c_scale,
+        lines=not args.search_no_lines,
+        accept=args.search_accept,
     )
 
 

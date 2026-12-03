@@ -35,6 +35,14 @@ turn, its board's strength is measured, and the model's judge (`judge.py`, `mode
 and the state the turn ended in into the strength it expects some turns on. The lines of the
 look-ahead each sample one future; the judge is trained on many, so it scores a state the same way
 every time.
+
+Or no lines at all (`SearchSpec.lines = False`): a root action is scored by the critic's value of the
+state right after it, the shopping decision it leaves (`arranging=False`; End Turn by the end-of-turn
+state, as a line's end is). The critic was trained on exactly such states, with the policy playing on
+from them, so this is the policy's own one-step improvement: Q(s, a) = V(the state after a), with
+nothing sampled but the action's own luck (a refresh, a Discover), which the samples of the halving
+average. It costs one forward row per different state, where a line costs one per action to the
+turn's end.
 """
 
 from __future__ import annotations
@@ -119,6 +127,13 @@ class SearchSpec:
     # of the turn); otherwise the policy's first choice is made. "none": always the first choice.
     # The search runs the same either way: this splits its gain by the kind of decision it changes.
     accept: str = "all"
+    # False: no lines. Each sample of a root action is the state right after it (in its own belief
+    # Tavern, so a refresh or a Discover is sampled), scored by the critic as the shopping decision
+    # it is; End Turn is scored by the end-of-turn state, as a line's end. `sims` is then the samples
+    # per decision, split as the lines are. A root action whose first two samples leave the same state
+    # has no luck in it: its other samples are counted without being played. The critic judges, and
+    # the turn is scored as it ends (`value` "critic", `horizon` "end").
+    lines: bool = True
 
     def __post_init__(self) -> None:
         if self.top_m < 1 or self.sims < 1 or self.max_line < 1 or self.ahead < 1:
@@ -139,6 +154,8 @@ class SearchSpec:
             raise ValueError("future_plans is for lines that play on past this turn and are scored by strength")
         if self.value == "judge" and self.horizon != "end":
             raise ValueError("the judge reads a line as its turn ends and looks ahead itself: the horizon is end")
+        if not self.lines and (self.value != "critic" or self.horizon != "end"):
+            raise ValueError("without lines the critic scores the state after each root action: value critic, horizon end")
 
 
 @dataclass
@@ -561,6 +578,8 @@ def search_coroutine(
     cands = [int(a) for a in order[: spec.top_m]]
     q_sum = {a: 0.0 for a in cands}
     visits = {a: 0 for a in cands}
+    # Without lines: the samples of each candidate accounted for (played, or counted as settled).
+    taken = {a: 0 for a in cands}
     lines_run = 0
     measured = spec.value in ("strength", "judge")
     # The strength that scores 0: the geometric mean of the first phase's lines.
@@ -569,9 +588,83 @@ def search_coroutine(
     def mean_q(a: int) -> float:
         return q_sum[a] / visits[a] if visits[a] else 0.0
 
+    # Without lines: the critic's value of each state seen in this search (by its encoding's bytes),
+    # the state each candidate's first sample left, and the value of a candidate whose first two
+    # samples left the same state.
+    seen: dict[bytes, float] = {}
+    first_state: dict[int, bytes] = {}
+    settled: dict[int, float] = {}
+    # The belief Tavern of each sample index: every candidate's sample j starts from a copy of it (a
+    # copy keeps the luck, and costs a ninth of making the belief again).
+    beliefs: dict[int, Any] = {}
+
+    def after(a: int, j: int) -> _Line:
+        """Sample `j` of root action `a`: the state right after it, in the belief Tavern of seed `j`."""
+        if j not in beliefs:
+            beliefs[j] = game.belief_tavern(p, seed=_mix(spec.seed, seed, j) & (2**63 - 1))
+        tavern = beliefs[j].copy()
+        line = _Line(a, tavern, j)
+        if a == END_TURN_INDEX:
+            _turn_over(line, rust, ctx, spec, seed, curve=curve)
+            return line
+        act = action_from_index(a)
+        line.steps = 1
+        if tavern.is_legal(act) and tavern.step(act):
+            _turn_over(line, rust, ctx, spec, seed, ended=True, curve=curve)  # the engine ended the turn
+        else:
+            line.end_enc = features.fast_encode_tavern(rust, tavern, ctx, False)
+        return line
+
+    def score_states(lines: list[_Line]) -> Generator[ForwardRequest, ForwardResult, int]:
+        """The critic's value of each sample's state: one forward over the states this search has not
+        seen (an action with no luck in it leaves every sample in the same one). Returns the forwards."""
+        keys = [b"".join(x.tobytes() for x in ln.end_enc) for ln in lines]
+        fresh: dict[bytes, tuple] = {}
+        for key, ln in zip(keys, lines):
+            if key not in seen:
+                fresh.setdefault(key, ln.end_enc)
+        if fresh:
+            only_end = np.zeros(ACTION_SPACE_SIZE, dtype=np.bool_)
+            only_end[END_TURN_INDEX] = True
+            _, vals = yield _request(model_name, list(fresh.values()), [only_end] * len(fresh))
+            seen.update(zip(fresh, (float(v) for v in vals.numpy())))
+        for key, ln in zip(keys, lines):
+            ln.score = seen[key]
+            if ln.j == 0:
+                first_state[ln.cand] = key
+            elif ln.j == 1 and first_state.get(ln.cand) == key:
+                settled[ln.cand] = ln.score
+        return 1 if fresh else 0
+
     alive = list(cands)
     for left, per in line_budget(spec, len(cands)):
         assert left == len(alive)
+        if not spec.lines:
+            # Each candidate's samples up to its second first: they tell whether it has luck in it.
+            # Then the rest, for those that have; the others' are counted at the value found.
+            for probing in (True, False):
+                lines = []
+                for a in alive:
+                    if a in settled:
+                        continue
+                    top = visits[a] + per if not probing else min(visits[a] + per, 2)
+                    lines += [after(a, j) for j in range(taken[a], top)]
+                    taken[a] = max(taken[a], top)
+                if lines:
+                    forwards += yield from score_states(lines)
+                    for ln in lines:
+                        q_sum[ln.cand] += ln.score
+                    lines_run += len(lines)
+            for a in alive:
+                if a in settled:
+                    q_sum[a] += settled[a] * (visits[a] + per - taken[a])
+                    taken[a] = visits[a] + per
+                visits[a] += per
+            max_n = max(visits.values())
+            scores = {a: base[a] + float(_sigma(mean_q(a), max_n, spec)) for a in alive}
+            alive.sort(key=lambda a: -scores[a])
+            alive = alive[: (len(alive) + 1) // 2]
+            continue
         lines: list[_Line] = []
         for a in alive:
             for i in range(per):
