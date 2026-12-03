@@ -137,13 +137,15 @@ def _describe(
             return f"Cast {name} on {on}", _ref("hand", a0), _ref("board", a1)
         if u.magnetic and a1 < len(obs.board) and _shares_type(u, obs.board[a1]):
             return f"Magnetize {name} onto {obs.board[a1].name}", _ref("hand", a0), _ref("board", a1)
-        return f"Play {name} at {a1}", _ref("hand", a0), _ref("gap", a1)
+        return f"Play {name} at position {a1 + 1}", _ref("hand", a0), _ref("gap", a1)
     if kind == "play_on_shop":
         return f"Cast {_label_name(obs.hand[a0])} on {obs.shop[a1].name}", _ref("hand", a0), _ref("shop", a1)
     if kind == "sell":
         return f"Sell {_label_name(obs.board[a0])}", _ref("board", a0), None
     if kind == "reposition":
-        return f"Move {_label_name(obs.board[a0])} to {a1}", _ref("board", a0), _ref("board", a1)
+        # A board position, not a card: "slot", so a click on a card is never read as a move (the page
+        # moves with its arrows and by drag and drop), and a targeted Activate on that card is reached.
+        return f"Move {_label_name(obs.board[a0])} to position {a1 + 1}", _ref("board", a0), _ref("slot", a1)
     if kind == "activate":
         name = _label_name(obs.board[a0])
         if a1 is None:

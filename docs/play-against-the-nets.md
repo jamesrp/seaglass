@@ -52,7 +52,7 @@ An opponent is a checkpoint path, `LABEL=PATH`, or a bot name (`heuristic`, `ran
 | `--search` | The checkpoint seats search inside their turns. Every action of yours then waits for their searches. |
 | `--threads N` | torch threads (default 2). |
 
-The move rules (step cap, end-of-turn step, Reposition, Freeze) are the first checkpoint's, and every other checkpoint must agree.
+The move rules of the checkpoint seats (step cap, end-of-turn step, Reposition, Freeze) are the first checkpoint's, and every other checkpoint must agree. Your own seat plays the engine's rules, as the rule bots do: you can move minions and Freeze at any time in your turn.
 
 ## The clock
 
@@ -76,7 +76,7 @@ A game stopped before its end is saved the same way, with `"finished": false`.
 
 ## Keys
 
-`R` Refresh, `U` Upgrade, `F` Freeze, `Space` End Turn, `H` Hero Power, `D` Dark Discovery, `1`-`7` Buy that shop slot, `Esc` deselect. Click a card to act on it; if it has several actions, it is selected and its targets light up. "All actions" lists everything legal, as a fallback.
+`R` Refresh, `U` Upgrade, `F` Freeze, `Space` End Turn, `H` Hero Power, `D` Dark Discovery, `1`-`7` Buy that shop slot, `Esc` deselect. Click a card to act on it; if it has several actions, it is selected and its targets light up (a targeted Activate or Hero Power also gets a button for each target). Move a selected minion with ◀ ▶, or drag it onto another minion. "All actions" lists everything legal, as a fallback.
 
 ## Limits
 

@@ -312,6 +312,7 @@ def test_every_legal_action_has_a_label_and_valid_refs(tmp_path: Path, with_text
                 "hand": len(me["hand"]),
                 "board": len(me["board"]),
                 "gap": len(me["board"]) + 1,
+                "slot": len(me["board"]),
                 "discover": len(me["discover"] or []),
                 "hero": len(me["hero_options"]),
                 "trinket": len(me["trinket_options"]),
@@ -331,6 +332,8 @@ def test_every_legal_action_has_a_label_and_valid_refs(tmp_path: Path, with_text
                     assert a["src"] is not None and a["dst"] is None
                 if a["kind"] == "end_turn":
                     assert a["src"] is None and a["dst"] is None
+                # Moves point at a position, never at a card, so they cannot hide an Activate's target.
+                assert (a["kind"] == "reposition") == (a["dst"] is not None and a["dst"]["zone"] == "slot"), a
             assert legal
             checked += 1
     assert checked > 100

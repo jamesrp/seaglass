@@ -327,6 +327,10 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
   const withDst = (s, z, i) => fromSel(s).find((a) => refEq(a.dst, z, i));
   const hasSrc = (z, i) => acts().some((a) => refEq(a.src, z, i));
   const RENDERED_DST = new Set(["shop", "hand", "board", "gap"]);
+  // A move's target is a board position ("slot"), never a card: moves go by the arrows and drag and drop.
+  const isMove = (a) => a.dst && a.dst.zone === "slot";
+  // Actions aimed at a card that also get a button of their own ("Activate ... (on X)").
+  const TARGET_BUTTONS = new Set(["activate", "hero_power", "hero_power_2"]);
 
   function clickCard(zone, i) {
     if (busy) return;
@@ -358,7 +362,12 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
   function dropAction(src, target) {
     if (!src) return null;
     const from = acts().filter((a) => refEq(a.src, src.zone, src.index));
-    if (target.dz) return from.find((a) => refEq(a.dst, target.dz.zone, target.dz.index)) || null;
+    if (target.dz) {
+      const z = target.dz;
+      // A board minion dropped on another one moves there, as in the game; a click aims an Activate.
+      const move = src.zone === "board" && z.zone === "board" ? from.find((a) => refEq(a.dst, "slot", z.index)) : null;
+      return move || from.find((a) => refEq(a.dst, z.zone, z.index)) || null;
+    }
     const want = { shop: ["sell"], hand: ["buy"], board: ["play"] }[target.area] || [];
     return from.find((a) => !a.dst && want.includes(a.kind)) || null;
   }
@@ -608,17 +617,25 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
     if (sel.zone === "power") label = ((arr(m.powers).find((p) => p.which === sel.index) || {}).name) || "Hero Power";
     else label = ((arr(m[sel.zone])[sel.index]) || {}).name || sel.zone;
     bar.append(h("span", { class: "who", text: label }));
-    const pill = (a, text) => h("button", { class: "bb", type: "button", text: text || a.label, disabled: busy, on: { click: () => act(a) } });
+    const pill = (a, text) => h("button", { class: "bb", type: "button", text: text || a.label, tip: text ? a.label : "", disabled: busy, on: { click: () => act(a) } });
     for (const a of as) if (!a.dst) bar.append(pill(a));
-    for (const a of as) if (a.dst && !RENDERED_DST.has(a.dst.zone)) bar.append(pill(a));
+    for (const a of as) if (a.dst && !RENDERED_DST.has(a.dst.zone) && !isMove(a)) bar.append(pill(a));
+    // Short labels ("Activate on X"): the selected card is named on the left. A repeated name gets its position.
+    const onText = (a) => {
+      const row = arr(m[a.dst.zone]), t = row[a.dst.index];
+      if (!t) return a.label;
+      const twin = row.filter((c) => c && c.name === t.name).length > 1;
+      return `${a.kind === "activate" ? "Activate" : "Use"} on ${t.name}${twin ? ` (${a.dst.index + 1})` : ""}`;
+    };
+    for (const a of as) if (a.dst && RENDERED_DST.has(a.dst.zone) && TARGET_BUTTONS.has(a.kind)) bar.append(pill(a, onText(a)));
     if (sel.zone === "board") {
-      const left = as.find((a) => a.kind === "reposition" && a.dst && a.dst.index === sel.index - 1);
-      const right = as.find((a) => a.kind === "reposition" && a.dst && a.dst.index === sel.index + 1);
+      const left = as.find((a) => isMove(a) && a.dst.index === sel.index - 1);
+      const right = as.find((a) => isMove(a) && a.dst.index === sel.index + 1);
       bar.append(h("button", { class: "bb", type: "button", text: "◀", tip: left ? left.label : "", disabled: busy || !left, on: { click: () => act(left) } }),
         h("button", { class: "bb", type: "button", text: "▶", tip: right ? right.label : "", disabled: busy || !right, on: { click: () => act(right) } }));
     }
     const hot = as.some((a) => a.dst && RENDERED_DST.has(a.dst.zone));
-    if (hot) bar.append(h("span", { class: "hint", text: "Pick a highlighted target" }));
+    if (hot) bar.append(h("span", { class: "hint", text: "Pick a highlighted target" + (as.some((a) => a.dst && TARGET_BUTTONS.has(a.kind)) ? " or a button" : "") }));
     bar.append(h("span", { class: "spacer" }), h("button", { class: "bb", type: "button", text: "Cancel (Esc)", on: { click: () => { sel = null; render(); } } }));
     return bar;
   }
