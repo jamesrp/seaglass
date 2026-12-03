@@ -10,11 +10,12 @@ snapshot's shape is documented in `docs/play-against-the-nets.md`.
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import Any, Mapping
 
 import seaglass
 
 from ..actions import ACTION_TO_INDEX
+from .livetext import live_name, live_text, player_counters
 from .texts import Texts
 
 HEROES = {i: name for i, name, _ in seaglass.heroes_table()}
@@ -31,11 +32,15 @@ def hero_name(hero_id: int) -> str | None:
     return HEROES.get(hero_id, str(hero_id)) if hero_id else None
 
 
-def card_view(u: Any, texts: Texts) -> dict[str, Any]:
-    """A shop, hand, board or Discover card."""
+def card_view(u: Any, texts: Texts, pc: Mapping[str, int] | None = None) -> dict[str, Any]:
+    """A shop, hand, board or Discover card. Its text has the numbers it will use now (`livetext`);
+    `pc`, the owner's counters, only for the human's own cards."""
+    printed = texts.text(u.card_id)
+    buffs = texts.stat_buffs(u.card_id)
+    text = live_text(u, printed, buffs, pc)
     return {
         "card_id": u.card_id,
-        "name": u.name,
+        "name": live_name(u, buffs, pc),
         "tier": u.tavern_tier,
         "attack": u.attack,
         "health": u.health,
@@ -48,7 +53,9 @@ def card_view(u: Any, texts: Texts) -> dict[str, Any]:
         "frozen": u.frozen,
         "counter": u.counter,
         "gifts": [gift_view(g, texts) for g in u.dark_gifts],
-        "text": texts.text(u.card_id),
+        "text": text,
+        # The text differs from the printed one (bonuses, improvements, countdowns).
+        "live": text != printed,
     }
 
 
@@ -230,6 +237,7 @@ def _hero_view(hero_id: int, obs: Any, texts: Texts) -> dict[str, Any]:
 
 def me_view(obs: Any, name: str, seat: int, texts: Texts, legal: list[Any]) -> dict[str, Any]:
     """The human's own Tavern."""
+    pc = player_counters(obs)
     hero = None
     if obs.hero_id:
         hero = _hero_view(obs.hero_id, obs, texts)
@@ -257,10 +265,10 @@ def me_view(obs: Any, name: str, seat: int, texts: Texts, legal: list[Any]) -> d
         "free_refreshes": obs.free_refreshes,
         "frozen": obs.is_frozen,
         "bonus_gold_next_turn": obs.bonus_gold_next_turn,
-        "board": [card_view(u, texts) for u in obs.board],
-        "hand": [card_view(u, texts) for u in obs.hand],
-        "shop": [card_view(u, texts) for u in obs.shop],
-        "discover": None if obs.discover_pending is None else [card_view(u, texts) for u in obs.discover_pending],
+        "board": [card_view(u, texts, pc) for u in obs.board],
+        "hand": [card_view(u, texts, pc) for u in obs.hand],
+        "shop": [card_view(u, texts, pc) for u in obs.shop],
+        "discover": None if obs.discover_pending is None else [card_view(u, texts, pc) for u in obs.discover_pending],
         "hero_options": [{"index": i, **_hero_view(h, obs, texts)} for i, h in enumerate(obs.hero_options)],
         "trinket_options": offers,
         "trinkets": trinkets,

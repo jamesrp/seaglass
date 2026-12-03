@@ -23,6 +23,14 @@ mkdir -p nets && cp /path/to/runs/school/l2/latest.pt nets/l2.pt
 `match_replay` is optional. Without it the game still runs, but the cards show no rules text and no
 step-through page is written (the command to write it later is printed).
 
+After a `git pull`, rebuild `match_replay` when `tools/` or `engine/` changed, and rerun `maturin
+develop` only when `engine/` changed (the page warns when the two do not come from the same engine).
+
+Card texts show the numbers the card will use now: your Tavern spell bonus on Tavern spells and
+their Choose One options, your Blood Gem bonus, a Lockbox's countdown, and the progress of about
+25 minions that improve or count toward something (`livetext.py`, `livecards.py`). The hover says
+so when a number differs from the printed one.
+
 ## Playing
 
 From the clone's root, with its venv active:

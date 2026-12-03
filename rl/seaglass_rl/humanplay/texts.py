@@ -69,6 +69,11 @@ class Texts:
         card = self.card(card_id)
         return card.get("text") if card else None
 
+    def stat_buffs(self, card_id: int) -> list[list[int]]:
+        """The printed `[atk, hp]` of a Tavern spell's stat buffs, which the spell bonus adds to."""
+        card = self.card(card_id)
+        return card.get("stat_buffs", []) if card else []
+
     def activate_zone(self, card_id: int) -> str | None:
         """The zone a minion's Activate targets (`ZONES`), None if the table is missing."""
         card = self.card(card_id)
@@ -102,6 +107,28 @@ class Texts:
 _CACHE: dict[str, Texts] = {}
 
 
+def same_engine(a: str | None, b: str) -> bool:
+    """Whether engine versions `a` and `b` (`0.1.0+<commit>`) have the same engine: the same
+    string, or two commits of this checkout with no change under `engine/` between them (a
+    `git pull` that changed only Python or the tools needs no `maturin develop`)."""
+    if a == b:
+        return True
+    if not a or a.partition("+")[0] != b.partition("+")[0]:
+        return False
+    commits = [v.partition("+")[2] for v in (a, b)]
+    if not all(commits) or "unknown" in commits:
+        return False
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(repo_root()), "diff", "--quiet", *commits, "--", "engine"],
+            capture_output=True,
+            timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return done.returncode == 0
+
+
 def load(binary: str | None = None) -> Texts:
     """Run `match_replay texts` once (cached) and return its tables, or an empty `Texts` with a
     note saying what to build."""
@@ -117,7 +144,7 @@ def load(binary: str | None = None) -> Texts:
             texts = Texts(data)
             import seaglass
 
-            if data.get("engine") != seaglass.ENGINE_VERSION:
+            if not same_engine(data.get("engine"), seaglass.ENGINE_VERSION):
                 texts.note = f"match_replay is from engine {data.get('engine')}, not {seaglass.ENGINE_VERSION}: rebuild it (`{BUILD}`)."
         except (OSError, ValueError, subprocess.SubprocessError) as e:
             texts = Texts(note=f"No rules texts: `{binary} texts` failed ({e}). Rebuild it with `{BUILD}`.")

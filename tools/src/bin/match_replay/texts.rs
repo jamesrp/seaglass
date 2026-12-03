@@ -11,10 +11,10 @@ use std::process::ExitCode;
 
 use serde::Serialize;
 
-use seaglass::cards::{self, spells};
+use seaglass::cards::{self, spells, tokens};
 use seaglass::scenario::card_index;
 use seaglass::{dark_gifts, heroes, replay, trinkets, CardId};
-use seaglass_tools::render::text::card_text;
+use seaglass_tools::render::text::{card_text, stat_buffs};
 
 #[derive(Serialize)]
 struct Texts {
@@ -42,6 +42,10 @@ struct CardInfo {
     activate: String,
     /// A spell that needs a minion of the board as its target.
     board_target: bool,
+    /// The printed `(atk, hp)` of its Tavern spell stat buffs, which the player's Tavern spell
+    /// bonus adds to (`render::text::stat_buffs`).
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    stat_buffs: &'static [(i32, i32)],
 }
 
 #[derive(Serialize)]
@@ -81,6 +85,16 @@ fn texts() -> Texts {
             text: card_text(card.card_id),
             activate: format!("{:?}", cards::activate_target_kind(card.card_id)),
             board_target: spells::spell_requires_board_target(card.card_id),
+            stat_buffs: stat_buffs(card.card_id),
+        });
+    }
+    // The Choose One options are not cards of the index; a Discover shows them.
+    for id in (0..4096).filter(|&id| tokens::is_choice_option(id)) {
+        cards_out.entry(id).or_insert_with(|| CardInfo {
+            text: card_text(id),
+            activate: format!("{:?}", cards::activate_target_kind(id)),
+            board_target: false,
+            stat_buffs: stat_buffs(id),
         });
     }
     let mut heroes_out = BTreeMap::new();

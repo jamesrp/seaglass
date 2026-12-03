@@ -478,3 +478,28 @@ def test_http_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+@pytest.mark.skipif(not HAVE_BINARY, reason="match_replay is not built")
+def test_live_text_numbers() -> None:
+    """Card texts carry the numbers the card will use now: the Tavern spell bonus, Blood Gem
+    bonuses and countdowns; the Choose One options have texts."""
+    from types import SimpleNamespace
+
+    from seaglass_rl.humanplay.livetext import live_name, live_text
+
+    tx = texts_mod.load()
+    unit = lambda card_id, name="", **kw: SimpleNamespace(**{"card_id": card_id, "name": name, "is_golden": False, "locked_turns": 0, **kw})
+    flag = 986 + 1  # CHOICE_ALLIANCE_HP: "Alliance Flag (+1/+3)"
+    pc = {"spell_bonus_atk": 0, "spell_bonus_hp": 1}
+    assert tx.text(985) == "Your Tavern spells give an extra +1 (+2 if Golden) Health this game."  # Giant Dewdrop
+    assert live_text(unit(flag), tx.text(flag), tx.stat_buffs(flag), pc) == "Give the target +1/+4."
+    assert live_name(unit(flag, "Alliance Flag (+1/+3)"), tx.stat_buffs(flag), pc) == "Alliance Flag (+1/+4)"
+    assert live_text(unit(flag), tx.text(flag), tx.stat_buffs(flag), {}) == "Give the target +1/+3."
+    spells = [int(k) for k, c in tx.data["cards"].items() if c.get("stat_buffs") and int(k) < 973]
+    flag_spell = next(i for i in spells if tx.stat_buffs(i) == [[3, 1], [1, 3]])
+    assert "+3/+2" in live_text(unit(flag_spell), tx.text(flag_spell), tx.stat_buffs(flag_spell), pc)
+    gem = live_text(unit(950), tx.text(950), [], {"blood_gem_bonus_atk": 1, "blood_gem_bonus_hp": 2})
+    assert gem.startswith("Give a minion +2/+3")
+    assert live_text(unit(952, locked_turns=2), tx.text(952), [], {}).startswith("Opens in 2 turns")
+    assert live_text(unit(952, locked_turns=1), tx.text(952), [], {}).startswith("Opens in 1 turn ")
