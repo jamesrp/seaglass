@@ -131,7 +131,7 @@ class Settings:
     seed: int = 0
     seat: int = 0
     name: str = "human"
-    turn_seconds: float = 90.0
+    turn_seconds: float = 0.0
     out: str = "human_games"
     greedy: bool = False
     force_curve: str = "checkpoint"
@@ -368,7 +368,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=None, help="game i uses seed S + i (default: from the clock, printed)")
     p.add_argument("--seat", type=int, default=0, help="your seat, 0..7 (default 0)")
     p.add_argument("--name", default="human", help="your name in the replay (default human)")
-    p.add_argument("--turn-seconds", type=float, default=90.0, help="your wall-clock budget per turn; 0 for none (default 90)")
+    p.add_argument(
+        "--turn-seconds",
+        type=float,
+        default=0.0,
+        help="your wall-clock budget per turn, e.g. 90 for the engine's turn timer (default 0: no clock)",
+    )
     p.add_argument("--out", default="human_games", help="where the exports go (default human_games)")
     p.add_argument("--port", type=int, default=8765, help="0: any free port (default 8765)")
     p.add_argument("--host", default="127.0.0.1", help="the address to bind (default 127.0.0.1, this machine only)")

@@ -382,7 +382,7 @@ def test_the_snapshot_reads_only_the_humans_seat() -> None:
             players = {a[0] for _, a in spy.calls if a and isinstance(a[0], int)}
             assert players <= {human}, spy.calls
             # Hands, shops and trinkets are only the human's; the others show a name, a hero, numbers and a seen board.
-            keys = {"seat", "name", "hero", "health", "armor", "tier", "win_streak", "alive", "place", "is_me", "is_next",
+            keys = {"seat", "name", "hero", "hero_text", "health", "armor", "tier", "win_streak", "alive", "place", "is_me", "is_next",
                     "is_last", "seen_turn", "seen_board"}
             assert len(snap["lobby"]["players"]) == 8
             assert all(set(p) == keys for p in snap["lobby"]["players"])
@@ -407,6 +407,12 @@ def test_rules_texts_reach_the_cards() -> None:
     zones = {tx.power_zone(int(pid)) for pid in tx.data["powers"]}
     assert {"none", "board", "shop"} <= zones
     assert tx.dark_discovery_price() == 3
+    # Hover text: a Dark Gift's rules, a spell's, an opponent's Hero Power.
+    gift = int(next(iter(tx.data["gifts"])))
+    assert state.gift_view(gift, tx)["text"]
+    assert tx.text(807) == "Give a minion +2/+2."
+    hero = int(next(iter(tx.data["heroes"])))
+    assert state.hero_power_text(hero, tx)
     runner_texts = texts_mod.load("/nonexistent/match_replay")
     assert not runner_texts.available and "cargo build" in runner_texts.note
 

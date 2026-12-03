@@ -47,9 +47,22 @@ def card_view(u: Any, texts: Texts) -> dict[str, Any]:
         "keywords": [k for k in KEYWORDS if getattr(u, k)],
         "frozen": u.frozen,
         "counter": u.counter,
-        "gifts": [GIFTS.get(g, str(g)) for g in u.dark_gifts],
+        "gifts": [gift_view(g, texts) for g in u.dark_gifts],
         "text": texts.text(u.card_id),
     }
+
+
+def gift_view(gift_id: int, texts: Texts) -> dict[str, Any]:
+    """A Dark Gift on a card: its name and rules text."""
+    data = texts.gift(gift_id)
+    return {"name": GIFTS.get(gift_id, str(gift_id)), "text": data["text"] if data else None}
+
+
+def hero_power_text(hero_id: int, texts: Texts) -> str | None:
+    """`Power name (cost): text` of a hero's own Hero Power, for the leaderboard."""
+    data = texts.hero(hero_id) if hero_id else None
+    power = texts.power(data["power"]) if data else None
+    return f"{power['name']} ({power['cost']}): {power['text']}" if power else None
 
 
 def _label_name(u: Any) -> str:
@@ -266,6 +279,7 @@ def lobby_view(game: Any, human: int, obs: Any, ctx: Any, names: list[str], text
             "seat": human,
             "name": names[human],
             "hero": hero_name(obs.hero_id),
+            "hero_text": hero_power_text(obs.hero_id, texts),
             "health": max(0, obs.health),
             "armor": max(0, obs.armor),
             "tier": obs.tavern_tier,
@@ -285,6 +299,7 @@ def lobby_view(game: Any, human: int, obs: Any, ctx: Any, names: list[str], text
                 "seat": o.player,
                 "name": names[o.player],
                 "hero": hero_name(o.hero_id),
+                "hero_text": hero_power_text(o.hero_id, texts),
                 "health": max(0, o.health),
                 "armor": max(0, o.armor),
                 "tier": o.tier,

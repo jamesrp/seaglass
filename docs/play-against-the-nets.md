@@ -45,7 +45,7 @@ An opponent is a checkpoint path, `LABEL=PATH`, or a bot name (`heuristic`, `ran
 | `--seed S` | Game `i` uses seed `S + i` (default: from the clock, printed). |
 | `--seat K` | Your seat, 0 to 7 (default 0). |
 | `--name NAME` | Your name in the replay. |
-| `--turn-seconds T` | Your clock per turn, 90 by default, 0 for none. |
+| `--turn-seconds T` | A clock per turn, off by default; 90 is the engine's turn timer. |
 | `--out DIR` | Where the exports go (default `human_games`, relative to where you run it; ignored by git). |
 | `--greedy` | The nets take their most likely action; by default they sample, as on the ladder. |
 | `--force-curve checkpoint\|off\|CURVE` | As `ladder rate`; by default each checkpoint's own curve. |
@@ -56,7 +56,13 @@ The move rules (step cap, end-of-turn step, Reposition, Freeze) are the first ch
 
 ## The clock
 
-The engine's own turn timer is simulated (each action costs 250 ms), so a person never hits it. On top of it you have `--turn-seconds` of real time per turn, counted only while the game waits for you (not the nets' thinking). The hero choice has no clock. When it runs out the game acts for you: the pending trinket or Discover choice, else End Turn. Those turns are listed as `timeouts` in the JSON and as `human_timeouts` in the replay header.
+There is no clock by default: the page is slower to use than the game's, so a clock would measure
+the page more than the play. `--turn-seconds 90` gives you the engine's turn timer as real time,
+counted only while the game waits for you (not the nets' thinking). The engine's own timer is
+simulated (each action costs 250 ms), so a person never hits it. The hero choice has no clock.
+When your clock runs out the game acts for you: the pending trinket or Discover choice, else End
+Turn. Those turns are listed as `timeouts` in the JSON and as `human_timeouts` in the replay
+header. With or without a clock, `human_clock` in the JSON has the seconds you took on each turn.
 
 ## What is exported
 

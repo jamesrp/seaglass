@@ -188,7 +188,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 #toast { z-index: 60; left: 500px; top: 80px; padding: 8px 16px; border: 2px solid var(--chg); border-radius: 10px; background: #3a2c10; color: var(--text); font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .6); }
 #conn { z-index: 70; left: 0; top: 0; width: 1600px; padding: 3px; text-align: center; background: var(--bad); color: #fff; font-weight: 700; }
-#tip { position: fixed; z-index: 1000; max-width: 340px; padding: 8px 10px; border: 1px solid #d9c8a4; border-radius: 8px; background: rgba(20, 14, 8, .96); color: #f3ead8; font-size: 13px; line-height: 1.35; white-space: pre-line; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
+#tip { position: fixed; z-index: 1000; max-width: 400px; padding: 8px 10px; border: 1px solid #d9c8a4; border-radius: 8px; background: rgba(20, 14, 8, .96); color: #f3ead8; font-size: 13px; line-height: 1.35; white-space: pre-line; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
 #tip b { color: #fff; } #tip .m { color: var(--muted); } #tip .a { color: var(--cyan); }
 [hidden] { display: none !important; }
 </style>
@@ -248,7 +248,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
   let dragSrc = null;
   let toastTimer = 0;
   const KW = { taunt: "Taunt", divine_shield: "Divine", reborn: "Reborn", venomous: "Venom", windfury: "Windfury", stealth: "Stealth", magnetic: "Magnetic" };
-  const KWTIP = { taunt: "Taunt: enemies must attack this minion first.", divine_shield: "Divine Shield: blocks the first damage.", reborn: "Reborn: returns once with 1 Health after dying.", venomous: "Venomous: destroys any minion it damages (once).", windfury: "Windfury: attacks twice.", stealth: "Stealth: can't be attacked until it attacks.", magnetic: "Magnetic: may be played to the left of a Mech to merge with it." };
+  const KWTIP = { taunt: "Taunt: enemies must attack this minion first.", divine_shield: "Divine Shield: blocks the first damage.", reborn: "Reborn: returns once with 1 Health after dying.", venomous: "Venomous: destroys any minion it damages (once).", windfury: "Windfury: attacks twice.", stealth: "Stealth: can't be attacked until it attacks.", magnetic: "Magnetic: play it onto a friendly minion of its type to merge with it." };
 
   const me = () => (S && S.me) || {};
   const acts = () => arr(S && S.actions);
@@ -413,7 +413,10 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
     if (c.text) s += `\n${esc(c.text)}`;
     for (const k of arr(c.keywords)) if (KWTIP[k] && !c.text) s += `\n<span class="m">${esc(KWTIP[k])}</span>`;
     if (c.counter) s += `\n<span class="m">Counter: ${esc(c.counter)}</span>`;
-    if (arr(c.gifts).length) s += `\n<span class="m">Gifts: ${esc(arr(c.gifts).join(", "))}</span>`;
+    for (const g of arr(c.gifts)) {
+      const gift = typeof g === "string" ? { name: g } : (g || {});
+      s += `\n<b>Dark Gift: ${esc(gift.name || "?")}</b>${gift.text ? " " + esc(gift.text) : ""}`;
+    }
     if (c.frozen) s += `\n<span class="m">Frozen</span>`;
     if (c.costs_health) s += `\n<span class="m">Costs Health</span>`;
     if (extra) s += `\n<span class="a">${esc(extra)}</span>`;
@@ -507,7 +510,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
       }));
     }
     const dg = m.dark_gifts;
-    if (dg && dg.enabled) top.append(btn(`Dark Discovery (${num(dg.left)})`, "dark_discovery", "D", { cls: "dd", tip: "Dark Gifts: discover a Dark Gift" }));
+    if (dg && dg.enabled) top.append(btn(`Dark Discovery (${num(dg.left)})`, "dark_discovery", "D", { cls: "dd", tip: "Dark Discovery: pay Gold to Discover 1 of 3 minions, each with a different Dark Gift (from turn 3, once a turn, 3 times a game)." }));
     top.append(btn("End Turn", "end_turn", "Space", { cls: "end" }));
     top.append(h("button", { class: "tb quit", type: "button", text: "Quit", on: { click: quit } }));
   }
@@ -518,7 +521,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
     for (const p of arr(S.lobby && S.lobby.players)) {
       const has = arr(p.seen_board).length > 0;
       const row = h("div", { class: "lb" + (p.is_me ? " me" : "") + (p.alive === false ? " dead" : "") + (has ? " has" : ""),
-        tip: `<b>${esc(p.name)}</b>${p.hero ? " <span class=m>(" + esc(p.hero) + ")</span>" : ""}${has ? "\n<span class=a>Click: their board as you last saw it (turn " + esc(p.seen_turn) + ")</span>" : ""}` });
+        tip: `<b>${esc(p.name)}</b>${p.hero ? " <span class=m>(" + esc(p.hero) + ")</span>" : ""}${p.hero_text ? "\nHero Power: " + esc(p.hero_text) : ""}${has ? "\n<span class=a>Click: their board as you last saw it (turn " + esc(p.seen_turn) + ")</span>" : ""}` });
       const l1 = h("div", { class: "l1" }, h("b", { text: (p.name || "seat " + p.seat) + (p.is_me ? " (you)" : "") }),
         h("span", { class: "hpv" }, String(num(p.health)), p.armor ? h("i", { text: "+" + p.armor }) : null));
       const marks = h("span", {});
