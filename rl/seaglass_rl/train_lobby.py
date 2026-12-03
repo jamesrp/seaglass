@@ -77,12 +77,7 @@ from .yardstick import YardstickSpec
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        # `train_search` adds its own `--search-*` flags (other defaults) to this parser.
-        conflict_handler="resolve",
-    )
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run-dir", required=True)
     p.add_argument("--resume", default=None, help="continue from a checkpoint (weights, optimizer, iteration)")
     p.add_argument("--init", default=None, help="start from a checkpoint's weights")
@@ -281,6 +276,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--health-shaping", type=float, default=0.0, help="coefficient of the Health potential (0: off)")
     # Model
     add_model_args(p)
+    # The search's target as an extra loss
+    p.add_argument(
+        "--search-share",
+        type=float,
+        default=0.0,
+        help="chance that a shopping decision of the learner is searched (`search.py`; Solo only). 0: no search. "
+        "A searched decision is played by the search and left out of the PPO surrogate; the policy is pulled "
+        "toward the search's improved policy there (--search-coef)",
+    )
+    p.add_argument("--search-m", type=int, default=8, help="the search's root actions tried (`SearchSpec.top_m`)")
+    p.add_argument("--search-sims", type=int, default=16, help="the search's evaluations per decision (`SearchSpec.sims`)")
+    p.add_argument("--search-c-scale", type=float, default=1.0, help="the search's value scale (`SearchSpec.c_scale`)")
+    p.add_argument(
+        "--search-coef",
+        type=float,
+        default=1.0,
+        help="weight of the cross-entropy of the policy to the search's improved policy, on the searched decisions",
+    )
     p.add_argument("--no-kind-prior", action="store_true", help="spread the untrained policy over actions, not kinds")
     p.add_argument(
         "--threads",
@@ -363,24 +376,6 @@ def add_model_args(p: argparse.ArgumentParser) -> None:
         choices=("placement", "scalar"),
         default="placement",
         help="the critic: a distribution over the final place (default), or a scalar return",
-    )
-    # The search's target as an extra loss
-    p.add_argument(
-        "--search-share",
-        type=float,
-        default=0.0,
-        help="chance that a shopping decision of the learner is searched (`search.py`; Solo only). 0: no search. "
-        "A searched decision is played by the search and left out of the PPO surrogate; the policy is pulled "
-        "toward the search's improved policy there (--search-coef)",
-    )
-    p.add_argument("--search-m", type=int, default=8, help="the search's root actions tried (`SearchSpec.top_m`)")
-    p.add_argument("--search-sims", type=int, default=16, help="the search's evaluations per decision (`SearchSpec.sims`)")
-    p.add_argument("--search-c-scale", type=float, default=1.0, help="the search's value scale (`SearchSpec.c_scale`)")
-    p.add_argument(
-        "--search-coef",
-        type=float,
-        default=1.0,
-        help="weight of the cross-entropy of the policy to the search's improved policy, on the searched decisions",
     )
 
 

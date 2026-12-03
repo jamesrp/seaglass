@@ -100,10 +100,9 @@ def build_parser() -> argparse.ArgumentParser:
     """`train_lobby`'s flags and the loop's."""
     p = train_lobby.build_parser()
     p.description = __doc__
-    p.add_argument("--search-share", type=float, default=0.25, help="chance that a shopping decision of the learner is searched")
-    p.add_argument("--search-m", type=int, default=8, help="the search's root actions tried (`SearchSpec.top_m`)")
-    p.add_argument("--search-sims", type=int, default=16, help="the search's evaluations per decision (`SearchSpec.sims`)")
-    p.add_argument("--search-c-scale", type=float, default=1.0, help="the search's value scale (`SearchSpec.c_scale`)")
+    # `--search-share`, `--search-m`, `--search-sims` and `--search-c-scale` are `train_lobby`'s flags; the
+    # loop searches a quarter of the decisions by default. (`--search-coef` is PPO's and unused here.)
+    p.set_defaults(search_share=0.25)
     p.add_argument("--window", type=int, default=16, help="iterations of games kept")
     p.add_argument("--reuse", type=float, default=3.0, help="rows drawn for the update per new row")
     p.add_argument("--warmup", type=int, default=4, help="iterations in the window before the first update")
