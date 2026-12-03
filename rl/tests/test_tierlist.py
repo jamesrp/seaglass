@@ -72,20 +72,43 @@ def test_a_rows_gaps_are_the_best_over_the_second_best() -> None:
         tierlist._fold(sums, tr, {a: s for s, a in enumerate(_BUY)}, card_names())
         assert sum(s["best"] for s in sums.values()) <= sum(s["n"] for s in sums.values())
         assert sum(s["best"] for s in sums.values()) <= rows
+        # A candidate's worth is its value less the critic's value of the decision, in places.
+        want = sum(
+            float(((q[i][np.isfinite(q[i])] - tr["values"][i]) * 3.5).sum())
+            for i in range(len(q))
+            if np.isfinite(q[i]).sum() >= 2
+        )
+        named = sum(s["adv_sum"] for s in sums.values())
+        spells = [
+            (i, int(a))
+            for i in range(len(q))
+            if np.isfinite(q[i]).sum() >= 2
+            for s, a in enumerate(_BUY)
+            if np.isfinite(q[i][a]) and int(tr["slot_card_ids"][i, tierlist_shop() + s]) not in card_names()
+        ]
+        named += sum(float((q[i][a] - tr["values"][i]) * 3.5) for i, a in spells)
+        assert abs(named - want) < 1e-3
     assert rows > 0
+
+
+def tierlist_shop() -> int:
+    from seaglass_rl.transformer import SHOP_OFFSET
+
+    return SHOP_OFFSET
 
 
 def _file(path, scale=1):
     def key(kind, name, tier, mean, card=None):
         n = 50 * scale
-        row = dict(kind=kind, name=name, tier=tier, n=n, gap_sum=mean * n, gap_sq=(mean * mean + 0.25) * n, best=n // 2, played=n // 5, turn_sum=6 * n)
+        row = dict(kind=kind, name=name, tier=tier, n=n, adv_sum=mean * n, adv_sq=(mean * mean + 0.25) * n, gap_sum=(mean - 1) * n,
+                   gap_sq=((mean - 1) ** 2 + 0.25) * n, best=n // 2, played=n // 5, turn_sum=6 * n)  # fmt: skip
         if card is not None:
             row["card"] = card
         return row
 
     keys = [key("buy", "Worse", 2, -0.5, 1), key("buy", "Better", 3, 0.4, 2), key("buy", "Rare", 1, 1.0, 3), key("upgrade", "upgrade", 3, -0.1)]
     keys[2]["n"] = 5 * scale
-    keys[2]["gap_sum"] = 5 * scale
+    keys[2]["adv_sum"] = 5 * scale
     path.write_text(json.dumps({"meta": {"lobbies": 10, "decisions": 100 * scale}, "keys": keys}))
     return str(path)
 

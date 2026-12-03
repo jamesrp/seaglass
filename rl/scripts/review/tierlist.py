@@ -1,4 +1,4 @@
-"""A tier list from the critic: what buying each minion is worth next to the best other thing the seat could do.
+"""A tier list from the critic: what buying each minion is worth, as the network's own critic sees it.
 
 Eight seats of the net (NET) play N lobbies, every seat recorded. Every shopping decision is searched
 with no lines (`SearchSpec(lines=False)`): the candidate actions are each applied to a copy of the
@@ -6,18 +6,23 @@ seat's shop and the critic values the state that leaves. `accept="none"` plays t
 choice, so the games are the net's own and the search only measures. Every Buy is a candidate
 wherever it is legal (`keep_cards`), so each minion on offer is rated.
 
-At a decision with two candidates or more, a candidate's gap is its value minus the best of the other
-candidates', in places (one unit of value is 3.5 places): positive when it is the best candidate, by
-that much, and negative when it is behind the best by that much. A Buy is keyed by the minion in the
-shop position, any other candidate by its kind of action, and Upgrade by the seat's Tavern Tier. For
-each key the file keeps the sums the table needs: the offers (times it was a candidate), the sum and
-the sum of squares of the gaps, how often it was the best candidate, how often the net played it, and
-the sum of the turns.
+At a decision with two candidates or more, a candidate has two numbers, both in places (one unit of
+value is 3.5 places). Its worth is the critic's value of the state after it minus the critic's value
+of the decision itself, which is what the net's usual play from there is worth: the advantage of the
+action over leaving the choice to the policy. Its gap is its value minus the best of the other
+candidates': positive when it is the best candidate, by that much, and negative when it is behind the
+best by that much. A mean gap is below zero for nearly every action, since the best of a dozen others
+is hard to beat; the worth has no such lean. A Buy is keyed by the minion in the shop position, any
+other candidate by its kind of action, and Upgrade by the seat's Tavern Tier. For each key the file
+keeps the sums the table needs: the offers (times it was a candidate), the sums and sums of squares
+of the worths and the gaps, how often it was the best candidate, how often the net played it, and the
+sum of the turns.
 
-The table prints the minions by mean gap (Worth), with two standard errors of it (±), the share of
-offers at which the minion was the best candidate (Best), the share at which the net bought it
-(Bought) and the mean turn of the offers, then the other actions the same way. It reads what the
-critic of the net thinks, not what wins: a card the critic overrates is overrated here.
+The table prints the minions by mean worth (Worth), with two standard errors of it (±), the mean gap
+to the best other candidate (To best), the share of offers at which the minion was the best candidate
+(Best), the share at which the net bought it (Bought) and the mean turn of the offers, then the other
+actions the same way. It reads what the critic of the net thinks, not what wins: a card the critic
+overrates is overrated here, and a card the net never buys is one the critic has seen little of.
 
     NET=ckpt python tierlist.py SEED0 N OUT.json [--m 16] [--sims 32] [--workers 4] [--chunk 20]
     python tierlist.py --table OUT.json [MORE.json ...] [--min 30] [--tier T]
@@ -33,7 +38,8 @@ import time
 import numpy as np
 
 PLACES = 3.5  # one unit of value is 3.5 places (+1 for first, -1 for eighth)
-FIELDS = ("n", "gap_sum", "gap_sq", "best", "played", "turn_sum")
+FIELDS = ("n", "adv_sum", "adv_sq", "gap_sum", "gap_sq", "best", "played", "turn_sum")
+REAL = ("adv_sum", "adv_sq", "gap_sum", "gap_sq")
 
 
 def _fold(sums, tr, buy_at, minions) -> int:
@@ -52,6 +58,7 @@ def _fold(sums, tr, buy_at, minions) -> int:
         vals = q[i][cands]
         top = np.argsort(-vals, kind="stable")[:2]
         best, second = float(vals[top[0]]), float(vals[top[1]])
+        root = float(tr["values"][i])  # the critic's value of the decision (`SearchResult.root_value`)
         tier = int(round(float(tr["player_vec"][i, 3]) * 6))
         turn = int(round(float(tr["player_vec"][i, 0]) * 20))
         played = int(tr["actions"][i])
@@ -67,7 +74,10 @@ def _fold(sums, tr, buy_at, minions) -> int:
                 kind = action_from_index(a).kind
                 key = ("upgrade", tier) if kind == "upgrade_tavern" else ("kind", kind)
             s = sums.setdefault(key, dict.fromkeys(FIELDS, 0.0))
+            adv = (float(vals[j]) - root) * PLACES
             s["n"] += 1
+            s["adv_sum"] += adv
+            s["adv_sq"] += adv * adv
             s["gap_sum"] += gap
             s["gap_sq"] += gap * gap
             s["best"] += gap > 0
@@ -119,7 +129,7 @@ def collect(model, seed0, n, config=None, m=16, sims=32, workers=0, chunk=20, op
             row.update(name="upgrade", tier=x)
         else:
             row["name"] = x
-        row.update({f: (int(s[f]) if f not in ("gap_sum", "gap_sq") else float(s[f])) for f in FIELDS})
+        row.update({f: (float(s[f]) if f in REAL else int(s[f])) for f in FIELDS})
         keys.append(row)
     meta = {"net": net, "seed0": seed0, "lobbies": n, "m": m, "sims": sims, "decisions": rows}
     return {"meta": meta, "keys": keys}
@@ -180,11 +190,12 @@ def _merge(paths):
 
 def _line(label, k, tier_col):
     n = k["n"]
-    mean = k["gap_sum"] / n
-    var = max(0.0, k["gap_sq"] / n - mean * mean) * n / max(1, n - 1)
+    mean = k["adv_sum"] / n
+    var = max(0.0, k["adv_sq"] / n - mean * mean) * n / max(1, n - 1)
     se2 = 2 * math.sqrt(var / n)
     cols = [label] + ([str(k["tier"])] if tier_col else [])
-    cols += [str(n), f"{mean:+.2f}", f"{se2:.2f}", f"{k['best'] / n:.0%}", f"{k['played'] / n:.0%}", f"{k['turn_sum'] / n:.1f}"]
+    cols += [str(n), f"{mean:+.3f}", f"{se2:.3f}", f"{k['gap_sum'] / n:+.3f}", f"{k['best'] / n:.0%}"]
+    cols += [f"{k['played'] / n:.0%}", f"{k['turn_sum'] / n:.1f}"]
     return mean, cols
 
 
@@ -200,13 +211,16 @@ def _align(head, rows):
 def table(paths, min_n=30, tier=None) -> list[str]:
     """The two tables of the files in `paths`, summed, as lines of text."""
     keys, lobbies, decisions = _merge(paths)
-    out = [f"From {lobbies} lobbies, {decisions} searched decisions. Worth: places gained against the best other action (the critic's view)."]
+    out = [
+        f"From {lobbies} lobbies, {decisions} searched decisions. Worth: places gained by the action against the "
+        "net's usual play from the same decision; To best: against the best other candidate (the critic's view)."
+    ]
     minions = [_line(k["name"], k, True) for k in keys if k["kind"] == "buy" and k["n"] >= min_n and (tier is None or k["tier"] == tier)]
     minions.sort(key=lambda x: -x[0])
-    out += ["", "Minions"] + _align(["Card", "Tier", "Offers", "Worth", "±", "Best", "Bought", "Turn"], [c for _, c in minions])
+    out += ["", "Minions"] + _align(["Card", "Tier", "Offers", "Worth", "±", "To best", "Best", "Bought", "Turn"], [c for _, c in minions])
     others = [_line(_label(k), k, False) for k in keys if k["kind"] != "buy" and k["n"] >= min_n]
     others.sort(key=lambda x: -x[0])
-    out += ["", "Other actions"] + _align(["Action", "Offers", "Worth", "±", "Best", "Bought", "Turn"], [c for _, c in others])
+    out += ["", "Other actions"] + _align(["Action", "Offers", "Worth", "±", "To best", "Best", "Bought", "Turn"], [c for _, c in others])
     return out
 
 
