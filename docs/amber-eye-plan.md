@@ -35,7 +35,7 @@ encoder and league that made L2.
 | Step | What | Gate | State |
 |---|---|---|---|
 | 1 | A search with no lines: the critic scores the state right after each candidate action | L2 with it gains 0.15 places on plain L2 seats over 2,000 lobbies, at no more than 5 times a plain lobby's cost | met: 0.23 places at 4.4 times |
-| 2 | The closed loop: a trainer in which the search plays a quarter of the learner's decisions, and the network learns from a sliding window of those games | With no search at play, the loop's network beats a PPO continuation of L2 at equal hours on the Mac mini | built, first run pending |
+| 2 | The closed loop: a trainer in which the search plays a quarter of the learner's decisions, and the network learns from a sliding window of those games | With no search at play, the loop's network beats a PPO continuation of L2 at equal hours on the Mac mini | failed: the loop's network is 1.0 place behind L2 |
 | 3 | Three PPO tests, one night each: auxiliary heads, a value target mixed with later predictions, more lobbies per update | Each against the same PPO continuation of L2, 2,000 lobbies | built, runs pending |
 | 4 | Exploration by evaluation: Tier 5 and 6 minions under a quota are kept among the search's candidates | A minion the plain policy never buys is taken up and held, at no loss of places | built, no run yet |
 | 5 | A ladder of network sizes (0.18M, about 0.5M, about 1.5M), each taught by the last | The larger network beats the smaller at equal hours | built, no run yet |
@@ -176,7 +176,43 @@ lobbies, 4 workers: 23% of the learner's decisions searched (about 12,400 of 53,
 search's policy 0.035 nats from the network's and the same first choice 93% of the time, play 26 to 37 s
 an iteration against about 10 s for plain lobbies (2.7 times when nothing else runs).
 
-Result: pending.
+### Result (2026-12-03): the gate is failed, by a full place
+
+Run `runs/amber/loop_a` on the Mac mini: from L2, L2's game and league flags, 64 lobbies, 4 workers,
+1,523 iterations in 6.8 hours (L3 took 7.4), 23% of the learner's decisions searched. Then `ladder
+versus`, 4,000 lobbies, seed 7900000, four seats a side, plain play (± 0.02 to 0.03):
+
+| Race | Side a | Side b |
+|---|---|---|
+| loop_a against L3 | 5.49 | 3.51 |
+| loop_a against L2 | 5.51 | 3.49 |
+| L3 against L2 | 4.55 | 4.45 |
+
+- **The loop's network is a place behind the network it started from.** It takes 8% of the firsts
+  against 17%. L3, PPO's continuation for the same hours, is 0.05 behind L2: PPO from L2 has stopped
+  gaining too.
+- **It got worse from the start and never turned.** Its ladder check against the rule bots went from
+  1.64 at iteration 35 to 2.37 at the end; its Tier on turn 13 from 4.9 to 2.9; its probe score on
+  turn 7 from 0.83 to 0.41. In its own lobbies at the end no seat was past Tier 1 on turn 3 (L2: 1.25).
+- **The steps were small; their direction was wrong.** The search's policy stayed 0.035 to 0.06 nats
+  from the network's and had the same first choice 89 to 93% of the time over the whole run. The
+  policy's entropy rose from 0.50 to 0.81 in the first 300 iterations and settled at 0.65.
+- **It learned what the critic's one-step values prefer.** The tier list from L2 (step 6) has the first
+  upgrade, Tier 1 to 2, as the best candidate at 6% of its offers, where L2 takes it at 35%, and every
+  upgrade 0.05 to 0.06 places under the network's usual play. The loop's network stopped levelling
+  early. It also took up the Hero Power (0.13 to 0.16 a turn, from L2's none), which the critic rates
+  and which was worth nothing in play (step 1).
+- **Why the critic cannot see it.** Its target is the same for every decision of a turn (the final
+  place, or the mix of the later turns' predictions), so it learns the difference between the state
+  before an upgrade and the state after it only through what goes with each across games. After an
+  upgrade the gold is gone and the board is the same; the Tier pays turns later. Step 1 could not see
+  the cost: one seat searching for one game does not compound. The loop's league could not punish it
+  either: its lobbies were full of its own recent snapshots, all levelling late, and only the fixed
+  rule bots of the ladder check showed the loss.
+
+This reading is mine and partly unchecked. The checks under way: whether L2 with the search at every
+decision levels later than L2 without it; the race of loop_a's snapshots against L2, to see when it
+fell; and the critic's values of upgrades in loop_a's network.
 
 ## Step 3: three PPO tests
 
@@ -301,4 +337,7 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
 - 2026-12-02. Steps 2 to 6 are built and tested (427 tests pass). The loop and the three PPO options
   each ran clean from L2 at real size in the cloud.
 - 2026-12-02. Step 6: the first tier list from L2.
-- Pending: the loop run and the race against L3 (step 2), the three PPO tests (step 3).
+- 2026-12-03. Step 2: the loop's first run (`loop_a`, 6.8 hours from L2) is 1.0 place behind L2 and
+  L3; it stopped levelling early. L3 is 0.05 behind L2.
+- Pending: the three PPO tests (step 3), due 2026-12-04 about noon Pacific; the checks of step 2's
+  reading.
