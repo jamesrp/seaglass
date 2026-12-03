@@ -503,3 +503,20 @@ def test_live_text_numbers() -> None:
     assert gem.startswith("Give a minion +2/+3")
     assert live_text(unit(952, locked_turns=2), tx.text(952), [], {}).startswith("Opens in 2 turns")
     assert live_text(unit(952, locked_turns=1), tx.text(952), [], {}).startswith("Opens in 1 turn ")
+
+
+def test_token_texts_name_real_tokens() -> None:
+    """Every fallback token text is keyed by a name the engine gives a token, and the page uses it."""
+    from types import SimpleNamespace
+
+    from seaglass_rl.humanplay.texts import TOKEN_TEXT, Texts
+
+    root = Path(__file__).resolve().parents[2] / "engine" / "src" / "cards"
+    source = (root / "tokens.rs").read_text() + (root / "deities.rs").read_text()
+    assert [n for n in TOKEN_TEXT if f'"{n}"' not in source] == []
+    fields = {k: 0 for k in ("tier", "attack", "health", "spell_cost", "counter", "locked_turns")}
+    drake = SimpleNamespace(card_id=920, name="Blue Chromadrake", is_golden=False, is_spell=False, costs_health=False,
+                            tribe="dragon", tribes=["dragon"], frozen=False, dark_gifts=[], tavern_tier=3, **fields)
+    for k in state.KEYWORDS:
+        setattr(drake, k, False)
+    assert state.card_view(drake, Texts())["text"].startswith("Battlecry: Get a random 2-Cost Tavern spell")

@@ -1,6 +1,7 @@
 //! Generates the card rules-text table (`render::text`) from the card sources' doc comments.
 //!
-//! Each card file under `engine/src/cards/{minions,spells}/` starts with a doc comment: a title
+//! Each card file under `engine/src/cards/{minions,spells}/` (and each Darkmoon Prize under
+//! `engine/src/darkmoon/`) starts with a doc comment: a title
 //! line (`` `Name` (`ID`) — Tier 2 Dragon (`3/4`). ``) and then the card's text, either on the next
 //! line or after a blank `//!` line. The first paragraph after the title is the card's text; its
 //! Markdown (`**bold**`, `` `code` ``, `*italic*`) is stripped. The card is keyed by its
@@ -34,7 +35,7 @@ fn main() {
             tokens = source;
         }
     }
-    for dir in ["minions", "spells"] {
+    for dir in ["minions", "spells", "../darkmoon"] {
         let dir = cards.join(dir);
         println!("cargo:rerun-if-changed={}", dir.display());
         let Ok(files) = fs::read_dir(&dir) else {

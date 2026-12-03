@@ -16,7 +16,7 @@ import seaglass
 
 from ..actions import ACTION_TO_INDEX
 from .livetext import live_name, live_text, player_counters
-from .texts import Texts
+from .texts import TOKEN_TEXT, Texts
 
 HEROES = {i: name for i, name, _ in seaglass.heroes_table()}
 TRINKETS = {row[0]: row[1] for row in seaglass.trinkets_table()}
@@ -35,7 +35,7 @@ def hero_name(hero_id: int) -> str | None:
 def card_view(u: Any, texts: Texts, pc: Mapping[str, int] | None = None) -> dict[str, Any]:
     """A shop, hand, board or Discover card. Its text has the numbers it will use now (`livetext`);
     `pc`, the owner's counters, only for the human's own cards."""
-    printed = texts.text(u.card_id)
+    printed = texts.text(u.card_id) or TOKEN_TEXT.get(u.name)
     buffs = texts.stat_buffs(u.card_id)
     text = live_text(u, printed, buffs, pc)
     return {

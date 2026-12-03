@@ -32,6 +32,40 @@ ZONES = {
 }
 
 
+# Rules text of the tokens whose sources have no text paragraph (`match_replay texts` gives None),
+# by name, written from their code in `engine/src/cards/tokens.rs` and the cards that make them.
+TOKEN_TEXT = {
+    "Blue Chromadrake": "Battlecry: Get a random 2-Cost Tavern spell (two if Golden).",
+    "Black Chromadrake": "Battlecry: Your Tavern spells give an extra +1 (+2 if Golden) Health this game.",
+    "Red Chromadrake": "Battlecry: Your Tavern spells give an extra +1 (+2 if Golden) Attack this game.",
+    "Green Chromadrake": "Battlecry: Give your Dragons +1/+3 (+2/+6 if Golden).",
+    "Bronze Chromadrake": "Battlecry: Give your Dragons +3/+1 (+6/+2 if Golden).",
+    "Bananas": "Give a minion +1/+1.",
+    "Big Banana": "Give a minion +2/+2.",
+    "Consolation Coin": "Gain 1 Gold.",
+    "Beetle": "No ability (Beetle buffs make new ones bigger).",
+    "Microbot": "No ability.",
+    "Skeleton": "No ability.",
+    "Bat": "No ability.",
+    "Water Droplet": "No ability.",
+    "Aberrant Tentacle": "Taunt.",
+    "Half-Shell": "Taunt.",
+    "Helping Hand": "Reborn.",
+    "Satellite": "Magnetic.",
+    "Sewer Rat": "Deathrattle: Summon a 2/3 (4/6 if Golden) Half-Shell with Taunt.",
+    "Fishbait": "Can't gain stats. Deathrattle: Give its killer +5/+5 (+10/+10 if Golden).",
+    "Demon Fodder": "Feeds itself to a friendly Demon on Refresh.",
+    "Magicfin Apprentice": "Battlecry: Cast the Tavern spell it was taught (twice if Golden). Can't be tripled.",
+    "Blood Golem": "Summoned by Jailbird Juggernaut with its stats.",
+    "Fish of N'Zoth": "Gains the Deathrattles of friendly minions that die in combat.",
+    "Sneed's New Shredder": "Deathrattle: Summon the highest-Health minion from your hand with Divine Shield for this combat.",
+    "Amalgam": "It has every minion type.",
+    "Deserted Golem": "Summoned by the Dark Gift Golemancy with the dying minion's stats.",
+    "C'Thun": "Deity. After this awakens, split its stats among your other minions.",
+    "Y'Shaarj": "Deity. Deathrattle: Summon your first 2 Aberrations that died this combat with their highest stats.",
+}
+
+
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
