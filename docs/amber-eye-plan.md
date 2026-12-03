@@ -87,7 +87,7 @@ other places 4.50.
 | Search, 4 candidates, 8 samples, against plain L2 | 4.27 | 4.73 | 0.23 | 4.4 times plain |
 | No search, the first choice, against plain L2 | 4.44 | 4.56 | 0.06 | 1 |
 | Search, 8 candidates, 16 samples, against L2's first choice | 4.34 | 4.66 | 0.16 | 6.1 times plain |
-| Search, 8 candidates, 16 samples, card placement left to the network, against plain L2 | pending | | | |
+| Search, 8 candidates, 16 samples, card placement left to the network, against plain L2 | 4.36 | 4.64 | 0.14 | 6.1 times plain |
 
 - **The search with no lines is worth a quarter of a place at four to six times a plain lobby's
   cost.** The searching seats take 15% of the firsts and the plain seats 10%. The gate asked for 0.15
@@ -96,6 +96,11 @@ other places 4.50.
   network) at over 100 times the cost.
 - **It is the search and not the first choice.** Taking the network's most likely action with no
   search is worth 0.06, and against seats that take it the search still gains 0.16.
+- **Half of it is which card is played and where.** With card placement left to the network's first
+  choice (`--search-accept other`) the search gains 0.14 of its 0.27: purchases, sales, refreshes, the
+  Hero Power and the turn's end are worth about half, and the play of the cards the other half. The
+  search with lines gave the same split a different reading (its purchases won most of its places):
+  this one sees one action ahead, where a play's effect is in the state at once.
 - **Cost** (80 lobbies, 4 workers, 4 cores): a plain lobby takes 0.15 s, and with four seats searching
   every decision 0.91 s at 8 candidates and 0.66 s at 4. A searched decision asks the network for
   about 10 rows; the rows are the cost, not the engine.
