@@ -23,9 +23,13 @@ Each iteration:
      and the last turn's target is the final place. `L` is `--value-lam`; 1 is the final place alone,
      the PPO critic's target. The predictions are made once, by the network as it stands when the games
      enter the window.
+   - Anchor: the search never takes the hero pick or the end-of-turn step (freeze or not), so those
+     decisions have no search target and the policy's outputs there would drift as the trunk moves. On
+     them the loss adds `--anchor-coef` times the negative log-probability of the action that was played,
+     which holds the policy there to the one that played. Those choices do not improve in the loop.
 3. **Update**: `--reuse` times the new decisions, in minibatch steps drawn from the whole window, Adam on
-   `policy + vf_coef * value`, once the window holds `--warmup` iterations. No PPO term and no entropy
-   bonus: Gumbel noise at the root is the exploration.
+   `policy + vf_coef * value + anchor_coef * anchor`, once the window holds `--warmup` iterations. No PPO
+   term and no entropy bonus: Gumbel noise at the root is the exploration.
 4. **Pipeline**: the next iteration's games are started before the update, so the workers play while
    the update runs. The games are one update behind the weights, which these targets allow and PPO would
    not. An iteration with a check (`--eval-every`, the last one) is played out first: no games run
@@ -63,6 +67,7 @@ from .actions import ACTION_SPACE_SIZE
 from .behavior import behavior_stats, format_behavior
 from .device import cpu_state_dict, empty_cache, pick_device
 from .evaluate import evaluate, format_result
+from .features import PHASE_OFFSET
 from .play import LEARNER, GameSpec, LostPlay, Player, PlayOptions
 from .ppo import place_predictions, value_targets
 from .probe import ProbeSpec
@@ -86,6 +91,14 @@ def build_parser() -> argparse.ArgumentParser:
     # `--value-lam` is `train_lobby`'s flag; the loop's default is below 1.
     p.set_defaults(value_lam=0.9)
     p.add_argument("--policy-coef", type=float, default=1.0, help="weight of the policy loss")
+    p.add_argument(
+        "--anchor-coef",
+        type=float,
+        default=1.0,
+        help="weight of the anchor: on the decisions the search never takes (the hero pick, the end-of-turn "
+        "step), the negative log-probability of the action that was played, which holds the policy there to "
+        "the one that played. 0: off",
+    )
     return p
 
 
@@ -115,15 +128,27 @@ def refuse(args: argparse.Namespace) -> None:
         raise SystemExit("--warmup is a number of iterations: at least 1")
     if not 0.0 <= args.value_lam <= 1.0:
         raise SystemExit("--value-lam is a weight: 0..1")
+    if args.anchor_coef < 0:
+        raise SystemExit("--anchor-coef is a weight: 0 or more")
 
 
 # -- Targets --------------------------------------------------------------------------------------
 
 
+def anchor_rows(t: dict[str, np.ndarray]) -> np.ndarray:
+    """Which decisions of a packed trajectory the search never takes, though the policy has a choice
+    there (two legal actions or more): the hero phase (turn 0) and the end-of-turn step. They have no
+    search target, so the update holds the policy at them to the action that was played."""
+    pv = t["player_vec"]
+    choice = np.unpackbits(t["mask_bits"], axis=1).sum(axis=1) >= 2
+    return ((pv[:, 0] == 0) | (pv[:, PHASE_OFFSET] > 0.5)) & choice
+
+
 def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.ndarray], lam: float) -> dict[str, np.ndarray]:
     """One iteration's learner decisions, packed, with their value targets (`value_targets`) and the
     search's policy of the searched ones: `policy` holds those rows only, and `policy_row` maps a
-    decision to its row in it (-1: not searched)."""
+    decision to its row in it (-1: not searched). `anchor` marks the decisions the search never takes
+    (`anchor_rows`)."""
     parts: list[dict[str, np.ndarray]] = []
     packed: list[packing.Packed] = []
     policy: list[np.ndarray] = []
@@ -142,6 +167,7 @@ def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.n
         if sp is not None:
             policy.append(sp[searched].astype(np.float16))
         part["searched"], part["policy_row"] = searched, rows
+        part["anchor"] = anchor_rows(t) & ~searched
         parts.append(part)
         packed.append((t["num_ptr"], t["num_idx"], t["num_val"]))
     if not parts:
@@ -156,6 +182,7 @@ def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.n
             "num_val": np.zeros(0, np.float16),
             "value_target": np.zeros((0, k), np.float16),
             "searched": np.zeros(0, np.bool_),
+            "anchor": np.zeros(0, np.bool_),
             "policy": np.zeros((0, ACTION_SPACE_SIZE), np.float16),
             "policy_row": np.zeros(0, np.int32),
         }
@@ -208,6 +235,8 @@ class Window:
                     "value_target": c["value_target"][rows].astype(np.float32),
                     "searched": searched,
                     "target": target,
+                    "actions": c["actions"][rows],
+                    "anchor": c["anchor"][rows],
                 }
             )
         return {k: torch.from_numpy(np.concatenate([p[k] for p in parts])) for k in parts[0]}
@@ -223,13 +252,18 @@ def update(
     policy_coef: float,
     rng: np.random.Generator,
     max_grad_norm: float = 0.5,
+    anchor_coef: float = 0.0,
 ) -> dict[str, float]:
     """`steps` minibatch steps on rows drawn from `window`: cross-entropy to the search's policy on the
     searched rows, and the placement critic's cross-entropy to the value targets on the rows that have
-    one. Returns the means of `policy_loss`, `value_loss`, `entropy` and `kl` (the policy loss less the
-    targets' own entropy: KL from the search's policy to the network's)."""
+    one. With `anchor_coef`, that times the mean negative log-probability of the action played on the
+    anchor rows (`anchor_rows`): the action was sampled from the policy that played, so in expectation
+    the term's gradient is that of the KL from that policy to the network's, and it is zero while the
+    network has not moved there. Returns the means of `policy_loss`, `value_loss`, `anchor_loss`,
+    `entropy` and `kl` (the policy loss less the targets' own entropy: KL from the search's policy to
+    the network's)."""
     device = next(model.parameters()).device
-    stats: dict[str, list[float]] = {"policy_loss": [], "value_loss": [], "entropy": [], "kl": []}
+    stats: dict[str, list[float]] = {"policy_loss": [], "value_loss": [], "anchor_loss": [], "entropy": [], "kl": []}
     model.train()
     try:
         for _ in range(steps):
@@ -252,7 +286,12 @@ def update(
                 value = -(vt[has] * F.log_softmax(value_logits, dim=-1)[has]).sum(-1).mean()
             else:
                 value = value_logits.sum() * 0.0
-            loss = policy_coef * policy + vf_coef * value
+            held = b["anchor"]
+            if anchor_coef > 0 and bool(held.any()):
+                anchor = -logp[held].gather(1, b["actions"][held].unsqueeze(-1)).mean()
+            else:
+                anchor = logits.sum() * 0.0
+            loss = policy_coef * policy + vf_coef * value + anchor_coef * anchor
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
@@ -261,6 +300,7 @@ def update(
                 entropy = -(logp.exp() * logp.clamp(min=-20.0)).sum(-1).mean()
             stats["policy_loss"].append(policy.item())
             stats["value_loss"].append(value.item())
+            stats["anchor_loss"].append(anchor.item())
             stats["entropy"].append(entropy.item())
             stats["kl"].append(policy.item() - own.item())
     finally:
@@ -401,11 +441,19 @@ def main(argv: list[str] | None = None) -> None:
                     g["lr"] = rate * frac
             t0 = time.time()
             steps = 0
-            metrics = {"policy_loss": 0.0, "value_loss": 0.0, "entropy": 0.0, "kl": 0.0}
+            metrics = {"policy_loss": 0.0, "value_loss": 0.0, "anchor_loss": 0.0, "entropy": 0.0, "kl": 0.0}
             if (len(window) >= args.warmup or len(window) >= args.window) and window.rows > 0:
                 steps = max(1, round(args.reuse * new_rows / args.minibatch))
                 metrics = update(
-                    model, optimizer, window, steps, args.minibatch, args.vf_coef, args.policy_coef, np_rng
+                    model,
+                    optimizer,
+                    window,
+                    steps,
+                    args.minibatch,
+                    args.vf_coef,
+                    args.policy_coef,
+                    np_rng,
+                    anchor_coef=args.anchor_coef,
                 )
             empty_cache(device)
             update_s = time.time() - t0
@@ -449,7 +497,7 @@ def main(argv: list[str] | None = None) -> None:
             print(
                 f"iter {it:5d} | place {row['learner_place']:.2f} | steps {row['steps']:6d} "
                 f"searched {row['searched']:5d} | turns {row['turns']:.1f} | pi {row['policy_loss']:.3f} "
-                f"v {row['value_loss']:.3f} ent {row['entropy']:.2f} kl {row['kl']:.3f} | "
+                f"v {row['value_loss']:.3f} anchor {row['anchor_loss']:.3f} ent {row['entropy']:.2f} kl {row['kl']:.3f} | "
                 f"search kl {row['search_kl']:.3f} agree {row['search_agree']:.2f} | window {row['window_rows']} "
                 f"grad {steps} | play {row['play_s']}s wait {row['wait_s']}s ingest {row['ingest_s']}s "
                 f"upd {row['update_s']}s | {time.time() - t_start:.0f}s",

@@ -460,8 +460,9 @@ def forced_curve(args: argparse.Namespace, training: bool) -> tuple[tuple[int, i
 
 def play_options(args: argparse.Namespace, deterministic: bool = False, aux: bool = False) -> PlayOptions:
     """The rollout rules of `args`. With `aux` (training rollouts only) and `--aux-coef > 0`, the
-    recorded seats also get the probe targets (if `--aux-horizons` has any); the forced curve of a training rollout is the one of
-    `--force-curve`, and an evaluation's is `forced_curve(args, training=False)`."""
+    recorded seats also get the probe targets (if `--aux-horizons` has any); the forced curve of a
+    training rollout is the one of `--force-curve`, and an evaluation's is
+    `forced_curve(args, training=False)`."""
     horizons = aux_horizons(args) if aux else ()
     return PlayOptions(
         forced_curve=forced_curve(args, training=aux),

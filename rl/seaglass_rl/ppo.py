@@ -124,6 +124,7 @@ def value_targets(place_probs: np.ndarray, turn_end: np.ndarray, place: int, lam
         goal[k] = (1.0 - lam) * mean[k + 1] + lam * goal[k + 1]
     return goal[segment]
 
+
 def place_predictions(
     model: torch.nn.Module, trajectories: list[dict[str, np.ndarray]], device: torch.device, minibatch: int = 8192
 ) -> tuple[list[np.ndarray], dict[str, float]]:

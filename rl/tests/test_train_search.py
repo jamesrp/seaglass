@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import torch
 
-from seaglass_rl import checkpoint, ladder, packing, train_search
+from seaglass_rl import checkpoint, features, ladder, packing, train_search
 from seaglass_rl.actions import ACTION_SPACE_SIZE
 from seaglass_rl.play import GameSpec, LobbyConfig, PlayOptions, play_games
 from seaglass_rl.search import SearchSpec
@@ -219,10 +219,49 @@ def test_update_lowers_the_policy_loss_and_leaves_the_model_in_eval(played) -> N
     m = update(model, optimizer, window, steps=15, minibatch=64, vf_coef=0.5, policy_coef=1.0, rng=rng)
     assert measure() < before
     assert not model.training
-    assert set(m) == {"policy_loss", "value_loss", "entropy", "kl"} and m["entropy"] > 0 and m["value_loss"] > 0
+    assert set(m) == {"policy_loss", "value_loss", "anchor_loss", "entropy", "kl"} and m["entropy"] > 0 and m["value_loss"] > 0
 
 
 # -- the run --------------------------------------------------------------------------------------
+
+def test_anchor_rows_are_the_unsearched_choices_of_the_hero_phase_and_the_end_of_turn_step(played) -> None:
+    res, probs, _ = played
+    chunk = make_chunk(res.trajectories, probs, 0.9)
+    pv = chunk["player_vec"]
+    legal = packing.unpack_mask(chunk["mask_bits"], np.arange(len(pv))).sum(axis=1)
+    want = ((pv[:, 0] == 0) | (pv[:, features.PHASE_OFFSET] > 0.5)) & (legal >= 2)
+    assert chunk["anchor"].dtype == np.bool_ and (chunk["anchor"] == want).all()
+    assert chunk["anchor"].any() and not (chunk["anchor"] & chunk["searched"]).any()
+    # A hero pick with a choice is one of them, and no shopping decision is.
+    shopping = (pv[:, 0] > 0) & (pv[:, features.PHASE_OFFSET] < 0.5)
+    assert not chunk["anchor"][shopping].any()
+    window = Window(2)
+    window.add(chunk)
+    b = window.sample(256, np.random.default_rng(0))
+    assert b["anchor"].dtype == torch.bool and b["actions"].dtype == torch.int64 and int(b["anchor"].sum()) > 0
+
+
+def test_the_anchor_alone_raises_the_played_actions_and_is_off_at_0(played) -> None:
+    res, probs, _ = played
+    window = Window(2)
+    window.add(make_chunk(res.trajectories, probs, 0.9))
+
+    def run(coef: float) -> tuple[dict, float]:
+        torch.manual_seed(0)
+        model = _model()
+        before = {k: v.clone() for k, v in model.state_dict().items()}
+        opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+        stats = [
+            update(model, opt, window, 4, 128, 0.0, 0.0, np.random.default_rng(1), anchor_coef=coef) for _ in range(6)
+        ]
+        moved = max(float((v - before[k]).abs().max()) for k, v in model.state_dict().items())
+        return stats, moved
+
+    stats, moved = run(1.0)
+    assert moved > 0 and stats[-1]["anchor_loss"] < stats[0]["anchor_loss"]
+    stats0, moved0 = run(0.0)
+    assert moved0 == 0.0 and stats0[0]["anchor_loss"] == 0.0
+
 
 FAST = [
     "--model", "transformer", "--d-model", "32", "--layers", "2", "--heads", "2", "--ff", "64", "--embed", "8",
@@ -239,7 +278,7 @@ def test_train_search_runs_and_resumes(tmp_path) -> None:
     rows = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
     assert [r["iter"] for r in rows] == [1, 2, 3]
     keys = {"steps", "searched", "learner_place", "turns", "play_s", "wait_s", "ingest_s", "update_s", "window_rows",
-            "grad_steps", "policy_loss", "value_loss", "entropy", "kl", "search_kl", "search_agree"}  # fmt: skip
+            "grad_steps", "policy_loss", "value_loss", "anchor_loss", "entropy", "kl", "search_kl", "search_agree"}  # fmt: skip
     for r in rows:
         assert keys <= set(r) and r["grad_steps"] > 0 and r["steps"] > 0
     assert sum(r["searched"] for r in rows) > 0 and "eval_vs_heuristic" in rows[2] and "eval_vs_heuristic" not in rows[0]

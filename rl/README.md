@@ -260,14 +260,14 @@ How much the GPU helps depends on the model's size. On an M-series Mac (MPS), th
 
 ## Training with search in the loop (`train_search.py`)
 
-This trainer plays the games of `train_lobby.py` (same lobbies, league, schools and checks), but at each shopping decision of the learner the search of `search.py` runs with chance `--search-share` (0.25), with Gumbel noise at the root, and its pick is played. The learner's decisions of the last `--window` (16) iterations are kept, and each iteration takes `--reuse` (3) times its new decisions in minibatch steps from the whole window: cross-entropy to the search's improved policy on the searched decisions, and the placement critic's cross-entropy to a target that mixes the final place with the network's own predictions for the next turns (`--value-lam`, 1 is the final place alone). There is no PPO term and no entropy bonus. The next iteration's games are played while the update runs, so they are one update behind the weights. The PPO-only flags (`--epochs`, `--clip`, `--ent-coef`, `--target-kl`, `--lam`, `--lam-per`, `--gamma`) are ignored, and the trainer refuses `--duos`, `--late-from`, `--explore-cards`, `--aux-coef`, shaping and a critic that is not a placement critic.
+This trainer plays the games of `train_lobby.py` (same lobbies, league, schools and checks), but at each shopping decision of the learner the search of `search.py` runs with chance `--search-share` (0.25), with Gumbel noise at the root, and its pick is played. The learner's decisions of the last `--window` (16) iterations are kept, and each iteration takes `--reuse` (3) times its new decisions in minibatch steps from the whole window: cross-entropy to the search's improved policy on the searched decisions, and the placement critic's cross-entropy to a target that mixes the final place with the network's own predictions for the next turns (`--value-lam`, 1 is the final place alone). The search never takes the hero pick or the end-of-turn step, so on those decisions the loss holds the policy to the action that was played (`--anchor-coef`, 1): they stay as the starting network makes them. There is no PPO term and no entropy bonus. The next iteration's games are played while the update runs, so they are one update behind the weights. The PPO-only flags (`--epochs`, `--clip`, `--ent-coef`, `--target-kl`, `--lam`, `--lam-per`, `--gamma`) are ignored, and the trainer refuses `--duos`, `--late-from`, `--explore-cards`, `--aux-coef`, shaping and a critic that is not a placement critic.
 
 ```bash
 python -m seaglass_rl.train_search --run-dir runs/loop/a --init runs/school/l2/latest.pt \
     --no-reposition --max-steps-per-turn 80 --lr 5e-5 --anneal-lr --p-bot 0.15 --search-share 0.25
 ```
 
-Each log line adds the decisions searched (`searched`), how far the search's policy is from the network's (`search_kl`) and how often they pick the same first action (`search_agree`), the update's steps (`grad_steps`) and the time of each part (`play_s`, `wait_s`, `ingest_s`, `update_s`).
+Each log line adds the decisions searched (`searched`), how far the search's policy is from the network's (`search_kl`) and how often they pick the same first action (`search_agree`), the anchor's loss (`anchor_loss`), the update's steps (`grad_steps`) and the time of each part (`play_s`, `wait_s`, `ingest_s`, `update_s`).
 
 ---
 
