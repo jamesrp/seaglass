@@ -34,9 +34,9 @@ encoder and league that made L2.
 
 | Step | What | Gate | State |
 |---|---|---|---|
-| 1 | A search with no lines: the critic scores the state right after each candidate action | L2 with it gains 0.15 places on plain L2 seats over 2,000 lobbies, at no more than 5 times a plain lobby's cost | built, test pending |
-| 2 | The closed loop: a trainer in which the search plays a quarter of the learner's decisions, and the network learns from a sliding window of those games | With no search at play, the loop's network beats a PPO continuation of L2 at equal hours on the Mac mini | design below |
-| 3 | Three PPO tests, one night each: auxiliary heads, a value target mixed with later predictions, more lobbies per update | Each against the same PPO continuation of L2, 2,000 lobbies | not started |
+| 1 | A search with no lines: the critic scores the state right after each candidate action | L2 with it gains 0.15 places on plain L2 seats over 2,000 lobbies, at no more than 5 times a plain lobby's cost | met: 0.23 places at 4.4 times |
+| 2 | The closed loop: a trainer in which the search plays a quarter of the learner's decisions, and the network learns from a sliding window of those games | With no search at play, the loop's network beats a PPO continuation of L2 at equal hours on the Mac mini | built, first run pending |
+| 3 | Three PPO tests, one night each: auxiliary heads, a value target mixed with later predictions, more lobbies per update | Each against the same PPO continuation of L2, 2,000 lobbies | built, runs pending |
 | 4 | Exploration by evaluation: Tier 5 and 6 minions under a quota are kept among the search's candidates | A minion the plain policy never buys is taken up and held, at no loss of places | not started |
 | 5 | A ladder of network sizes (0.18M, about 0.5M, about 1.5M), each taught by the last | The larger network beats the smaller at equal hours | not started |
 | 6 | A tier list from the critic: what each pick is worth next to the next best, with how often it is made | A table James and Max can read against their own judgment | not started |
@@ -75,7 +75,32 @@ L2 taking its most likely action (`--greedy-b`), so that the search's gain is to
 the first choice. Also `scripts/review/target_noise.py --spec value=critic,lines=false,sims=16`: how
 much of the search's policy is the same from one search of a decision to the next.
 
-Result: pending.
+### Result (2026-12-02): the gate is met
+
+L2 against itself in the cloud, 2,000 lobbies an arm, the same seed (7800000), four seats a side.
+Places are the side's mean over 8,000 seat-games, ± 0.04 (two standard errors). A side level with the
+other places 4.50.
+
+| Arm | Side a | Side b | a's gain on 4.5 | Cost of the lobby |
+|---|---|---|---|---|
+| Search, 8 candidates, 16 samples, against plain L2 | 4.23 | 4.77 | 0.27 | 6.1 times plain |
+| Search, 4 candidates, 8 samples, against plain L2 | 4.27 | 4.73 | 0.23 | 4.4 times plain |
+| No search, the first choice, against plain L2 | 4.44 | 4.56 | 0.06 | 1 |
+| Search, 8 candidates, 16 samples, against L2's first choice | 4.34 | 4.66 | 0.16 | 6.1 times plain |
+| Search, 8 candidates, 16 samples, card placement left to the network, against plain L2 | pending | | | |
+
+- **The search with no lines is worth a quarter of a place at four to six times a plain lobby's
+  cost.** The searching seats take 15% of the firsts and the plain seats 10%. The gate asked for 0.15
+  places at no more than 5 times: the smaller search meets both, the larger one is 0.04 better and
+  over the cost. The old search with lines was worth more a seat (0.76 places in Stage 4, on an older
+  network) at over 100 times the cost.
+- **It is the search and not the first choice.** Taking the network's most likely action with no
+  search is worth 0.06, and against seats that take it the search still gains 0.16.
+- **Cost** (80 lobbies, 4 workers, 4 cores): a plain lobby takes 0.15 s, and with four seats searching
+  every decision 0.91 s at 8 candidates and 0.66 s at 4. A searched decision asks the network for
+  about 10 rows; the rows are the cost, not the engine.
+- **Repeatability** of the search's policy from one search of a decision to the next
+  (`target_noise.py`): pending.
 
 ## Step 2: the closed loop
 
@@ -115,8 +140,138 @@ Each iteration logs the share of decisions searched, how far the search's policy
 step 3. Both start from L2 and run the same hours on the Mac mini, one after the other. Then
 `ladder versus` between the two last networks and each against L2, 4,000 lobbies, no search.
 
+**What the search does not cover.** The search runs at shopping decisions. The hero pick and the
+end-of-turn step (freeze or not, with `--no-reposition`) are played by the policy and have no search
+target. Left alone, the policy's outputs there would drift as the trunk moves under them. On those rows
+the loss adds `--anchor-coef` (1) times the negative log-probability of the action that was played: in
+expectation that is the KL from the policy that played to the policy now, so those choices stay as L2
+makes them. They do not improve in the loop; PPO's do.
+
+**Trial (cloud, 4 cores, CPU update, 2026-12-02).** Five iterations from L2 with L2's game flags, 64
+lobbies, 4 workers: 23% of the learner's decisions searched (about 12,400 of 53,000 an iteration), the
+search's policy 0.035 nats from the network's and the same first choice 93% of the time, play 26 to 37 s
+an iteration against about 10 s for plain lobbies (2.7 times when nothing else runs).
+
 Result: pending.
+
+## Step 3: three PPO tests
+
+Each is run L3's command with one change, from L2, for the same hours, and is rated against L3's last
+network over 2,000 lobbies with no search.
+
+**(a) Auxiliary heads.** `--aux-coef 0.1 --aux-horizons 0,2,4 --aux-own 1,3`. The first three heads are
+the ones built in the sprint and never tested: the board's probe score now and 2 and 4 turns on (the
+probe's fights are played in the rollouts). `--aux-own` is new and costs no fights: the share of its
+Health and Armor a seat still has 1 and 3 turns on (0 once it is knocked out), read from the trajectory.
+An `--init` network without the heads gains them (`checkpoint.with_aux_heads`); the policy and the critic
+are unchanged by that.
+
+**(b) A mixed value target.** `--value-lam 0.9`: the placement critic's target is step 2's, the final
+place mixed with the network's own predictions for the seat's later turns, made by one pass over the
+iteration's decisions before the update. The advantages are GAE's as before.
+
+**(c) More lobbies per update.** `--games 256 --epochs 1`: four times the lobbies, each decision used
+once. L3's update is 15.5 s of 19.5 s an iteration, so at equal hours this plays about 2.5 times the
+lobbies for the same number of gradient steps.
+
+Results: pending.
+
+## Step 4: exploration by evaluation
+
+`train_search --explore-quota Q` (with `--explore-tier`, 5). The loop counts, over its window, the
+decisions at which each minion of that Tier or higher could be bought and those at which it was. A
+card bought at fewer than Q of them (or never) is under its quota. The next games are played with those
+cards in `SearchSpec.keep_cards`:
+
+- A decision at which a kept card can be bought is always searched, whatever `--search-share` drew.
+- At the root the card's Buy is rated with the policy's first choice: it is among the candidates, it
+  goes through the halving on its value alone, and the improved policy gives it the share its value
+  earns next to the first choice. The policy's own logit for such a card is ten nats down, so with
+  the plain rule the search would never try it and a target built on that logit would never lift it.
+- The critic decides. A card whose state the critic values below the others' is not picked and gets
+  little of the target; a card it values as high is bought, and the games it is bought in are what the
+  critic learns the card from.
+
+A card over its quota is the policy's own business again. A bad card costs its quota: it is bought at
+about Q of its offers for as long as the critic does not learn better. No card is named.
+
+What this cannot do by itself: L2 is on Tier 3.4 on turn 10, so Tier 5 and 6 minions are rarely on
+offer. The first run uses `--explore-tier 4`.
+
+## Step 5: a ladder of sizes
+
+L2 is 64 wide with 3 layers (0.18M parameters). The next sizes are 96 wide with 4 layers (0.42M) and
+160 wide with 5 layers (1.26M); on one core a forward pass costs 1.7 and 3.8 times L2's.
+
+`train_search --teacher CKPT --teach K`: for the first K iterations the teacher plays the learner's
+seats, with the search, and the new network learns from those games: the search's policy on the
+searched decisions, the teacher's own action on the others, and the value target built on the
+teacher's predictions. Then the new network plays its own games and the loop goes on as in step 2. The
+league holds no snapshot of the new network until then.
+
+## Step 6: a tier list from the critic
+
+`scripts/review/tierlist.py`. Eight seats of a network play lobbies; at every shopping decision the
+search with no lines values every card on offer and the policy's other first choices, and the
+network's own first choice is played (`accept="none"`), so the games are the network's. A card's
+**worth** is the critic's value of the state after buying it less its value of the decision itself
+(the game as the network goes on to play it), in places, averaged over the decisions at which the card
+could be bought. Next to it: the gap to the best other candidate ("To best", which leans negative for
+every action because it is taken against the best of a dozen), how often the card is the best
+candidate, how often the network buys it, and the mean turn of the offers.
+
+    NET=runs/school/l2/latest.pt python scripts/review/tierlist.py 7820000 120 out.json
+    python scripts/review/tierlist.py --table out.json [--min 30] [--tier T]
+
+### First list: L2 (2026-12-02)
+
+120 lobbies, 173,000 searched decisions, 16 minutes on 4 cores. The whole table is
+`docs/results/amber/tierlist_l2.txt`.
+
+| Card | Tier | Offers | Worth (places) | Best candidate | Bought |
+|---|---|---|---|---|---|
+| Crimson Vindicator | 6 | 60 | +0.17 ± 0.09 | 35% | 90% |
+| Utility Drone | 6 | 93 | +0.16 ± 0.04 | 42% | 24% |
+| Falling Sky Golem | 6 | 57 | +0.11 ± 0.04 | 32% | 46% |
+| Auto Reveille | 6 | 122 | +0.10 ± 0.03 | 25% | 12% |
+| Ravaging Scorpid | 6 | 174 | +0.10 ± 0.02 | 31% | 1% |
+| Runic Arcanist | 4 | 294 | +0.06 ± 0.02 | 40% | 18% |
+| Brann Bronzebeard | 5 | 219 | +0.00 ± 0.00 | 5% | 0% |
+| Drakkari Enchanter | 5 | 240 | +0.00 ± 0.01 | 3% | 0% |
+| Harmless Bonehead (last) | 1 | 5,031 | -0.11 ± 0.00 | 0% | 0% |
+
+- **The critic and the policy disagree on a few cards, and those are the loop's first material.**
+  Ravaging Scorpid is the best candidate at 31% of its offers and is bought at 1%; Auto Reveille 25%
+  and 12%; Utility Drone 42% and 24%. The search buys them where the critic rates them best, and the
+  policy target follows.
+- **The critic sees nothing in the engine pieces.** Brann and Drakkari are worth 0.00 and never
+  bought, which agrees with the forced-purchase test of Stage 6. The quota of step 4 is what puts them
+  in games; the critic alone will not.
+- **Only Tier 6 and one Tier 4 card stand out.** The offers are few (L2 reaches Tier 6 late, mean turn
+  13), so the Tier 5 and 6 rows carry errors of 0.01 to 0.09.
+- **Other actions.** The Hero Power is rated +0.15 over 32,000 offers and is the best candidate at 34%
+  of them; L2's first choice never uses it. A count of its use with and without the search is pending.
+- **The critic is not level across kinds of decision.** Every option of a trinket choice averages 0.51
+  places under the critic's value of the choice itself, a Discover's 0.12, a sale 0.21. The order
+  inside a decision is not touched by that, and it is the order the search uses; but a critic that
+  rates the state before a choice over every state after it is one the loop's value target should
+  pull level, and the figure is worth reading again after a loop run.
+
+## Runs on the Mac mini
+
+Queue 2 (`runs/amber/queue2.sh`, written 2026-12-02) waits for L3 to end, pulls this branch, and runs,
+one after the other: two 12-iteration pilots of the loop to time an iteration and choose 4 or 6
+workers; the loop run `runs/amber/loop_a` for L3's wall hours; the race (`race_loopa_l3`,
+`race_loopa_l2`, `race_l3_l2`, 4,000 lobbies each, no search); then step 3's three PPO runs
+(`ppo_vlam`, `ppo_big`, `ppo_aux`), each for L3's hours and each rated against L3 and L2 over 2,000
+lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_failures.txt`; a file
+`runs/amber/queue2_stop` stops it between stages.
 
 ## Results log
 
-Nothing measured yet.
+- 2026-12-02. Step 1: the search with no lines is worth 0.23 to 0.27 places on L2 at 4.4 to 6.1 times
+  a plain lobby; the gate is met.
+- 2026-12-02. Steps 2 to 6 are built and tested (427 tests pass). The loop and the three PPO options
+  each ran clean from L2 at real size in the cloud.
+- 2026-12-02. Step 6: the first tier list from L2.
+- Pending: the loop run and the race against L3 (step 2), the three PPO tests (step 3).
