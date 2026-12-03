@@ -88,6 +88,7 @@ other places 4.50.
 | No search, the first choice, against plain L2 | 4.44 | 4.56 | 0.06 | 1 |
 | Search, 8 candidates, 16 samples, against L2's first choice | 4.34 | 4.66 | 0.16 | 6.1 times plain |
 | Search, 8 candidates, 16 samples, card placement left to the network, against plain L2 | 4.36 | 4.64 | 0.14 | 6.1 times plain |
+| Search, 8 candidates, 16 samples, only its Hero Power picks made, against plain L2 | 4.45 | 4.55 | 0.05 | 6.1 times plain |
 
 - **The search with no lines is worth a quarter of a place at four to six times a plain lobby's
   cost.** The searching seats take 15% of the firsts and the plain seats 10%. The gate asked for 0.15
@@ -96,16 +97,34 @@ other places 4.50.
   network) at over 100 times the cost.
 - **It is the search and not the first choice.** Taking the network's most likely action with no
   search is worth 0.06, and against seats that take it the search still gains 0.16.
-- **Half of it is which card is played and where.** With card placement left to the network's first
-  choice (`--search-accept other`) the search gains 0.14 of its 0.27: purchases, sales, refreshes, the
-  Hero Power and the turn's end are worth about half, and the play of the cards the other half. The
-  search with lines gave the same split a different reading (its purchases won most of its places):
-  this one sees one action ahead, where a play's effect is in the state at once.
+- **Where the gain is.** A seat whose search picks are not made plays the network's first choice, so
+  the last two arms stand on the first choice's 0.06. The picks that are not the play of a card
+  (purchases, sales, refreshes, the Hero Power, the turn's end; `--search-accept other`) add 0.08 to
+  it, and which card is played and where adds the last 0.13 (each ± 0.06). The search with lines had
+  its places from its purchases; this one sees one action ahead, where a play's effect is in the state
+  at once.
+- **The Hero Power is a blind spot of the critic, not a find.** L2 does not press it: 0 times at 1,565
+  decisions where it was legal, over six lobbies of sampled play. The critic rates the state after
+  pressing it above the network's usual play (step 6), and the search picks it at a third of its
+  chances. Made alone (`--search-accept power`), those picks are worth nothing: 0.05, the first
+  choice's own gain. The critic has never been trained on a state that follows the button, so its
+  value there is a guess. PPO cannot correct that, because the policy never goes there; the loop can,
+  because the search's games are the critic's training data.
 - **Cost** (80 lobbies, 4 workers, 4 cores): a plain lobby takes 0.15 s, and with four seats searching
   every decision 0.91 s at 8 candidates and 0.66 s at 4. A searched decision asks the network for
   about 10 rows; the rows are the cost, not the engine.
-- **Repeatability** of the search's policy from one search of a decision to the next
-  (`target_noise.py`): pending.
+- **Its policy is a small target and a clean one** (`target_noise.py`, the same decision searched four
+  times with Gumbel noise at the root, 40 lobbies, two seats' first ten decisions of the turn):
+
+  | Turn | Decisions | KL from one search to the network | Noise between searches | Left to learn | The searches' mean has the network's first choice on top |
+  |---|---|---|---|---|---|
+  | 10 | 788 | 0.037 | 0.006 (17%) | 0.031 | 92% |
+  | 5 | 582 | 0.062 | 0.008 (14%) | 0.053 | 91% |
+
+  The search with lines measured the same way on turn 10 (Stage 6, another network and the learned
+  judge): 0.223 nats from the network, of which 0.122 (55%) was noise. The new search asks for a
+  sixth of the change, and five sixths of what it asks for is the same from search to search. Where the
+  first choice is a purchase the noise is 5%; where it is a refresh 23% (the refresh is sampled).
 
 ## Step 2: the closed loop
 
@@ -247,15 +266,18 @@ candidate, how often the network buys it, and the mean turn of the offers.
 
 - **The critic and the policy disagree on a few cards, and those are the loop's first material.**
   Ravaging Scorpid is the best candidate at 31% of its offers and is bought at 1%; Auto Reveille 25%
-  and 12%; Utility Drone 42% and 24%. The search buys them where the critic rates them best, and the
-  policy target follows.
+  and 12%; Utility Drone 42% and 24%. The search buys them where the critic rates them best, the
+  policy target follows, and the games they are bought in tell the critic whether it was right.
 - **The critic sees nothing in the engine pieces.** Brann and Drakkari are worth 0.00 and never
   bought, which agrees with the forced-purchase test of Stage 6. The quota of step 4 is what puts them
   in games; the critic alone will not.
 - **Only Tier 6 and one Tier 4 card stand out.** The offers are few (L2 reaches Tier 6 late, mean turn
   13), so the Tier 5 and 6 rows carry errors of 0.01 to 0.09.
-- **Other actions.** The Hero Power is rated +0.15 over 32,000 offers and is the best candidate at 34%
-  of them; L2's first choice never uses it. A count of its use with and without the search is pending.
+- **Other actions, and a warning for the whole table.** The Hero Power is rated +0.15 over 32,000
+  offers and is the best candidate at 34% of them; L2 never uses it. In play that rating is worth
+  nothing (step 1's last arm): the critic was never trained on what follows the button. The same may
+  hold for any row the network almost never takes, Ravaging Scorpid first among them. A high worth
+  next to a purchase rate near zero is a question for the loop to answer in play, not a find.
 - **The critic is not level across kinds of decision.** Every option of a trinket choice averages 0.51
   places under the critic's value of the choice itself, a Discover's 0.12, a sale 0.21. The order
   inside a decision is not touched by that, and it is the order the search uses; but a critic that
