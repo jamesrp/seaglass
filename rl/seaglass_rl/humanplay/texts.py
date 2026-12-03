@@ -1,0 +1,125 @@
+"""The engine's rules texts and target kinds, from `match_replay texts` (optional).
+
+The cards' text, what an Activate or a Hero Power targets, and the heroes', trinkets' and Dark Gifts'
+texts live in the engine's data, and Python has no binding for them. Without the binary the game
+still runs, with names only.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+BUILD = "cargo build --release --manifest-path tools/Cargo.toml --bin match_replay"
+
+# `ActivateTargetKind` (engine/src/cards/mod.rs) -> the zone of the target.
+ZONES = {
+    "None": "none",
+    "BoardOther": "board",
+    "BoardOtherUndead": "board",
+    "BoardOtherMurloc": "board",
+    "BoardAny": "board",
+    "BoardBattlecry": "board",
+    "BoardRally": "board",
+    "HandCard": "hand",
+    "ShopCard": "shop",
+    "BoardOrShopMinion": "board_or_shop",
+    "PairSide": "pair",
+}
+
+
+def repo_root() -> Path:
+    return Path(__file__).resolve().parents[3]
+
+
+def find_binary() -> str | None:
+    """`$SEAGLASS_MATCH_REPLAY`, else `target/release/match_replay` of the repo, else the PATH's."""
+    env = os.environ.get("SEAGLASS_MATCH_REPLAY")
+    if env:
+        return env if os.path.isfile(env) else None
+    built = repo_root() / "target" / "release" / "match_replay"
+    if built.is_file():
+        return str(built)
+    return shutil.which("match_replay")
+
+
+class Texts:
+    """The tables of `match_replay texts`; every lookup is None when they are missing."""
+
+    def __init__(self, data: dict[str, Any] | None = None, note: str | None = None) -> None:
+        self.data = data or {}
+        # A line to show the player when the tables are missing or do not match the engine.
+        self.note = note
+
+    @property
+    def available(self) -> bool:
+        return bool(self.data)
+
+    def _get(self, table: str, key: int) -> dict[str, Any] | None:
+        return self.data.get(table, {}).get(str(key))
+
+    def card(self, card_id: int) -> dict[str, Any] | None:
+        return self._get("cards", card_id)
+
+    def text(self, card_id: int) -> str | None:
+        card = self.card(card_id)
+        return card.get("text") if card else None
+
+    def activate_zone(self, card_id: int) -> str | None:
+        """The zone a minion's Activate targets (`ZONES`), None if the table is missing."""
+        card = self.card(card_id)
+        return ZONES.get(card["activate"]) if card else None
+
+    def board_target(self, card_id: int) -> bool | None:
+        """Whether a spell needs a minion of the board as its target, None if unknown."""
+        card = self.card(card_id)
+        return card["board_target"] if card else None
+
+    def hero(self, hero_id: int) -> dict[str, Any] | None:
+        return self._get("heroes", hero_id)
+
+    def power(self, power_id: int) -> dict[str, Any] | None:
+        return self._get("powers", power_id)
+
+    def power_zone(self, power_id: int) -> str | None:
+        power = self.power(power_id)
+        return ZONES.get(power["target"]) if power else None
+
+    def trinket(self, trinket_id: int) -> dict[str, Any] | None:
+        return self._get("trinkets", trinket_id)
+
+    def gift(self, gift_id: int) -> dict[str, Any] | None:
+        return self._get("gifts", gift_id)
+
+    def dark_discovery_price(self) -> int | None:
+        return self.data.get("dark_discovery", {}).get("price")
+
+
+_CACHE: dict[str, Texts] = {}
+
+
+def load(binary: str | None = None) -> Texts:
+    """Run `match_replay texts` once (cached) and return its tables, or an empty `Texts` with a
+    note saying what to build."""
+    binary = binary or find_binary()
+    key = binary or ""
+    if key in _CACHE:
+        return _CACHE[key]
+    texts = Texts(note=f"No rules texts: build match_replay (`{BUILD}`).")
+    if binary:
+        try:
+            done = subprocess.run([binary, "texts"], capture_output=True, text=True, timeout=60, check=True)
+            data = json.loads(done.stdout)
+            texts = Texts(data)
+            import seaglass
+
+            if data.get("engine") != seaglass.ENGINE_VERSION:
+                texts.note = f"match_replay is from engine {data.get('engine')}, not {seaglass.ENGINE_VERSION}: rebuild it (`{BUILD}`)."
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            texts = Texts(note=f"No rules texts: `{binary} texts` failed ({e}). Rebuild it with `{BUILD}`.")
+    _CACHE[key] = texts
+    return texts

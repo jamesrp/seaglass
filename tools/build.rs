@@ -4,14 +4,23 @@
 //! line (`` `Name` (`ID`) — Tier 2 Dragon (`3/4`). ``) and then the card's text, either on the next
 //! line or after a blank `//!` line. The first paragraph after the title is the card's text; its
 //! Markdown (`**bold**`, `` `code` ``, `*italic*`) is stripped. The card is keyed by its
-//! `pub const ID: CardId = N;`.
+//! `pub const ID: CardId = N;`, or, for a spell file without one, by the `SPELL_<NAME>` constant of
+//! `spells/mod.rs` or `tokens.rs` named after the file (`tavern_dish_banana.rs`:
+//! `SPELL_TAVERN_DISH_BANANA`).
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
 fn main() {
     let cards = Path::new(env!("CARGO_MANIFEST_DIR")).join("../engine/src/cards");
     let mut entries: Vec<(u32, String)> = Vec::new();
+    let mut spell_ids = HashMap::new();
+    for file in ["spells/mod.rs", "tokens.rs"] {
+        let path = cards.join(file);
+        println!("cargo:rerun-if-changed={}", path.display());
+        spell_ids.extend(spell_consts(&fs::read_to_string(&path).unwrap_or_default()));
+    }
     for dir in ["minions", "spells"] {
         let dir = cards.join(dir);
         println!("cargo:rerun-if-changed={}", dir.display());
@@ -24,7 +33,13 @@ fn main() {
                 continue;
             }
             let source = fs::read_to_string(&path).unwrap_or_default();
-            if let (Some(id), Some(text)) = (card_id(&source), card_text(&source)) {
+            let named = || {
+                let stem = path.file_stem()?.to_str()?.to_ascii_uppercase();
+                spell_ids.get(&stem).copied()
+            };
+            let in_spells = dir.ends_with("spells");
+            let id = card_id(&source).or_else(|| in_spells.then(named).flatten());
+            if let (Some(id), Some(text)) = (id, card_text(&source)) {
                 entries.push((id, text));
             }
         }
@@ -53,6 +68,19 @@ fn card_id(source: &str) -> Option<u32> {
             .parse()
             .ok()
     })
+}
+
+/// `NAME -> N` for every `pub const SPELL_NAME: CardId = N;` of `source`.
+fn spell_consts(source: &str) -> HashMap<String, u32> {
+    source
+        .lines()
+        .filter_map(|line| {
+            let rest = line.trim().strip_prefix("pub const SPELL_")?;
+            let (name, value) = rest.split_once(": CardId = ")?;
+            let id = value.strip_suffix(';')?.trim().parse().ok()?;
+            Some((name.to_string(), id))
+        })
+        .collect()
 }
 
 /// The first paragraph of the module doc after its title line, without Markdown.
