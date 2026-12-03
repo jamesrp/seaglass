@@ -14,9 +14,11 @@
 //!                                                    P, a page that steps through P's actions
 //!   match_replay scenario <file> (--frame N | --turn T) [--steps K] [--player P]
 //!                                                    a scenario test reproducing a frame
+//!   match_replay texts [-o FILE]                     the engine's rules texts and target kinds, as JSON
 
 mod html;
 mod scenario;
+mod texts;
 mod tui;
 
 use std::io::{self, BufRead, Write};
@@ -52,7 +54,9 @@ commands:
                                        a 0-based index) writes the page that steps through that
                                        player's actions instead (default: <file>.p<index>.html)
   scenario <file> (--frame N | --turn T) [--steps K] [--player P] [-o out.yaml]
-                                       write a scenario test that reproduces a frame";
+                                       write a scenario test that reproduces a frame
+  texts [-o FILE]                      the engine's rules texts and target kinds as JSON (to stdout
+                                       by default), for front ends that show cards";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -97,6 +101,7 @@ fn main() -> ExitCode {
         "verify" => verify(rest),
         "html" => html::run(rest),
         "scenario" => scenario::run(rest),
+        "texts" => texts::run(rest),
         "-h" | "--help" | "help" => {
             println!("{USAGE}");
             Ok(ExitCode::SUCCESS)

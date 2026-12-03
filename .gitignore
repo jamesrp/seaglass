@@ -42,3 +42,6 @@ tensorboard/
 replays/
 *.replay.pb
 *.log
+
+# Games played by a human against the nets (`rl/seaglass_rl/humanplay`)
+human_games/

@@ -12,6 +12,14 @@ pub fn card_text(card_id: CardId) -> Option<&'static str> {
         .map(|i| CARD_TEXT[i].1)
 }
 
+/// The printed `(atk, hp)` of card `card_id`'s Tavern spell stat buffs (`spell_stat_buff` calls,
+/// which add the player's Tavern spell bonus), empty if it has none.
+pub fn stat_buffs(card_id: CardId) -> &'static [(i32, i32)] {
+    CARD_STAT_BUFFS
+        .binary_search_by_key(&card_id, |&(id, _)| id)
+        .map_or(&[], |i| CARD_STAT_BUFFS[i].1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -26,5 +34,17 @@ mod tests {
                  Golden) stats gained in combat."
             )
         );
+    }
+
+    #[test]
+    fn choose_one_options_and_spell_buffs() {
+        use seaglass::cards::{spells, tokens};
+        assert_eq!(
+            card_text(tokens::CHOICE_BOTANIST_HP),
+            Some("Your Tavern spells give an extra +1 (+2 if Golden) Health this game.")
+        );
+        assert_eq!(stat_buffs(tokens::CHOICE_ALLIANCE_HP), &[(1, 3)]);
+        assert_eq!(stat_buffs(spells::SPELL_ALLIANCE_FLAG), &[(3, 1), (1, 3)]);
+        assert!(stat_buffs(tokens::CHOICE_BOTANIST_HP).is_empty());
     }
 }

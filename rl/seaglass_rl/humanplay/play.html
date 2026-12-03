@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seaglass: play against the nets</title>
+<!--
+  The page of `seaglass_rl.humanplay`. It long-polls GET /api/state?since=V, draws the snapshot, and
+  answers with POST /api/act {"id", "version"}. It never decides what is legal: it only offers the
+  `actions` the snapshot lists, matched by their `src` / `dst` refs. It needs nothing else: no
+  network, no libraries, no images.
+-->
+<style>
+:root {
+  --wood: #3b2a1c; --wood-2: #4d3724; --wood-3: #6a4b2e;
+  --panel: #231a12; --panel-2: #2d2218; --line: #8a6a40;
+  --text: #f5ead6; --muted: #b9a98d; --cyan: #37e0ff;
+  --atk: #f0a020; --hp: #d8302f; --gold: #f2c53d; --spell: #7a3fc4;
+  --good: #3fcf6e; --bad: #ff5a5a; --ice: #5fc8f0; --chg: #fbbf24;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { overflow: hidden; background: #120c07; color: var(--text);
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+button { font: inherit; color: inherit; }
+small { color: var(--muted); font-weight: 400; }
+kbd { padding: 0 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel-2); font: 11px var(--mono); }
+a { color: var(--cyan); }
+
+#stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; overflow: hidden;
+  background: radial-gradient(ellipse at 52% 42%, rgba(255, 220, 160, .10), transparent 62%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .06) 0 3px, transparent 3px 46px),
+    linear-gradient(#5a4129, #3d2b1a 55%, #2a1d12); }
+#stage > * { position: absolute; }
+
+/* Top bar. */
+#top { left: 0; top: 0; width: 1600px; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  background: linear-gradient(#2a1d12, #1c130c); border-bottom: 4px solid var(--wood-3); }
+.stat { display: flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); white-space: nowrap; }
+.stat b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat small { font-size: 12px; }
+.stat.hpst b { color: #ff8a80; } .stat.hpst i { font-style: normal; color: #c9d1dc; font-size: 15px; }
+.stat.goldst b { color: var(--gold); } .stat.tierst b { color: #c9a2ff; }
+#clock { min-width: 86px; justify-content: center; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; border-color: var(--cyan); color: var(--cyan); padding: 0 12px; }
+#clock.red { color: #fff; background: #b32020; border-color: #ff9a9a; animation: blink 1s ease-in-out infinite; }
+#clock.off { color: var(--muted); border-color: var(--line); font-size: 22px; }
+@keyframes blink { 50% { background: #7a1414; } }
+.tb { height: 42px; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--wood-2); font-size: 15px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.tb:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+.tb:disabled { opacity: .35; cursor: default; }
+.tb kbd { margin-left: 6px; opacity: .8; }
+.tb.end { background: radial-gradient(#e88a4a, #9a3a14); border-color: #f0c070; color: #fff; }
+.tb.end:hover:not(:disabled) { color: #fff; border-color: #fff; }
+.tb.sel { border-color: var(--cyan); box-shadow: 0 0 10px rgba(55, 224, 255, .6); }
+.tb.dd { border-color: #b15cff; background: #2a0f45; }
+.tb.ice { background: #1d4a5f; border-color: var(--ice); }
+.spacer { flex: 1; }
+.tb.quit { height: 30px; font-size: 12px; font-weight: 500; }
+
+/* Left: leaderboard. */
+#left { left: 0; top: 64px; width: 250px; height: 836px; padding: 8px; overflow: hidden; background: linear-gradient(#2a1d12, #1c130c); border-right: 4px solid var(--wood-3); }
+.pane-title { margin: 2px 2px 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lb { position: relative; margin-bottom: 5px; padding: 4px 6px; border: 2px solid #5b4630; border-radius: 9px; background: var(--panel); }
+.lb.has { cursor: pointer; } .lb.has:hover { border-color: var(--cyan); }
+.lb.me { border-color: var(--gold); background: #33280f; }
+.lb.dead { opacity: .55; }
+.lb .l1 { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.lb .l1 b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb .hpv { font-size: 16px; font-weight: 700; color: #ff8a80; white-space: nowrap; }
+.lb .hpv i { font-style: normal; font-size: 11px; color: #c9d1dc; }
+.lb .l2 { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
+.lb .l2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px; font-size: 10px; font-weight: 700; color: #fff; }
+.mk.next { background: #b32020; } .mk.last { background: #3a5a8a; } .mk.place { background: #555; } .mk.eye { background: #1d6b7a; }
+.bd { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 6px; background: #7a3fc4; color: #fff; font-size: 10px; font-weight: 700; }
+
+/* Right panel. */
+#right { left: 1340px; top: 64px; width: 260px; height: 836px; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(#2a1d12, #1c130c); border-left: 4px solid var(--wood-3); }
+.box { padding: 6px 8px; border: 2px solid #5b4630; border-radius: 9px; background: var(--panel); font-size: 12.5px; }
+.box h3 { margin: 0 0 3px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.box .t { margin-bottom: 3px; } .box .t b { color: var(--gold); }
+.box .txt { color: #d8cdb5; font-size: 12px; }
+#logbox { flex: 1; min-height: 80px; display: flex; flex-direction: column; }
+#log { flex: 1; overflow-y: auto; font-size: 12px; color: #e0d4b8; }
+#log div { padding: 1px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+details { border: 2px solid #5b4630; border-radius: 9px; background: var(--panel); font-size: 12px; }
+details summary { padding: 4px 8px; cursor: pointer; color: var(--muted); }
+#allacts { max-height: 250px; overflow-y: auto; padding: 0 4px 4px; }
+#allacts button { display: block; width: 100%; margin: 2px 0; padding: 2px 6px; text-align: left; border: 1px solid #5b4630; border-radius: 6px; background: var(--panel-2); font-size: 12px; cursor: pointer; }
+#allacts button:hover:not(:disabled) { border-color: var(--cyan); }
+#allacts button:disabled { opacity: .4; }
+.tribe-chip { display: inline-block; margin: 1px 2px 1px 0; padding: 0 6px; border-radius: 8px; background: #3a2c18; border: 1px solid #5b4630; font-size: 11.5px; text-transform: capitalize; }
+
+/* Middle. */
+#mid { left: 250px; top: 64px; width: 1090px; height: 836px; padding: 6px 4px 4px; display: flex; flex-direction: column; gap: 4px; }
+.sect > .lab { height: 17px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; }
+.sect > .lab b { color: var(--text); }
+.row { position: relative; height: 168px; display: flex; justify-content: center; align-items: center; border-radius: 12px; }
+.row.empty::after { content: attr(data-empty); color: var(--muted); font-style: italic; }
+.row.dropok { box-shadow: inset 0 0 0 3px var(--cyan); background: rgba(55, 224, 255, .08); }
+#shopRow { gap: 8px; } #shopRow.frozen { background: linear-gradient(rgba(95, 200, 240, .22), rgba(95, 200, 240, .05)); box-shadow: inset 0 0 0 2px rgba(95, 200, 240, .5); }
+#boardRow { gap: 0; background: rgba(20, 30, 50, .35); }
+#handRow { justify-content: center; }
+.gap { position: relative; flex: none; width: 12px; align-self: stretch; }
+.gap.hot { cursor: pointer; }
+.gap.hot::before, .dragging .gap::before { content: ""; position: absolute; left: -9px; right: -9px; top: 6px; bottom: 6px; z-index: 6; border: 3px dashed var(--cyan); border-radius: 8px; background: rgba(55, 224, 255, .25); }
+.dragging .gap::before { opacity: .45; }
+.gap.hot:hover::before, .gap.dropok::before { background: rgba(55, 224, 255, .6); }
+.gap.wide { width: 260px; }
+#bar { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 2px solid #5b4630; border-radius: 10px; background: var(--panel); }
+#bar .hint { color: var(--muted); font-size: 13px; }
+#bar .who { font-weight: 700; color: var(--cyan); margin-right: 4px; }
+.bb { height: 32px; padding: 0 12px; border: 2px solid var(--line); border-radius: 8px; background: var(--wood-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.bb:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+.bb:disabled { opacity: .3; cursor: default; }
+#hints { height: 20px; font-size: 12px; color: var(--muted); text-align: center; }
+
+#combat { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+#combat.won { background: #1c6b3a; border-color: #6ff29c; } #combat.lost { background: #8a1f1f; border-color: #ff9a9a; }
+#combat.tie, #combat.bye { background: #4a525e; border-color: #cfd6df; }
+#combat .msg { width: 200px; flex: none; } #combat .msg b { font-size: 22px; display: block; line-height: 1.1; }
+#combat .cards { flex: 1; display: flex; gap: 6px; overflow: hidden; }
+#combat .x { align-self: flex-start; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .4); color: #fff; font-size: 16px; cursor: pointer; }
+
+/* Cards. */
+.card { position: relative; flex: none; width: 124px; height: 164px; padding: 5px 6px; border: 3px solid #d9c8a4; border-radius: 13px;
+  background: linear-gradient(#6b5236, #4b3924); box-shadow: 0 3px 8px rgba(0, 0, 0, .5); user-select: none; }
+.card.clickable { cursor: pointer; }
+.card .top { display: flex; justify-content: space-between; height: 14px; font-size: 11px; font-weight: 700; color: #c9a2ff; text-shadow: 0 0 2px #1a0a33, 0 1px 1px #000; }
+.card .top .fz { color: var(--ice); }
+.card .name { margin-top: 2px; font-size: 14px; font-weight: 700; line-height: 1.1; max-height: 31px; overflow: hidden; }
+.card .tribe { margin-top: 2px; font-size: 10.5px; color: #d8c7a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
+.card .rt { margin-top: 3px; font-size: 10px; line-height: 1.15; color: #f0e3c2; max-height: 35px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.card.big .rt { font-size: 12px; max-height: 70px; -webkit-line-clamp: 5; }
+.card .kws { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 2px; }
+.kw { padding: 0 4px; border-radius: 6px; font-size: 9.5px; font-weight: 700; line-height: 14px; background: #2b2b33; color: #e8f4ff; border: 1px solid #8d98a6; }
+.kw.taunt { background: #59616e; } .kw.divine_shield { background: #8a6a10; color: #fff3b0; border-color: #ffd750; }
+.kw.venomous { background: #1d5a2a; border-color: #5fe07a; } .kw.reborn { background: #4a2a6a; border-color: #c9a2ff; }
+.kw.windfury { background: #1d4a6a; border-color: #5fc8f0; } .kw.stealth { background: #333; border-style: dashed; }
+.kw.magnetic { background: #6a2a2a; border-color: #ff9a9a; } .kw.misc { background: #4a3a1c; border-color: var(--gold); color: var(--gold); }
+.card .atk, .card .hp, .card .cost { position: absolute; bottom: -8px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #fff; border: 3px solid #fff; text-shadow: 0 1px 2px #000; }
+.card .atk { left: -8px; background: var(--atk); } .card .hp { right: -8px; background: var(--hp); }
+.card .cost { left: 50%; margin-left: -22px; width: 44px; background: var(--spell); border-color: #e2c8ff; font-size: 16px; }
+.card.golden { border-color: var(--gold); background: linear-gradient(#8a6a22, #5a4414); box-shadow: 0 0 0 2px #5a4000, 0 3px 8px rgba(0, 0, 0, .5); }
+.card.spell { background: linear-gradient(#5a2e8a, #381a5c); border-color: #c8a2f5; border-radius: 40px 40px 13px 13px; }
+.card.taunt { border: 6px solid #8d98a6; padding: 3px 4px; }
+.card.divine { box-shadow: 0 0 0 4px rgba(255, 215, 80, .85), 0 0 16px 5px rgba(255, 200, 40, .75), 0 3px 8px rgba(0, 0, 0, .5); }
+.card.stealth { border-style: dashed; opacity: .88; }
+.card.frozen { background: linear-gradient(#456a80, #2b4252); border-color: var(--ice); box-shadow: 0 0 10px rgba(95, 200, 240, .7); }
+.card.sel { outline: 4px solid var(--cyan); outline-offset: 4px; box-shadow: 0 0 18px 4px rgba(55, 224, 255, .8); transform: translateY(-8px); }
+.card.target { outline: 4px solid var(--good); outline-offset: 3px; cursor: pointer; animation: pulse 1.1s ease-in-out infinite; }
+.card.dropok { outline: 4px solid var(--cyan); outline-offset: 3px; }
+.card.mini { width: 92px; height: 122px; padding: 4px 5px; border-width: 2px; border-radius: 10px; }
+.card.mini .name { font-size: 11.5px; max-height: 27px; } .card.mini .tribe, .card.mini .kws { display: none; }
+.card.mini .top { font-size: 9px; height: 11px; }
+.card.mini .atk, .card.mini .hp { width: 28px; height: 28px; font-size: 15px; border-width: 2px; bottom: -6px; } .card.mini .atk { left: -6px; } .card.mini .hp { right: -6px; }
+.card.mini .cost { width: 34px; height: 26px; margin-left: -17px; font-size: 12px; border-radius: 13px; bottom: -6px; }
+.card.big { width: 168px; height: 222px; padding: 8px 9px; } .card.big .name { font-size: 18px; max-height: 42px; } .card.big .tribe { font-size: 12px; } .card.big .kw { font-size: 11px; line-height: 17px; }
+.card.big .atk, .card.big .hp { width: 46px; height: 46px; font-size: 25px; } .card.big .cost { height: 40px; width: 54px; margin-left: -27px; font-size: 20px; }
+.card.big .top { font-size: 13px; height: 17px; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .card.target { animation: none; } #clock.red { animation: none; } }
+
+/* Overlays. */
+.ov { z-index: 30; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px; background: rgba(8, 5, 2, .95); text-align: center; }
+.ov h2 { margin: 0; font-size: 34px; } .ov > * { flex: none; max-width: 100%; }
+.ov p { margin: 0; color: var(--muted); max-width: 700px; }
+.ov .opts { display: flex; gap: 26px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.opt { position: relative; width: 230px; min-height: 270px; padding: 16px 14px; border: 4px solid #d9c8a4; border-radius: 95px 95px 18px 18px; background: linear-gradient(#5a6e92, #2d3752); display: flex; flex-direction: column; justify-content: flex-end; text-align: center; cursor: pointer; }
+.opt:hover { border-color: var(--cyan); box-shadow: 0 0 18px rgba(55, 224, 255, .7); }
+.opt.off { opacity: .45; cursor: default; }
+.opt b { font-size: 20px; line-height: 1.15; }
+.opt .txt { margin-top: 8px; font-size: 13px; line-height: 1.25; color: #e4e9f2; font-weight: 400; white-space: pre-line; }
+.opt .st { margin-top: 6px; font-weight: 700; color: var(--gold); }
+.opt.trin { border-radius: 24px; background: linear-gradient(#6a8cc0, #2d3f66); justify-content: center; min-height: 190px; }
+.discard { position: relative; cursor: pointer; }
+.discard:hover .card { outline: 4px solid var(--cyan); outline-offset: 4px; }
+.discard .dl { margin-top: 8px; font-size: 12px; color: var(--muted); max-width: 220px; white-space: pre-line; }
+#peek { z-index: 31; left: 560px; top: 76px; }
+.big-btn { height: 44px; padding: 0 22px; border: 3px solid var(--line); border-radius: 12px; background: var(--wood-2); font-size: 18px; font-weight: 700; cursor: pointer; }
+.big-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+table.pl { border-collapse: collapse; font-size: 15px; min-width: 460px; } table.pl td { padding: 3px 12px; text-align: left; } table.pl tr.me { color: var(--gold); font-weight: 700; }
+pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; text-align: left; border: 1px solid var(--bad); border-radius: 8px; background: #240c0c; color: #ffb0b0; font: 12px/1.35 var(--mono); }
+.paths { font: 12px var(--mono); color: var(--muted); text-align: left; }
+.spin { width: 38px; height: 38px; border: 5px solid rgba(255, 255, 255, .2); border-top-color: var(--cyan); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+#toast { z-index: 60; left: 500px; top: 80px; padding: 8px 16px; border: 2px solid var(--chg); border-radius: 10px; background: #3a2c10; color: var(--text); font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .6); }
+#conn { z-index: 70; left: 0; top: 0; width: 1600px; padding: 3px; text-align: center; background: var(--bad); color: #fff; font-weight: 700; }
+#tip { position: fixed; z-index: 1000; max-width: 400px; padding: 8px 10px; border: 1px solid #d9c8a4; border-radius: 8px; background: rgba(20, 14, 8, .96); color: #f3ead8; font-size: 13px; line-height: 1.35; white-space: pre-line; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
+#tip b { color: #fff; } #tip .m { color: var(--muted); } #tip .a { color: var(--cyan); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top"></div>
+  <div id="left"></div>
+  <div id="mid"></div>
+  <div id="right"></div>
+  <div id="over" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="conn" hidden>Lost the connection to the game server. Retrying...</div>
+</div>
+<div id="tip" hidden></div>
+<script>
+"use strict";
+(() => {
+  // ---- Helpers -------------------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const num = (x, d = 0) => (typeof x === "number" && isFinite(x) ? x : d);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ESC[c]);
+  const ordinal = (n) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]);
+
+  const ap = (el, ...kids) => { el.append(...kids.flat().filter((k) => k != null && k !== false)); return el; };
+
+  /** Makes an element: h("div", {class, text, tip, on: {click}, ...attrs}, ...children). */
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "tip") el.dataset.tip = v;
+      else if (k === "on") for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+      else if (k === "disabled") el.disabled = true;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+    return el;
+  }
+
+  // ---- State ---------------------------------------------------------------------------------
+  let S = null;            // the latest snapshot
+  let version = -1;        // its version
+  let gotAt = 0;           // performance.now() when it arrived
+  let sel = null;          // selected {zone, index}, or null
+  let busy = false;        // a request is in flight
+  let endingTurn = false;  // we just sent End Turn
+  let peek = false;        // the choice overlay is hidden for a look at the board
+  let dismissedCombat = ""; // key of the last-combat banner the user closed
+  let seenBoard = null;    // seat whose seen board is open
+  let allOpen = false;     // "All actions" expanded
+  let dragSrc = null;
+  let toastTimer = 0;
+  const KW = { taunt: "Taunt", divine_shield: "Divine", reborn: "Reborn", venomous: "Venom", windfury: "Windfury", stealth: "Stealth", magnetic: "Magnetic" };
+  const KWTIP = { taunt: "Taunt: enemies must attack this minion first.", divine_shield: "Divine Shield: blocks the first damage.", reborn: "Reborn: returns once with 1 Health after dying.", venomous: "Venomous: destroys any minion it damages (once).", windfury: "Windfury: attacks twice.", stealth: "Stealth: can't be attacked until it attacks.", magnetic: "Magnetic: play it onto a friendly minion of its type to merge with it." };
+
+  const me = () => (S && S.me) || {};
+  const acts = () => arr(S && S.actions);
+  const status = () => (S && S.status) || "starting";
+  const playing = () => status() === "shop" || status() === "hero";
+  const kindActs = (k) => acts().filter((a) => a.kind === k);
+
+  // ---- Talking to the server -----------------------------------------------------------------
+  function apply(s, force) {
+    if (!s || typeof s !== "object" || s.version == null) return;
+    if (!force && s.version <= version && !(s.version === version && s.message !== (S && S.message))) return;
+    const newTurn = !S || S.turn !== s.turn || S.status !== s.status;
+    S = s; version = s.version; gotAt = performance.now();
+    peek = false; endingTurn = false;
+    if (newTurn) seenBoard = null;
+    document.title = "seaglass: " + (s.status === "shop" ? "turn " + s.turn : s.status || "play");
+    $("conn").hidden = true;
+    render();
+  }
+
+  async function poll() {
+    for (;;) {
+      try {
+        const r = await fetch("/api/state?since=" + version, { cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        apply(await r.json());
+      } catch (e) {
+        $("conn").hidden = false;
+        await sleep(1000);
+      }
+    }
+  }
+
+  async function post(path, body) {
+    busy = true; render();
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+      let j = null;
+      try { j = await r.json(); } catch (e) { /* not json */ }
+      const st = j && (j.state || j);
+      if (r.status === 409) {
+        sel = null;
+        flash((j && (j.message || (j.state && j.state.message))) || "That action is no longer available.");
+      } else if (!r.ok) {
+        flash("Error: " + ((j && (j.message || j.error)) || r.status));
+      }
+      if (st && st.version != null) apply(st, true); else endingTurn = false;
+    } catch (e) {
+      flash("Could not reach the server."); endingTurn = false;
+    } finally {
+      busy = false; render();
+    }
+  }
+
+  function act(a) {
+    if (busy || !a) return;
+    sel = null; seenBoard = null;
+    if (S && S.last_combat) dismissedCombat = S.last_combat.turn + ":" + S.last_combat.opponent; // stop the banner from shifting the rows
+    if (a.kind === "end_turn") endingTurn = true;
+    post("/api/act", { id: a.id, version });
+  }
+
+  function flash(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3500);
+  }
+
+  // ---- Selection -----------------------------------------------------------------------------
+  const refEq = (r, z, i) => r && r.zone === z && r.index === i;
+  /** The actions that start from the selected thing (a card, or a Hero Power button). */
+  function fromSel(s) {
+    if (!s) return [];
+    if (s.zone === "power") return acts().filter((a) => a.kind === (s.index === 2 ? "hero_power_2" : "hero_power"));
+    return acts().filter((a) => refEq(a.src, s.zone, s.index));
+  }
+  const withDst = (s, z, i) => fromSel(s).find((a) => refEq(a.dst, z, i));
+  const hasSrc = (z, i) => acts().some((a) => refEq(a.src, z, i));
+  const RENDERED_DST = new Set(["shop", "hand", "board", "gap"]);
+  // A move's target is a board position ("slot"), never a card: moves go by the arrows and drag and drop.
+  const isMove = (a) => a.dst && a.dst.zone === "slot";
+  // Actions aimed at a card that also get a button of their own ("Activate ... (on X)").
+  const TARGET_BUTTONS = new Set(["activate", "hero_power", "hero_power_2"]);
+
+  function clickCard(zone, i) {
+    if (busy) return;
+    if (sel) {
+      const t = withDst(sel, zone, i);
+      if (t) return act(t);
+      if (sel.zone === zone && sel.index === i) { sel = null; return render(); }
+    }
+    const as = acts().filter((a) => refEq(a.src, zone, i));
+    if (!as.length) { sel = null; return render(); }
+    if (as.length === 1 && !as[0].dst && as[0].kind !== "sell") return act(as[0]);
+    sel = { zone, index: i }; render();
+  }
+  function clickGap(p) { const t = sel && withDst(sel, "gap", p); if (t) act(t); }
+  function dblHand(i) {
+    if (busy) return;
+    const g = acts().filter((a) => refEq(a.src, "hand", i) && a.dst && a.dst.zone === "gap");
+    if (g.length) act(g.reduce((m, a) => (a.dst.index > m.dst.index ? a : m)));
+  }
+  function usePower(which) {
+    const as = kindActs(which === 2 ? "hero_power_2" : "hero_power");
+    if (!as.length || busy) return;
+    if (as.length === 1 && !as[0].dst) return act(as[0]);
+    sel = sel && sel.zone === "power" && sel.index === which ? null : { zone: "power", index: which };
+    render();
+  }
+
+  // ---- Drag and drop -------------------------------------------------------------------------
+  function dropAction(src, target) {
+    if (!src) return null;
+    const from = acts().filter((a) => refEq(a.src, src.zone, src.index));
+    if (target.dz) {
+      const z = target.dz;
+      // A board minion dropped on another one moves there, as in the game; a click aims an Activate.
+      const move = src.zone === "board" && z.zone === "board" ? from.find((a) => refEq(a.dst, "slot", z.index)) : null;
+      return move || from.find((a) => refEq(a.dst, z.zone, z.index)) || null;
+    }
+    const want = { shop: ["sell"], hand: ["buy"], board: ["play"] }[target.area] || [];
+    return from.find((a) => !a.dst && want.includes(a.kind)) || null;
+  }
+  function dropTarget(el, target) {
+    el.addEventListener("dragover", (e) => {
+      if (dropAction(dragSrc, target)) { e.preventDefault(); e.stopPropagation(); el.classList.add("dropok"); }
+    });
+    el.addEventListener("dragleave", () => el.classList.remove("dropok"));
+    el.addEventListener("drop", (e) => {
+      el.classList.remove("dropok");
+      const a = dropAction(dragSrc, target);
+      if (a) { e.preventDefault(); e.stopPropagation(); act(a); }
+    });
+  }
+  function dragSource(el, zone, i) {
+    if (!hasSrc(zone, i) || busy) return;
+    el.draggable = true;
+    el.addEventListener("dragstart", (e) => {
+      dragSrc = { zone, index: i };
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", zone + ":" + i); } catch (err) { /* ignore */ }
+      $("stage").classList.add("dragging");
+      hideTip();
+    });
+    el.addEventListener("dragend", () => { dragSrc = null; $("stage").classList.remove("dragging"); });
+  }
+
+  // ---- Tooltips ------------------------------------------------------------------------------
+  const tipEl = $("tip");
+  function hideTip() { tipEl.hidden = true; }
+  function placeTip(e) {
+    const pad = 14; let x = e.clientX + pad, y = e.clientY + pad;
+    const w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+    if (x + w > innerWidth - 4) x = e.clientX - w - pad;
+    if (y + hh > innerHeight - 4) y = e.clientY - hh - pad;
+    tipEl.style.left = Math.max(4, x) + "px"; tipEl.style.top = Math.max(4, y) + "px";
+  }
+  document.addEventListener("mouseover", (e) => {
+    const t = e.target.closest && e.target.closest("[data-tip]");
+    if (!t || !t.dataset.tip) { hideTip(); return; }
+    tipEl.innerHTML = t.dataset.tip; tipEl.hidden = false; placeTip(e);
+  });
+  document.addEventListener("mousemove", (e) => { if (!tipEl.hidden) placeTip(e); });
+  document.addEventListener("mouseleave", hideTip);
+
+  function cardTip(c, extra) {
+    const kws = arr(c.keywords).map((k) => KW[k] || k);
+    const head = c.spell ? "Spell" : `Tier ${num(c.tier, "?")}`;
+    let s = `<b>${esc(c.name || "?")}</b>${c.golden ? " (golden)" : ""} <span class="m">${head}${c.spell ? "" : `, ${num(c.attack)}/${num(c.health)}`}</span>`;
+    if (arr(c.tribes).length) s += `\n<span class="m">${esc(arr(c.tribes).join(", "))}</span>`;
+    if (kws.length) s += `\n${esc(kws.join(", "))}`;
+    if (c.text) s += `\n${esc(c.text)}`;
+    if (c.live) s += `\n<span class="m">Numbers as they are now (your bonuses and this card's progress).</span>`;
+    for (const k of arr(c.keywords)) if (KWTIP[k] && !c.text) s += `\n<span class="m">${esc(KWTIP[k])}</span>`;
+    if (c.counter && !c.live) s += `\n<span class="m">Counter: ${esc(c.counter)}</span>`;
+    for (const g of arr(c.gifts)) {
+      const gift = typeof g === "string" ? { name: g } : (g || {});
+      s += `\n<b>Dark Gift: ${esc(gift.name || "?")}</b>${gift.text ? " " + esc(gift.text) : ""}`;
+    }
+    if (c.frozen) s += `\n<span class="m">Frozen</span>`;
+    if (c.costs_health) s += `\n<span class="m">Costs Health</span>`;
+    if (extra) s += `\n<span class="a">${esc(extra)}</span>`;
+    return s;
+  }
+
+  // ---- Cards ---------------------------------------------------------------------------------
+  function cardEl(c, o) {
+    o = o || {};
+    c = c || {};
+    const kws = arr(c.keywords);
+    const cls = ["card"];
+    if (o.mini) cls.push("mini");
+    if (o.big) cls.push("big");
+    if (c.golden) cls.push("golden");
+    if (c.spell) cls.push("spell");
+    if (kws.includes("taunt")) cls.push("taunt");
+    if (kws.includes("divine_shield")) cls.push("divine");
+    if (kws.includes("stealth")) cls.push("stealth");
+    if (c.frozen) cls.push("frozen");
+    if (o.sel) cls.push("sel");
+    if (o.target) cls.push("target");
+    if (o.clickable) cls.push("clickable");
+    const el = h("div", { class: cls.join(" "), tip: cardTip(c, o.tipExtra) });
+    el.append(h("div", { class: "top" },
+      h("span", { text: c.spell ? "Spell" : "T" + num(c.tier, "?") }),
+      h("span", { class: "fz", text: (c.frozen ? "❄ " : "") + (c.counter ? "×" + c.counter : "") + (arr(c.gifts).length ? " ★" + arr(c.gifts).length : "") })));
+    el.append(h("div", { class: "name", text: (c.name || "?") + (c.golden ? " ★" : "") }));
+    if (!c.spell && arr(c.tribes).length) el.append(h("div", { class: "tribe", text: arr(c.tribes).join(" / ") }));
+    if (kws.length) el.append(h("div", { class: "kws" }, kws.map((k) => h("span", { class: "kw " + (KW[k] ? k : "misc"), text: KW[k] || k }))));
+    if (c.text && !o.mini) el.append(h("div", { class: "rt", text: c.text }));
+    if (c.spell) {
+      el.append(h("div", { class: "cost", text: num(c.spell_cost) + (c.costs_health ? "♥" : "") }));
+    } else {
+      el.append(h("div", { class: "atk", text: num(c.attack) }), h("div", { class: "hp", text: num(c.health) }));
+    }
+    return el;
+  }
+
+  /** A card in a row of the page: click, double-click, hot spot, drag and drop. */
+  function zoneCard(zone, i, c, extra) {
+    const isSel = sel && sel.zone === zone && sel.index === i;
+    const t = sel && withDst(sel, zone, i);
+    const el = cardEl(c, { sel: isSel, target: !!t, clickable: hasSrc(zone, i) || !!t, tipExtra: t ? t.label : extra });
+    el.addEventListener("click", (e) => { e.stopPropagation(); clickCard(zone, i); });
+    if (zone === "hand") el.addEventListener("dblclick", () => dblHand(i));
+    dragSource(el, zone, i);
+    dropTarget(el, { dz: { zone, index: i } });
+    return el;
+  }
+
+  // ---- Rendering -----------------------------------------------------------------------------
+  function render() {
+    if (!S) { renderOverlay(); return; }
+    renderTop(); renderLeft(); renderMid(); renderRight(); renderOverlay(); updateClock();
+  }
+
+  function btn(label, kind, key, opts) {
+    opts = opts || {};
+    const as = opts.acts || kindActs(kind);
+    const b = h("button", { class: "tb " + (opts.cls || ""), type: "button", disabled: busy || !as.length || !playing(), tip: opts.tip });
+    b.append(label);
+    if (key) b.append(h("kbd", { text: key }));
+    b.addEventListener("click", () => { if (opts.onclick) opts.onclick(); else if (as.length) act(as[0]); });
+    return b;
+  }
+
+  function renderTop() {
+    const m = me(), top = $("top"); top.replaceChildren();
+    const hero = status() === "hero";
+    top.append(h("div", { class: "stat" }, h("small", { text: "Turn" }), h("b", { text: hero ? "-" : String(num(S.turn)) })));
+    top.append(h("div", { class: "stat", id: "clock", tip: "Your time for this turn" }));
+    top.append(h("div", { class: "stat hpst", tip: "Health + Armor" }, h("small", { text: "♥" }), h("b", { text: String(num(m.health)) }), m.armor ? h("i", { text: "+" + m.armor }) : null));
+    top.append(h("div", { class: "stat goldst" }, h("small", { text: "Gold" }), h("b", { text: num(m.gold) + "/" + num(m.max_gold) }),
+      m.bonus_gold_next_turn ? h("small", { text: "(+" + m.bonus_gold_next_turn + " next)" }) : null));
+    top.append(h("div", { class: "stat tierst" }, h("small", { text: "Tier" }), h("b", { text: String(num(m.tier, 1)) })));
+    top.append(h("div", { class: "spacer" }));
+    const up = m.upgrade_cost == null ? "Upgrade" : `Upgrade (${m.upgrade_cost})`;
+    top.append(btn(up, "upgrade_tavern", "U", { tip: m.upgrade_cost == null ? "Tavern is at the top tier" : "Upgrade the Tavern" }));
+    const rc = m.refresh_cost == null ? "" : m.free_refreshes ? ` (free ×${m.free_refreshes})` : ` (${m.refresh_cost})`;
+    top.append(btn("Refresh" + rc, "refresh", "R"));
+    top.append(btn(m.frozen ? "Unfreeze" : "Freeze", "toggle_freeze", "F", { cls: m.frozen ? "ice" : "" }));
+    for (const p of arr(m.powers)) {
+      const kind = p.which === 2 ? "hero_power_2" : "hero_power";
+      const as = kindActs(kind);
+      const label = `${p.name || "Hero Power"}${p.cost != null ? " (" + p.cost + ")" : ""}`;
+      const key = p.which === 2 ? "" : "H";
+      top.append(btn(label, kind, key, {
+        acts: as, cls: sel && sel.zone === "power" && sel.index === (p.which || 1) ? "sel" : "", onclick: () => usePower(p.which || 1),
+        tip: `<b>${esc(p.name)}</b> <span class="m">cost ${num(p.cost)}${p.uses_left != null ? ", uses left " + p.uses_left : ""}</span>\n${esc(p.text || "")}`,
+      }));
+    }
+    const dg = m.dark_gifts;
+    if (dg && dg.enabled) top.append(btn(`Dark Discovery (${num(dg.left)})`, "dark_discovery", "D", { cls: "dd", tip: "Dark Discovery: pay Gold to Discover 1 of 3 minions, each with a different Dark Gift (from turn 3, once a turn, 3 times a game)." }));
+    top.append(btn("End Turn", "end_turn", "Space", { cls: "end" }));
+    top.append(h("button", { class: "tb quit", type: "button", text: "Quit", on: { click: quit } }));
+  }
+
+  function renderLeft() {
+    const el = $("left"); el.replaceChildren();
+    el.append(h("div", { class: "pane-title", text: "Leaderboard" + (S.lobby && S.lobby.alive != null ? ` (${S.lobby.alive} alive)` : "") }));
+    for (const p of arr(S.lobby && S.lobby.players)) {
+      const has = arr(p.seen_board).length > 0;
+      const row = h("div", { class: "lb" + (p.is_me ? " me" : "") + (p.alive === false ? " dead" : "") + (has ? " has" : ""),
+        tip: `<b>${esc(p.name)}</b>${p.hero ? " <span class=m>(" + esc(p.hero) + ")</span>" : ""}${p.hero_text ? "\nHero Power: " + esc(p.hero_text) : ""}${has ? "\n<span class=a>Click: their board as you last saw it (turn " + esc(p.seen_turn) + ")</span>" : ""}` });
+      const l1 = h("div", { class: "l1" }, h("b", { text: (p.name || "seat " + p.seat) + (p.is_me ? " (you)" : "") }),
+        h("span", { class: "hpv" }, String(num(p.health)), p.armor ? h("i", { text: "+" + p.armor }) : null));
+      const marks = h("span", {});
+      if (p.is_next) marks.append(h("span", { class: "mk next", text: S.lobby.next_is_ghost ? "NEXT (ghost)" : "NEXT" }));
+      if (p.is_last) marks.append(h("span", { class: "mk last", text: "LAST" }));
+      if (p.alive === false && p.place != null) marks.append(h("span", { class: "mk place", text: ordinal(p.place) }));
+      if (has) marks.append(h("span", { class: "mk eye", text: "board" }));
+      const l2 = h("div", { class: "l2" }, h("span", { text: p.hero || "" }),
+        h("span", {}, p.tier != null ? "T" + p.tier : "", num(p.win_streak) > 1 ? h("span", { class: "bd", text: "×" + p.win_streak }) : null, marks));
+      row.append(l1, l2);
+      if (has) row.addEventListener("click", () => { seenBoard = seenBoard === p.seat ? null : p.seat; renderOverlay(); });
+      el.append(row);
+    }
+  }
+
+  function renderMid() {
+    const el = $("mid"); el.replaceChildren();
+    const m = me();
+    // Last combat banner.
+    const lc = S.last_combat;
+    if (lc && playing() && status() === "shop") {
+      const key = lc.turn + ":" + lc.opponent;
+      if (key !== dismissedCombat) {
+        const res = lc.result || "tie";
+        const word = { won: "You won", lost: "You lost", tie: "Tie", bye: "Bye" }[res] || res;
+        const box = h("div", { id: "combat", class: res });
+        box.append(h("div", { class: "msg" }, h("b", { text: word }),
+          h("span", { text: `Turn ${num(lc.turn)} vs ${lc.opponent_name || "seat " + lc.opponent}${lc.ghost ? " (ghost)" : ""}${num(lc.damage_taken) ? ", took " + lc.damage_taken : ""}` })));
+        box.append(h("div", { class: "cards" }, arr(lc.their_board).map((c) => cardEl(c, { mini: true }))));
+        box.append(h("button", { class: "x", type: "button", text: "×", tip: "Dismiss", on: { click: () => { dismissedCombat = key; render(); } } }));
+        el.append(box);
+      }
+    }
+    // Shop.
+    const shop = arr(m.shop), board = arr(m.board), hand = arr(m.hand);
+    el.append(h("div", { class: "sect" },
+      h("div", { class: "lab" }, h("b", { text: "Tavern" }), m.frozen ? h("span", { text: "❄ frozen" }) : null, h("span", { text: "(Tier " + num(m.tier, 1) + ")" })),
+      areaRow("shopRow", "shop", "Shop is empty", m.frozen ? "frozen" : "", shop.map((c, i) => {
+        const b = kindActs("buy").find((a) => refEq(a.src, "shop", i));
+        return zoneCard("shop", i, c, b ? b.label : null);
+      }))));
+    // Board with gaps.
+    const kids = [];
+    const gapEl = (p) => {
+      const hot = sel && withDst(sel, "gap", p);
+      const g = h("div", { class: "gap" + (hot ? " hot" : "") + (board.length === 0 ? " wide" : ""), tip: hot ? hot.label : null });
+      if (hot) g.addEventListener("click", (e) => { e.stopPropagation(); clickGap(p); });
+      dropTarget(g, { dz: { zone: "gap", index: p } });
+      return g;
+    };
+    for (let p = 0; p <= board.length; p++) {
+      kids.push(gapEl(p));
+      if (p < board.length) kids.push(zoneCard("board", p, board[p]));
+    }
+    el.append(h("div", { class: "sect" },
+      h("div", { class: "lab" }, h("b", { text: "Your board" }), h("span", { text: board.length + "/7" })),
+      areaRow("boardRow", "board", "", "", board.length ? kids : [kids[0]], board.length === 0 ? "Your board is empty" : null)));
+    // Action bar.
+    el.append(actionBar());
+    // Hand.
+    const n = hand.length, avail = 1070, cw = 124;
+    const overlap = n > 1 ? Math.max(0, Math.min(60, (n * cw + (n - 1) * 8 - avail) / (n - 1))) : 0;
+    const handCards = hand.map((c, i) => { const e = zoneCard("hand", i, c); if (i) e.style.marginLeft = (8 - overlap) + "px"; return e; });
+    el.append(h("div", { class: "sect" },
+      h("div", { class: "lab" }, h("b", { text: "Your hand" }), h("span", { text: n + "/10" })),
+      areaRow("handRow", "hand", "Hand is empty", "", handCards)));
+    el.append(h("div", { id: "hints" }, "Click to buy or select; double-click a hand minion to play it. ",
+      ...[["R", "Refresh"], ["U", "Upgrade"], ["F", "Freeze"], ["Space", "End turn"], ["H", "Power"], ["D", "Dark"], ["1-7", "Buy"], ["Esc", "Cancel"]].flatMap(([k, v]) => [h("kbd", { text: k }), " " + v + "  "])));
+  }
+
+  function areaRow(id, area, emptyText, cls, kids, emptyOverride) {
+    const row = h("div", { class: "row" + (kids.length ? "" : " empty") + (cls ? " " + cls : ""), id, "data-empty": emptyOverride || emptyText }, kids);
+    dropTarget(row, { area });
+    return row;
+  }
+
+  function actionBar() {
+    const bar = h("div", { id: "bar" });
+    bar.addEventListener("click", (e) => e.stopPropagation());
+    if (!sel) { bar.append(h("span", { class: "hint", text: playing() ? (S.message || "Nothing selected.") : (S.message || "") })); return bar; }
+    const as = fromSel(sel);
+    let label = "";
+    const m = me();
+    if (sel.zone === "power") label = ((arr(m.powers).find((p) => p.which === sel.index) || {}).name) || "Hero Power";
+    else label = ((arr(m[sel.zone])[sel.index]) || {}).name || sel.zone;
+    bar.append(h("span", { class: "who", text: label }));
+    const pill = (a, text) => h("button", { class: "bb", type: "button", text: text || a.label, tip: text ? a.label : "", disabled: busy, on: { click: () => act(a) } });
+    for (const a of as) if (!a.dst) bar.append(pill(a));
+    for (const a of as) if (a.dst && !RENDERED_DST.has(a.dst.zone) && !isMove(a)) bar.append(pill(a));
+    // Short labels ("Activate on X"): the selected card is named on the left. A repeated name gets its position.
+    const onText = (a) => {
+      const row = arr(m[a.dst.zone]), t = row[a.dst.index];
+      if (!t) return a.label;
+      const twin = row.filter((c) => c && c.name === t.name).length > 1;
+      return `${a.kind === "activate" ? "Activate" : "Use"} on ${t.name}${twin ? ` (${a.dst.index + 1})` : ""}`;
+    };
+    for (const a of as) if (a.dst && RENDERED_DST.has(a.dst.zone) && TARGET_BUTTONS.has(a.kind)) bar.append(pill(a, onText(a)));
+    if (sel.zone === "board") {
+      const left = as.find((a) => isMove(a) && a.dst.index === sel.index - 1);
+      const right = as.find((a) => isMove(a) && a.dst.index === sel.index + 1);
+      bar.append(h("button", { class: "bb", type: "button", text: "◀", tip: left ? left.label : "", disabled: busy || !left, on: { click: () => act(left) } }),
+        h("button", { class: "bb", type: "button", text: "▶", tip: right ? right.label : "", disabled: busy || !right, on: { click: () => act(right) } }));
+    }
+    const hot = as.some((a) => a.dst && RENDERED_DST.has(a.dst.zone));
+    if (hot) bar.append(h("span", { class: "hint", text: "Pick a highlighted target" + (as.some((a) => a.dst && TARGET_BUTTONS.has(a.kind)) ? " or a button" : "") }));
+    bar.append(h("span", { class: "spacer" }), h("button", { class: "bb", type: "button", text: "Cancel (Esc)", on: { click: () => { sel = null; render(); } } }));
+    return bar;
+  }
+
+  function renderRight() {
+    const el = $("right"); el.replaceChildren();
+    const m = me(), hero = m.hero;
+    const hb = h("div", { class: "box" }, h("h3", { text: "Your hero" }));
+    if (hero) hb.append(h("div", { class: "t" }, h("b", { text: hero.name || "?" }), ` ${num(hero.health)}${hero.armor ? "+" + hero.armor : ""}`));
+    else hb.append(h("div", { class: "txt", text: "Not chosen yet" }));
+    for (const p of arr(m.powers)) hb.append(h("div", { class: "txt", text: `${p.name || "Hero Power"}${p.cost != null ? " (" + p.cost + ")" : ""}: ${p.text || ""}${p.uses_left === 0 ? " [used]" : ""}` }));
+    el.append(hb);
+    const trs = arr(m.trinkets);
+    const tb = h("div", { class: "box" }, h("h3", { text: "Trinkets" }));
+    if (!trs.length) tb.append(h("div", { class: "txt", text: "None" }));
+    for (const t of trs) tb.append(h("div", { class: "t", tip: `<b>${esc(t.name)}</b>\n${esc(t.text || "")}` }, h("b", { text: t.name || "?" }), t.text ? h("div", { class: "txt", text: t.text }) : null));
+    el.append(tb);
+    const tribes = arr(S.game && S.game.tribes);
+    el.append(h("div", { class: "box" }, h("h3", { text: "Minion types in this lobby" }), tribes.length ? tribes.map((t) => h("span", { class: "tribe-chip", text: String(t) })) : h("span", { class: "txt", text: "?" })));
+    const lg = h("div", { id: "log" }, arr(S.log).map((l) => h("div", { text: String(l) })));
+    el.append(h("div", { class: "box", id: "logbox" }, h("h3", { text: "Lobby log" }), lg));
+    lg.scrollTop = lg.scrollHeight;
+    const det = h("details", {}, h("summary", { text: `All actions (${acts().length})` }));
+    if (allOpen) det.open = true;
+    det.addEventListener("toggle", () => { allOpen = det.open; });
+    const list = h("div", { id: "allacts" });
+    for (const a of acts()) list.append(h("button", { type: "button", text: a.label || a.kind, disabled: busy, on: { click: () => act(a) } }));
+    det.append(list);
+    el.append(det);
+  }
+
+  // ---- Overlays ------------------------------------------------------------------------------
+  function pane() { // overlay over the middle only, so the leaderboard and log stay visible
+    const o = $("over");
+    const d = h("div", { class: "ov" });
+    d.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%";
+    o.replaceChildren(d); o.hidden = false;
+    o.style.cssText = "left:250px;top:64px;width:1090px;height:836px;z-index:30";
+    return d;
+  }
+
+  function renderOverlay() {
+    const o = $("over");
+    o.hidden = true; o.replaceChildren();
+    const old = document.getElementById("peek"); if (old) old.remove();
+    const st = status();
+    if (!S) { const d = pane(); o.style.cssText = "left:0;top:0;width:1600px;height:900px;z-index:30"; ap(d, h("div", { class: "spin" }), h("h2", { text: "Connecting..." })); return; }
+    const m = me();
+    if (seenBoard != null) return seenOverlay();
+    if (st === "starting") { const d = pane(); ap(d, h("div", { class: "spin" }), h("h2", { text: "Starting the game..." }), S.message ? h("p", { text: S.message }) : null); return; }
+    if (st === "error") { const d = pane(); ap(d, h("h2", { text: "The game stopped with an error" }), h("pre", { class: "err", text: S.message || "(no details)" }), h("button", { class: "big-btn", type: "button", text: "Quit", on: { click: quit } })); return; }
+    if (st === "game_over" || st === "done") return gameOver();
+    if (st === "spectating") {
+      const place = (S.result && S.result.place) || (arr(S.lobby && S.lobby.players).find((p) => p.is_me) || {}).place;
+      const d = pane();
+      ap(d, h("h2", { text: place ? `You finished ${ordinal(place)}.` : "You are out." }), h("div", { class: "spin" }),
+        h("p", { text: "Finishing the lobby... " + (S.turn ? "Turn " + S.turn + "." : "") }), S.message ? h("p", { text: S.message }) : null);
+      return;
+    }
+    if (st === "waiting" || endingTurn) {
+      const d = pane();
+      ap(d, h("div", { class: "spin" }), h("h2", { text: "Waiting for the lobby..." }), S && S.message && st === "waiting" ? h("p", { text: S.message }) : null);
+      return;
+    }
+    // Choices: Discover, then trinket, then hero.
+    const discover = arr(m.discover), as = acts();
+    let content = null;
+    if (st === "shop" && discover.length && as.some((a) => a.kind === "choose_discover")) {
+      content = ["Discover", "Choose one", discover.map((c, i) => {
+        const a = as.find((x) => x.kind === "choose_discover" && refEq(x.src, "discover", i));
+        const w = h("div", { class: "discard", tip: cardTip(c) }, cardEl(c, { big: true }), h("div", { class: "dl", text: a ? a.label : "" }));
+        if (a) w.addEventListener("click", () => act(a)); else w.style.opacity = ".5";
+        return w;
+      })];
+    } else if (as.some((a) => a.kind === "choose_trinket") && arr(m.trinket_options).length) {
+      content = ["Choose a trinket", "", arr(m.trinket_options).map((t, i) => {
+        const a = as.find((x) => x.kind === "choose_trinket" && refEq(x.src, "trinket", t.index != null ? t.index : i));
+        const w = h("div", { class: "opt trin" + (a ? "" : " off") }, h("b", { text: t.name || "?" }), t.cost ? h("div", { class: "st", text: "Cost " + t.cost }) : null, h("div", { class: "txt", text: t.text || "" }));
+        if (a) w.addEventListener("click", () => act(a));
+        return w;
+      })];
+    } else if (as.some((a) => a.kind === "choose_hero") || (st === "hero" && arr(m.hero_options).length)) {
+      content = ["Choose your hero", "", arr(m.hero_options).map((hr, i) => {
+        const a = as.find((x) => x.kind === "choose_hero" && refEq(x.src, "hero", hr.index != null ? hr.index : i));
+        const w = h("div", { class: "opt" + (a ? "" : " off") }, h("b", { text: hr.name || "?" }),
+          h("div", { class: "st", text: `♥ ${num(hr.health)}${hr.armor ? " + " + hr.armor + " armor" : ""}` }), h("div", { class: "txt", text: hr.text || "" }));
+        if (a) w.addEventListener("click", () => act(a));
+        return w;
+      })];
+    }
+    if (!content) return;
+    if (peek) {
+      const b = h("button", { id: "peek", class: "tb", type: "button", text: "Show the choices", on: { click: () => { peek = false; renderOverlay(); } } });
+      $("stage").append(b); return;
+    }
+    const d = pane();
+    ap(d, h("h2", { text: content[0] }), content[1] ? h("p", { text: content[1] }) : null, h("div", { class: "opts" }, content[2]));
+    if (st === "shop") ap(d, h("button", { class: "tb", type: "button", text: "Look at the board first", on: { click: () => { peek = true; renderOverlay(); } } }));
+  }
+
+  function seenOverlay() {
+    const p = arr(S.lobby && S.lobby.players).find((x) => x.seat === seenBoard);
+    const d = pane();
+    ap(d, h("h2", { text: p ? `${p.name}'s board` : "Board" }), h("p", { text: p ? `${p.hero || ""}${p.seen_turn != null ? " as you saw it in turn " + p.seen_turn : ""}` : "" }),
+      h("div", { class: "opts" }, arr(p && p.seen_board).map((c) => cardEl(c, { big: true }))),
+      h("button", { class: "big-btn", type: "button", text: "Close", on: { click: () => { seenBoard = null; renderOverlay(); } } }));
+    d.addEventListener("click", (e) => { if (e.target === d) { seenBoard = null; renderOverlay(); } });
+  }
+
+  function gameOver() {
+    const r = S.result || {}, g = S.game || {};
+    const d = pane();
+    const done = status() === "done";
+    ap(d, h("h2", { text: done ? "All games finished" : r.place ? `You finished ${ordinal(r.place)}` : "Game over" }));
+    if (g.index != null && g.of != null) ap(d, h("p", { text: `Game ${g.index} of ${g.of}` }));
+    const tbl = h("table", { class: "pl" });
+    for (const p of arr(r.placements).slice().sort((a, b) => num(a.place, 99) - num(b.place, 99))) {
+      tbl.append(h("tr", { class: p.seat === (g.human_seat != null ? g.human_seat : me().seat) ? "me" : "" }, h("td", { text: ordinal(num(p.place)) }), h("td", { text: p.name || "" }), h("td", { text: p.hero || "" })));
+    }
+    if (r.placements && r.placements.length) ap(d, tbl);
+    const files = r.files || {};
+    const row = h("div", { class: "opts" });
+    if (r.html_url) row.append(h("a", { class: "big-btn", href: r.html_url, target: "_blank", rel: "noopener", style: "display:inline-grid;place-items:center;text-decoration:none;color:var(--text)", text: "Open the step-through page" }));
+    if (!done && g.index != null && g.of != null && g.index < g.of) row.append(h("button", { class: "big-btn", type: "button", text: "Next game", disabled: busy, on: { click: () => post("/api/next") } }));
+    row.append(h("button", { class: "big-btn", type: "button", text: "Quit", disabled: busy, on: { click: quit } }));
+    ap(d, row);
+    const fl = Object.entries(files).filter(([, v]) => v);
+    if (fl.length) ap(d, h("div", { class: "paths" }, fl.map(([k, v]) => h("div", { text: `${k}: ${v}` }))));
+    if (S.message) ap(d, h("p", { text: S.message }));
+  }
+
+  async function quit() {
+    if (!confirm("Quit the game? A game in progress is saved as a partial replay.")) return;
+    busy = true; render();
+    try { await fetch("/api/quit", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch (e) { /* server is gone */ }
+    const d = pane(); $("over").style.cssText = "left:0;top:0;width:1600px;height:900px;z-index:80";
+    ap(d, h("h2", { text: "Stopped. You can close this tab." }));
+    quitted = true;
+  }
+  let quitted = false;
+
+  // ---- Clock ---------------------------------------------------------------------------------
+  function updateClock() {
+    const el = $("clock"); if (!el) return;
+    const c = S && S.clock;
+    if (!c || c.left == null) { el.className = "stat off"; el.id = "clock"; el.textContent = "no clock"; return; }
+    let left = num(c.left);
+    if (c.running) left = Math.max(0, left - (performance.now() - gotAt) / 1000);
+    el.className = "stat" + (c.running && left < 15 ? " red" : c.running ? "" : " off");
+    el.textContent = String(Math.ceil(left));
+  }
+  setInterval(updateClock, 200);
+
+  $("mid").addEventListener("click", () => { if (sel) { sel = null; render(); } });
+
+  // ---- Keys ----------------------------------------------------------------------------------
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || quitted) return;
+    const t = e.target && e.target.tagName;
+    if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    const k = e.key;
+    if (k === "Escape") { sel = null; seenBoard = null; render(); return; }
+    if (busy || !playing()) return;
+    const one = (kind) => { const a = kindActs(kind); if (a.length) { e.preventDefault(); act(a[0]); } };
+    if (k === " " || k === "Spacebar") { if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur(); return one("end_turn"); }
+    const lk = k.toLowerCase();
+    if (lk === "r") return one("refresh");
+    if (lk === "u") return one("upgrade_tavern");
+    if (lk === "f") return one("toggle_freeze");
+    if (lk === "d") return one("dark_discovery");
+    if (lk === "h") { e.preventDefault(); return usePower(arr(me().powers).some((p) => p.which === 1) || !arr(me().powers).length ? 1 : 2); }
+    if (/^[1-7]$/.test(k)) { const a = kindActs("buy").find((x) => refEq(x.src, "shop", Number(k) - 1)); if (a) { e.preventDefault(); act(a); } }
+  });
+
+  // ---- Stage scaling -------------------------------------------------------------------------
+  function fit() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    const st = $("stage");
+    st.style.transform = `translate(${Math.round((innerWidth - 1600 * s) / 2)}px, ${Math.round((innerHeight - 900 * s) / 2)}px) scale(${s})`;
+  }
+  addEventListener("resize", fit); fit();
+
+  render();
+  poll();
+})();
+</script>
+</body>
+</html>
