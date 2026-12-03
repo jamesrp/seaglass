@@ -206,6 +206,10 @@ def build_batch(
     (`PlayOptions.pack`) stay packed (`num_ptr`, `num_idx`, `num_val`, `mask_bits`, as numpy arrays;
     `ppo_update` densifies each minibatch); packed and dense ones cannot be mixed. `places` is each
     decision's trajectory's final place, 0-based (-1 if unknown): the placement critic's target.
+    When every trajectory has `search_policy` (`PlayOptions.search`; float `[T, A]`, zeros where the
+    decision was not searched), the batch carries `search_policy` (float16 `[N, A]`) and `searched`
+    (bool `[N]`, true where the row's policy sums to more than 0.5); a mix of trajectories with and
+    without it is an error.
     When every trajectory has `aux_target` and `aux_mask` (`PlayOptions.aux_probe`), they are carried
     too (float32 `[N, H]` and bool `[N, H]`). With `own_horizons`, the columns of `own_targets` (with
     `last_turn`) follow them, or are the only ones if the trajectories have none.
@@ -227,6 +231,11 @@ def build_batch(
     if packed:
         csr = []
     advs, rets, values, places = [], [], [], []
+    with_search = ["search_policy" in tr for tr in trajectories]
+    if any(with_search) and not all(with_search):
+        raise ValueError("cannot batch trajectories with and without `search_policy` together")
+    search = bool(trajectories) and all(with_search)
+    targets: list[np.ndarray] = []
     probe = bool(trajectories) and all("aux_target" in tr for tr in trajectories)
     aux = probe or (bool(trajectories) and bool(own_horizons))
     if place_targets is not None and len(place_targets) != len(trajectories):
@@ -250,6 +259,8 @@ def build_batch(
                 if first_turn is None
                 else packing.select_rows(tr["num_ptr"], tr["num_idx"], tr["num_val"], keep)
             )
+        if search:
+            targets.append(np.asarray(tr["search_policy"], dtype=np.float16).reshape(-1, ACTION_SPACE_SIZE)[keep])
         if place_targets is not None:
             soft.append(np.asarray(place_targets[n], dtype=np.float32)[keep])
         if aux:
@@ -278,6 +289,9 @@ def build_batch(
     extra: dict[str, Any] = {}
     if place_targets is not None:
         extra["place_target"] = torch.from_numpy(np.concatenate(soft).astype(np.float32))
+    if search:
+        extra["search_policy"] = torch.from_numpy(np.concatenate(targets))
+        extra["searched"] = extra["search_policy"].float().sum(-1) > 0.5
     return {
         **feats,
         **extra,
@@ -304,6 +318,7 @@ def ppo_update(
     max_grad_norm: float = 0.5,
     target_kl: float | None = 0.03,
     aux_coef: float = 0.0,
+    search_coef: float = 0.0,
 ) -> dict[str, float]:
     """Clipped PPO over shuffled minibatches, with the advantages normalized over the batch.
 
@@ -317,19 +332,40 @@ def ppo_update(
     With a placement critic and a batch with `place_target` (`build_batch`), the value loss is the soft
     cross-entropy to it, averaged over the rows whose target sums to more than 0.5 (0 if none: an
     all-zero target is a place not known).
+
+    With a batch that has `searched` (`build_batch`), the searched rows' actions were taken by the
+    search and not sampled from the policy, so they are left out of the clipped surrogate, of
+    `clip_frac`, of the entropy bonus and of the advantages' normalization. With `search_coef > 0` the
+    loss adds that times the cross-entropy of the policy to `search_policy` on the searched rows of
+    the minibatch (0 if it has none), reported as `search_loss` (the mean over the minibatches that
+    had searched rows). The value loss, the approximate KL and the `target_kl` stop are over every row:
+    a searched row's old log-probability is the network's own for the action the search played, so
+    the KL still measures how far the policy moved there. Over the searched rows of the first
+    epoch, before each step, `search_kl` (the mean KL from the search's policy to the policy) and
+    `search_agree` (the share of rows where both pick the same first action) are reported. A batch
+    with no searched rows reports none of these three. Without `searched` nothing of this applies.
     """
     device = next(model.parameters()).device
     n = batch["actions"].shape[0]
     adv = batch["advantages"]
-    adv = (adv - adv.mean()) / (adv.std() + 1e-8) if n > 1 else adv
+    searched = batch.get("searched")
+    if searched is None:
+        adv = (adv - adv.mean()) / (adv.std() + 1e-8) if n > 1 else adv
+    elif int((~searched).sum()) > 1:
+        played = adv[~searched]
+        adv = (adv - played.mean()) / (played.std() + 1e-8)
+    searching = searched is not None and bool(searched.any())
+    stat_keys = ["search_loss"] if searching else []
+    search_kl_sum, search_agree_sum, search_rows = 0.0, 0, 0
     stats: dict[str, list[float]] = {"policy_loss": [], "value_loss": [], "entropy": [], "kl": [], "clip_frac": [], "aux_loss": []}
+    stats.update({k: [] for k in stat_keys})
     aux_on = aux_coef > 0 and model.config.get("aux_heads", 0) > 0 and "aux_target" in batch
     placement = model.config.get("value_places", 0) > 0
     soft = placement and "place_target" in batch
     model.train()
     stop = False
     epochs_run = 0
-    for _ in range(epochs):
+    for epoch in range(epochs):
         perm = torch.randperm(n)
         for start in range(0, n, minibatch_size):
             idx = perm[start : start + minibatch_size]
@@ -355,11 +391,20 @@ def ppo_update(
             log_probs = torch.log_softmax(logits, dim=-1)
             new_lp = log_probs.gather(1, batch["actions"][idx].to(device).unsqueeze(-1)).squeeze(-1)
             probs = log_probs.exp()
-            entropy = -(probs * log_probs.clamp(min=-20.0)).sum(-1).mean()
+            row_entropy = -(probs * log_probs.clamp(min=-20.0)).sum(-1)
             log_ratio = new_lp - batch["old_log_probs"][idx].to(device)
             ratio = log_ratio.exp()
             a = adv[idx].to(device)
-            policy_loss = -torch.min(ratio * a, ratio.clamp(1 - clip_eps, 1 + clip_eps) * a).mean()
+            surrogate = -torch.min(ratio * a, ratio.clamp(1 - clip_eps, 1 + clip_eps) * a)
+            if searched is None:
+                entropy = row_entropy.mean()
+                policy_loss = surrogate.mean()
+            else:
+                s_rows = searched[idx].to(device)
+                played = ~s_rows
+                # No rows of the policy's own in the minibatch: nothing for the surrogate to say.
+                entropy = row_entropy[played].mean() if bool(played.any()) else logits.sum() * 0.0
+                policy_loss = surrogate[played].mean() if bool(played.any()) else logits.sum() * 0.0
             if soft:
                 target = batch["place_target"][idx].to(device)
                 known = target.sum(-1) > 0.5
@@ -380,6 +425,20 @@ def ppo_update(
                 )
                 aux_loss = bce / w.sum() if w.sum() > 0 else bce * 0.0
                 loss = loss + aux_coef * aux_loss
+            search_loss = None
+            if searching and bool(s_rows.any()):
+                target = batch["search_policy"][idx].to(device)[s_rows].float()
+                logp = log_probs[s_rows]
+                search_loss = -torch.where(target > 0, target * logp, torch.zeros_like(target)).sum(-1).mean()
+                loss = loss + search_coef * search_loss
+                if epoch == 0:
+                    with torch.no_grad():
+                        kl_rows = torch.where(
+                            target > 0, target * (target.clamp_min(1e-30).log() - logp), torch.zeros_like(target)
+                        ).sum(-1)
+                        search_kl_sum += kl_rows.sum().item()
+                        search_agree_sum += int((logp.argmax(-1) == target.argmax(-1)).sum())
+                        search_rows += int(s_rows.sum())
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
@@ -387,11 +446,16 @@ def ppo_update(
             with torch.no_grad():
                 kl = ((ratio - 1) - log_ratio).mean().item()
                 stats["kl"].append(kl)
-                stats["clip_frac"].append(((ratio - 1).abs() > clip_eps).float().mean().item())
+                outside = ((ratio - 1).abs() > clip_eps).float()
+                if searched is not None:
+                    outside = outside[played]
+                stats["clip_frac"].append(outside.mean().item() if outside.numel() else 0.0)
             stats["policy_loss"].append(policy_loss.item())
             stats["value_loss"].append(value_loss.item())
             stats["entropy"].append(entropy.item())
             stats["aux_loss"].append(aux_loss.item())
+            if search_loss is not None:
+                stats["search_loss"].append(search_loss.item())
             if target_kl is not None and kl > 1.5 * target_kl:
                 stop = True
                 break
@@ -401,6 +465,9 @@ def ppo_update(
     model.eval()
     out = {k: float(np.mean(v)) if v else 0.0 for k, v in stats.items()}
     out["epochs"] = float(epochs_run)
+    if searching:
+        out["search_kl"] = search_kl_sum / search_rows if search_rows else 0.0
+        out["search_agree"] = search_agree_sum / search_rows if search_rows else 0.0
     # How much of the returns' variance the value function explains (1 is perfect).
     with torch.no_grad():
         ret = batch["returns"]

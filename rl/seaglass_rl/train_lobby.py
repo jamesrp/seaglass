@@ -70,13 +70,19 @@ from .model import BattlegroundsMLP
 from .play import BOTS, LobbyConfig, LEARNER, SCHOOL_BUYS, GameSpec, LostPlay, Player, PlayOptions
 from .positioning import PositionSpec
 from .probe import ProbeSpec
+from .search import SearchSpec
 from .ppo import build_batch, place_predictions, ppo_update, value_targets
 from .transformer import EntityTransformer
 from .yardstick import YardstickSpec
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        # `train_search` adds its own `--search-*` flags (other defaults) to this parser.
+        conflict_handler="resolve",
+    )
     p.add_argument("--run-dir", required=True)
     p.add_argument("--resume", default=None, help="continue from a checkpoint (weights, optimizer, iteration)")
     p.add_argument("--init", default=None, help="start from a checkpoint's weights")
@@ -358,6 +364,24 @@ def add_model_args(p: argparse.ArgumentParser) -> None:
         default="placement",
         help="the critic: a distribution over the final place (default), or a scalar return",
     )
+    # The search's target as an extra loss
+    p.add_argument(
+        "--search-share",
+        type=float,
+        default=0.0,
+        help="chance that a shopping decision of the learner is searched (`search.py`; Solo only). 0: no search. "
+        "A searched decision is played by the search and left out of the PPO surrogate; the policy is pulled "
+        "toward the search's improved policy there (--search-coef)",
+    )
+    p.add_argument("--search-m", type=int, default=8, help="the search's root actions tried (`SearchSpec.top_m`)")
+    p.add_argument("--search-sims", type=int, default=16, help="the search's evaluations per decision (`SearchSpec.sims`)")
+    p.add_argument("--search-c-scale", type=float, default=1.0, help="the search's value scale (`SearchSpec.c_scale`)")
+    p.add_argument(
+        "--search-coef",
+        type=float,
+        default=1.0,
+        help="weight of the cross-entropy of the policy to the search's improved policy, on the searched decisions",
+    )
 
 
 def aux_horizons(args: argparse.Namespace) -> tuple[int, ...]:
@@ -464,6 +488,19 @@ def play_options(args: argparse.Namespace, deterministic: bool = False, aux: boo
     training rollout is the one of `--force-curve`, and an evaluation's is
     `forced_curve(args, training=False)`."""
     horizons = aux_horizons(args) if aux else ()
+    share = getattr(args, "search_share", 0.0)
+    # Only the training rollouts search: the checks rate the network as it plays alone.
+    search = (
+        dict(
+            search=SearchSpec(
+                top_m=args.search_m, sims=args.search_sims, c_scale=args.search_c_scale, gumbel_noise=True, lines=False
+            ),
+            search_controllers=(LEARNER,),
+            search_share=share,
+        )
+        if aux and share > 0
+        else {}
+    )
     return PlayOptions(
         forced_curve=forced_curve(args, training=aux),
         # Inert outside the school lobbies (`GameSpec.tribes`), so also in every evaluation.
@@ -483,6 +520,7 @@ def play_options(args: argparse.Namespace, deterministic: bool = False, aux: boo
         shaping=args.shaping,
         health_shaping=args.health_shaping,
         pack=True,
+        **search,
     )
 
 
@@ -620,6 +658,19 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
         raise SystemExit("--value-lam below 1 mixes place distributions: it needs --value-head placement")
     if args.value_lam < 1.0 and args.late_from is not None:
         raise SystemExit("--value-lam below 1 is not for the late school (--late-from)")
+    if not 0.0 <= args.search_share <= 1.0:
+        raise SystemExit("--search-share is a chance: 0..1")
+    if args.search_share > 0:
+        if config.duos:
+            raise SystemExit("--search-share: the search is Solo-only")
+        if args.late_from is not None:
+            raise SystemExit("--search-share is not for the late school (--late-from)")
+        if args.school_boards is not None:
+            raise SystemExit("--search-share is not for the board school (--school-boards)")
+        if args.search_m < 1 or args.search_sims < 1:
+            raise SystemExit("--search-m and --search-sims are counts: at least 1")
+        if args.search_coef < 0:
+            raise SystemExit("--search-coef is a weight: 0 or more")
     if args.pure and args.force_curve is not None:
         # The curve is a hand-written leveling rule (`curriculum.py`).
         raise SystemExit("--pure trains with no hand-written play rule: no --force-curve")
@@ -743,7 +794,12 @@ def main(argv: list[str] | None = None) -> None:
         f"[{'Duos' if config.duos else 'Solo'}] {config.players} players, learner in {learner_units}/"
         f"{config.units} units{' (pure self-play: every unit until the first snapshot)' if args.pure else ''}, "
         f"{args.games} games/iter, {n_params / 1e6:.2f}M params, device {device}"
-        + (f", learning from turn {args.late_from} ({args.early_net} plays to turn {args.late_from - 1})" if args.late_from else ""),
+        + (f", learning from turn {args.late_from} ({args.early_net} plays to turn {args.late_from - 1})" if args.late_from else "")
+        + (
+            f", search {args.search_share:.0%} of decisions (top {args.search_m}, {args.search_sims} sims, coef {args.search_coef})"
+            if args.search_share > 0
+            else ""
+        ),
         flush=True,
     )
     player = Player(args.workers)
@@ -826,6 +882,7 @@ def main(argv: list[str] | None = None) -> None:
                 ent_coef=args.ent_coef,
                 target_kl=args.target_kl,
                 aux_coef=args.aux_coef,
+                search_coef=args.search_coef if args.search_share > 0 else 0.0,
             )
             empty_cache(device)
             places = [r.placements[u] for r in results for u in range(config.units) if r.controllers[u] == LEARNER]
@@ -838,6 +895,10 @@ def main(argv: list[str] | None = None) -> None:
                 "update_s": round(time.time() - t0 - t_play, 1),
                 **{k: round(v, 4) for k, v in metrics.items()},
             }
+            if "searched" in batch:
+                share = float(batch["searched"].float().mean())
+                if share > 0:
+                    row["searched"] = round(share, 4)
             if mix:
                 row["school_games"] = sum(spec.tribes is not None for spec in specs)
             if args.school_boards is not None:
@@ -939,6 +1000,12 @@ def main(argv: list[str] | None = None) -> None:
                 f"turns {row['turns']:.1f} | pi {row['policy_loss']:+.3f} v {row['value_loss']:.3f} "
                 f"ent {row['entropy']:.2f} kl {row['kl']:.3f} ev {row['explained_var']:.2f} | "
                 + (f"aux {row['aux_loss']:.3f} | " if args.aux_coef > 0 else "")
+                + (
+                    f"searched {row['searched']:.0%} | search kl {row['search_kl']:.3f} agree {row['search_agree']:.2f} | "
+                    f"search {row['search_loss']:.3f} | "
+                    if "searched" in row
+                    else ""
+                )
                 + (
                     f"boards {row['board_stats']:.0f} in {row['board_games']} school lobbies"
                     + (f" ({row['board_alive']:.0%} alive)" if row["board_alive"] < 1.0 else "")
