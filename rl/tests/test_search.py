@@ -84,10 +84,12 @@ def test_accept_makes_only_the_search_picks_of_one_kind() -> None:
         first = int(logits[0].argmax())
         res = {
             accept: search_decision(model, game, p, opts, SearchSpec(top_m=4, sims=8, temperature=0.0, accept=accept), np.random.default_rng(0), 5)
-            for accept in ("all", "place", "other", "none")
+            for accept in ("all", "place", "other", "power", "none")
         }
         pick = res["all"].action
         assert res["none"].action == first
+        power = action_from_index(pick).kind in ("hero_power", "hero_power_2")
+        assert res["power"].action == (pick if power else first)
         assert all(np.array_equal(r.policy_target, res["all"].policy_target) and r.q == res["all"].q for r in res.values())
         place = action_from_index(pick).kind == "play" and action_from_index(first).kind == "play"
         if pick == first:

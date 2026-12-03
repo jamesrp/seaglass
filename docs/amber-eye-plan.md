@@ -37,9 +37,9 @@ encoder and league that made L2.
 | 1 | A search with no lines: the critic scores the state right after each candidate action | L2 with it gains 0.15 places on plain L2 seats over 2,000 lobbies, at no more than 5 times a plain lobby's cost | met: 0.23 places at 4.4 times |
 | 2 | The closed loop: a trainer in which the search plays a quarter of the learner's decisions, and the network learns from a sliding window of those games | With no search at play, the loop's network beats a PPO continuation of L2 at equal hours on the Mac mini | built, first run pending |
 | 3 | Three PPO tests, one night each: auxiliary heads, a value target mixed with later predictions, more lobbies per update | Each against the same PPO continuation of L2, 2,000 lobbies | built, runs pending |
-| 4 | Exploration by evaluation: Tier 5 and 6 minions under a quota are kept among the search's candidates | A minion the plain policy never buys is taken up and held, at no loss of places | not started |
-| 5 | A ladder of network sizes (0.18M, about 0.5M, about 1.5M), each taught by the last | The larger network beats the smaller at equal hours | not started |
-| 6 | A tier list from the critic: what each pick is worth next to the next best, with how often it is made | A table James and Max can read against their own judgment | not started |
+| 4 | Exploration by evaluation: Tier 5 and 6 minions under a quota are kept among the search's candidates | A minion the plain policy never buys is taken up and held, at no loss of places | built, no run yet |
+| 5 | A ladder of network sizes (0.18M, about 0.5M, about 1.5M), each taught by the last | The larger network beats the smaller at equal hours | built, no run yet |
+| 6 | A tier list from the critic: what each pick is worth next to the next best, with how often it is made | A table James and Max can read against their own judgment | built, first list from L2 below |
 
 If step 1 fails its gate, the critic cannot yet rank neighbouring states, and the value work of step 3
 comes before step 2.

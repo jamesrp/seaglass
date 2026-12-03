@@ -948,10 +948,11 @@ def _search_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--search-accept",
-        choices=("all", "place", "other", "none"),
+        choices=("all", "place", "other", "power", "none"),
         default=defaults.accept,
         help="which of the search's picks are made where they differ from the policy's first choice: all, only where "
-        "a card is played (place), only the others (purchases, sales, refreshes, the turn's end), or none",
+        "a card is played (place), only the others (purchases, sales, refreshes, the turn's end), only a use of the "
+        "Hero Power (power), or none",
     )
 
 
