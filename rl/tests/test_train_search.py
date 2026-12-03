@@ -1,0 +1,276 @@
+"""The closed loop (`train_search.py`): the value targets, the share of decisions searched, the window
+and the update, and a short run."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+import torch
+
+from seaglass_rl import checkpoint, ladder, packing, train_search
+from seaglass_rl.actions import ACTION_SPACE_SIZE
+from seaglass_rl.play import GameSpec, LobbyConfig, PlayOptions, play_games
+from seaglass_rl.search import SearchSpec
+from seaglass_rl.train_search import Window, make_chunk, place_predictions, update, value_targets
+from seaglass_rl.transformer import EntityTransformer
+
+SMALL = dict(d_model=32, layers=2, heads=2, ff=64, head_dim=32, card_embed_dim=8)
+SPEC = SearchSpec(top_m=4, sims=8, lines=False, gumbel_noise=True)
+
+
+def _model(seed: int = 5, places: int = 8) -> EntityTransformer:
+    torch.manual_seed(seed)
+    m = EntityTransformer(seed=seed, kind_prior=True, value_places=places, **SMALL)
+    m.eval()
+    return m
+
+
+def _play(share=None, pack: bool = False, spec=SPEC, seed: int = 4):
+    config = LobbyConfig(players=4, max_turns=5)
+    specs = [GameSpec(seed=seed, controllers=["learner", "heuristic", "learner", "random"])]
+    extra = {} if share is None else {"search_share": share}
+    options = PlayOptions(search=spec, search_controllers=("learner",), pack=pack, **extra)
+    return play_games(config, specs, {"learner": _model()}, options, record=("learner",))[0]
+
+
+def _searched(res) -> list[np.ndarray]:
+    return [t["search_policy"].astype(np.float32).sum(axis=1) > 0.5 for t in res.trajectories]
+
+
+# -- value_targets --------------------------------------------------------------------------------
+
+
+def _probs(T: int, K: int = 4, seed: int = 0) -> np.ndarray:
+    p = np.random.default_rng(seed).random((T, K)).astype(np.float32) + 0.1
+    return p / p.sum(1, keepdims=True)
+
+
+# Three segments: decisions 0-1, 2-3-4 and 5 (a last segment with no turn end).
+ENDS = np.array([False, True, False, False, True, False])
+
+
+def test_lam_1_is_the_final_place_on_every_row() -> None:
+    t = value_targets(_probs(6), ENDS, place=3, lam=1.0)
+    assert t.dtype == np.float32
+    np.testing.assert_array_equal(t, np.tile(np.eye(4, dtype=np.float32)[2], (6, 1)))
+
+
+def test_lam_0_is_the_next_segments_mean() -> None:
+    p = _probs(6)
+    t = value_targets(p, ENDS, place=2, lam=0.0)
+    np.testing.assert_allclose(t[:2], np.tile(p[2:5].mean(0), (2, 1)), atol=1e-6)
+    np.testing.assert_allclose(t[2:5], np.tile(p[5], (3, 1)), atol=1e-6)
+    np.testing.assert_array_equal(t[5], np.eye(4, dtype=np.float32)[1])
+
+
+def test_a_middle_lam_follows_the_recursion() -> None:
+    p, lam = _probs(6, seed=3), 0.7
+    m1, m2 = p[2:5].mean(0), p[5]
+    g2 = np.eye(4, dtype=np.float32)[0]
+    g1 = (1 - lam) * m2 + lam * g2
+    g0 = (1 - lam) * m1 + lam * g1
+    t = value_targets(p, ENDS, place=1, lam=lam)
+    np.testing.assert_allclose(t, np.stack([g0, g0, g1, g1, g1, g2]), atol=1e-6)
+    np.testing.assert_allclose(t.sum(1), 1.0, atol=1e-6)
+
+
+def test_a_trajectory_ending_on_a_turn_end_has_no_extra_segment() -> None:
+    p = _probs(4)
+    t = value_targets(p, np.array([False, True, False, True]), place=4, lam=0.5)
+    np.testing.assert_array_equal(t[2:], np.tile(np.eye(4, dtype=np.float32)[3], (2, 1)))
+    np.testing.assert_allclose(t[0], 0.5 * p[2:].mean(0) + 0.5 * np.eye(4, dtype=np.float32)[3], atol=1e-6)
+    np.testing.assert_array_equal(t[0], t[1])
+
+
+def test_an_unknown_place_gives_zeros() -> None:
+    t = value_targets(_probs(6), ENDS, place=0, lam=0.9)
+    assert t.shape == (6, 4) and not t.any()
+
+
+# -- search_share ---------------------------------------------------------------------------------
+
+
+def test_search_share_draws_some_decisions_and_replays() -> None:
+    full, half, again = _play(1.0), _play(0.5), _play(0.5)
+    s_full, s_half, s_again = _searched(full), _searched(half), _searched(again)
+    assert sum(int(s.sum()) for s in s_full) > 0
+    for a, b in zip(s_half, s_again):
+        assert np.array_equal(a, b)
+    for x, y in zip(half.trajectories, again.trajectories):
+        assert np.array_equal(x["actions"], y["actions"])
+    n_half = sum(int(s.sum()) for s in s_half)
+    assert 0 < n_half < sum(int(s.sum()) for s in s_full)
+
+
+def test_search_share_0_searches_nothing_and_1_is_the_default() -> None:
+    for s in _searched(_play(0.0)):
+        assert not s.any()
+    a, b = _play(1.0), _play(None)
+    assert a.placements == b.placements
+    for x, y in zip(a.trajectories, b.trajectories):
+        assert np.array_equal(x["actions"], y["actions"])
+        assert np.array_equal(x["search_policy"], y["search_policy"])
+
+
+@pytest.mark.parametrize("share", [-0.1, 1.5])
+def test_search_share_out_of_range_raises(share: float) -> None:
+    with pytest.raises(ValueError, match="search_share"):
+        _play(share)
+
+
+# -- make_chunk and the window --------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def played():
+    res = _play(0.5, pack=True)
+    model = _model()
+    probs, metrics = place_predictions(model, res.trajectories, torch.device("cpu"), minibatch=7)
+    return res, probs, metrics
+
+
+def _dense(t: dict, rows: np.ndarray):
+    feats = packing.unpack_rows(t["num_ptr"], t["num_idx"], t["num_val"], rows)
+    mask = packing.unpack_mask(t["mask_bits"], rows)
+    return t["slot_card_ids"][rows].astype(np.int64), mask, feats
+
+
+def test_place_predictions_are_distributions_and_batch_independent(played) -> None:
+    res, probs, metrics = played
+    assert len(probs) == len(res.trajectories)
+    for t, p in zip(res.trajectories, probs):
+        assert p.shape == (len(t["actions"]), 8) and p.dtype == np.float32
+        np.testing.assert_allclose(p.sum(1), 1.0, atol=1e-5)
+    other, _ = place_predictions(_model(), res.trajectories, torch.device("cpu"), minibatch=100_000)
+    for a, b in zip(probs, other):
+        np.testing.assert_allclose(a, b, atol=1e-5)
+    assert metrics["search_kl"] >= 0.0 and 0.0 <= metrics["search_agree"] <= 1.0
+
+
+def test_make_chunk_and_sampled_rows_are_rows_of_the_data(played) -> None:
+    res, probs, _ = played
+    chunk = make_chunk(res.trajectories, probs, 0.9)
+    n = sum(len(t["actions"]) for t in res.trajectories)
+    assert len(chunk["actions"]) == n and chunk["value_target"].shape == (n, 8)
+    assert chunk["value_target"].dtype == np.float16 and chunk["searched"].dtype == np.bool_
+    assert chunk["searched"].sum() == len(chunk["policy"]) > 0
+    assert (chunk["policy_row"][~chunk["searched"]] == -1).all()
+    assert len(chunk["num_ptr"]) == n + 1
+
+    # The originals, dense, keyed by their features.
+    originals: dict[bytes, list[tuple[np.ndarray, bool]]] = {}
+    for t in res.trajectories:
+        rows = np.arange(len(t["actions"]))
+        ids, mask, feats = _dense(t, rows)
+        sp = t["search_policy"].astype(np.float32)
+        for i in rows:
+            key = ids[i].tobytes() + mask[i].tobytes() + feats[i].tobytes()
+            searched = bool(sp[i].sum() > 0.5)
+            originals.setdefault(key, []).append((sp[i] if searched else np.zeros(ACTION_SPACE_SIZE, np.float32), searched))
+
+    window = Window(2)
+    window.add(chunk)
+    window.add(chunk)
+    assert len(window) == 2 and window.rows == 2 * n
+    b = window.sample(300, np.random.default_rng(0))
+    assert b["player_vec"].dtype == torch.float32 and b["card_ids"].dtype == torch.int64
+    assert b["num_feats"].dtype == torch.float32 and b["mask"].dtype == torch.bool
+    assert b["target"].shape == (300, ACTION_SPACE_SIZE) and b["value_target"].shape == (300, 8)
+    assert b["searched"].any() and not b["searched"].all()
+    for i in range(300):
+        key = b["card_ids"][i].numpy().tobytes() + b["mask"][i].numpy().tobytes() + b["num_feats"][i].numpy().tobytes()
+        assert any(
+            s == bool(b["searched"][i]) and np.array_equal(t, b["target"][i].numpy()) for t, s in originals[key]
+        )
+
+
+def test_the_window_drops_the_oldest_chunk(played) -> None:
+    res, probs, _ = played
+    window = Window(2)
+    chunks = [make_chunk(res.trajectories[:1], probs[:1], lam) for lam in (0.1, 0.5, 0.9)]
+    for c in chunks:
+        window.add(c)
+    assert len(window) == 2 and window.chunks[0] is chunks[1] and window.rows == 2 * len(chunks[0]["actions"])
+
+
+# -- update ---------------------------------------------------------------------------------------
+
+
+def test_update_lowers_the_policy_loss_and_leaves_the_model_in_eval(played) -> None:
+    res, probs, _ = played
+    window = Window(4)
+    window.add(make_chunk(res.trajectories, probs, 0.9))
+    model = _model()
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, eps=1e-5)
+    rng = np.random.default_rng(0)
+
+    def measure() -> float:
+        b = window.sample(256, np.random.default_rng(1))
+        with torch.no_grad():
+            logits, _ = model(b["player_vec"], b["card_ids"], b["num_feats"], b["mask"])
+        s = b["searched"]
+        target = b["target"][s]
+        logp = torch.log_softmax(logits[s], dim=-1)
+        return float(-torch.where(target > 0, target * logp, torch.zeros_like(target)).sum(-1).mean())
+
+    before = measure()
+    m = update(model, optimizer, window, steps=15, minibatch=64, vf_coef=0.5, policy_coef=1.0, rng=rng)
+    assert measure() < before
+    assert not model.training
+    assert set(m) == {"policy_loss", "value_loss", "entropy", "kl"} and m["entropy"] > 0 and m["value_loss"] > 0
+
+
+# -- the run --------------------------------------------------------------------------------------
+
+FAST = [
+    "--model", "transformer", "--d-model", "32", "--layers", "2", "--heads", "2", "--ff", "64", "--embed", "8",
+    "--players", "8", "--games", "2", "--workers", "0", "--threads", "1", "--device", "cpu", "--max-turns", "6",
+    "--minibatch", "256", "--warmup", "1", "--window", "2", "--snapshot-every", "2", "--eval-every", "3",
+    "--eval-ladder", "heuristic", "--eval-games", "2", "--search-m", "4", "--search-sims", "8",
+    "--search-share", "0.5", "--no-reposition", "--max-steps-per-turn", "20",
+]  # fmt: skip
+
+
+def test_train_search_runs_and_resumes(tmp_path) -> None:
+    run = tmp_path / "run"
+    train_search.main(["--run-dir", str(run), "--iterations", "3", *FAST])
+    rows = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
+    assert [r["iter"] for r in rows] == [1, 2, 3]
+    keys = {"steps", "searched", "learner_place", "turns", "play_s", "wait_s", "ingest_s", "update_s", "window_rows",
+            "grad_steps", "policy_loss", "value_loss", "entropy", "kl", "search_kl", "search_agree"}  # fmt: skip
+    for r in rows:
+        assert keys <= set(r) and r["grad_steps"] > 0 and r["steps"] > 0
+    assert sum(r["searched"] for r in rows) > 0 and "eval_vs_heuristic" in rows[2] and "eval_vs_heuristic" not in rows[0]
+    assert rows[2]["window_rows"] == rows[1]["steps"] + rows[2]["steps"]
+    model, ckpt = checkpoint.load(run / "latest.pt")
+    assert ckpt["iteration"] == 3 and model.config["value_places"] == 8
+    assert ladder.checkpoint_options(str(run / "latest.pt")).max_steps_per_turn == 20
+    assert (run / "snapshots" / "iter_00002.pt").exists()
+
+    train_search.main(["--run-dir", str(run), "--resume", str(run / "latest.pt"), "--iterations", "1", *FAST])
+    rows = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
+    assert len(rows) == 4 and rows[3]["iter"] == 4
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--duos"],
+        ["--aux-coef", "0.1"],
+        ["--search-share", "0"],
+        ["--search-share", "1.5"],
+        ["--window", "0"],
+        ["--reuse", "0"],
+        ["--warmup", "0"],
+        ["--value-lam", "1.5"],
+        ["--explore-cards", "0.1"],
+        ["--shaping", "0.1"],
+        ["--model", "mlp", "--value-head", "scalar"],
+    ],
+)
+def test_train_search_refuses(tmp_path, flags) -> None:
+    base = ["--run-dir", str(tmp_path / "r"), "--games", "1", "--workers", "0", "--device", "cpu", "--eval-ladder", "heuristic"]
+    with pytest.raises(SystemExit):
+        train_search.main([*base, *flags])

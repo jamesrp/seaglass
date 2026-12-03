@@ -26,6 +26,7 @@ flowchart LR
 | `play.py` | `LobbyConfig` (the lobby settings) and `Seat` (one player with the `TavernGame` interface, so the bots and `action_mask` play Solo and Duos alike). `play_games`: plays many lobbies in lockstep with one batched forward pass per model, with a mix of controllers per unit (`"learner"`, `"heuristic"`, `"random"`, or a named model such as a checkpoint), and records the learner's decisions as trajectories. `Player` spreads games over worker processes. |
 | `ppo.py` | GAE with **per-turn discounting** and a minibatched, KL-limited PPO update. |
 | `train_lobby.py` | The trainer (below). |
+| `train_search.py` | The closed loop (below): self-play in which the learner's shopping decisions are searched in part, and the network is trained on the search's improved policy and on a place target that mixes the final place with its own later predictions. |
 | `pretrain.py` | Behavior cloning on rule-bot games (policy cross-entropy + value loss), the starting point for PPO (`train_lobby.py --init`). |
 | `evaluate.py` | Average placement (with standard error, top-half and first-place rates) of a checkpoint against a fixed pool. |
 | `ladder.py` | Rates any agent on a fixed ladder of rule bots (paired seeds, clustered standard errors, behavior by turn) and compares two ratings. |
@@ -253,6 +254,19 @@ How much the GPU helps depends on the model's size. On an M-series Mac (MPS), th
 ### Simplifications compared with the real game
 - No damage cap (`engine/docs/deferred.md`).
 - A game still running after `--max-turns` (30) places the survivors by Health plus Armor.
+
+---
+
+## Training with search in the loop (`train_search.py`)
+
+This trainer plays the games of `train_lobby.py` (same lobbies, league, schools and checks), but at each shopping decision of the learner the search of `search.py` runs with chance `--search-share` (0.25), with Gumbel noise at the root, and its pick is played. The learner's decisions of the last `--window` (16) iterations are kept, and each iteration takes `--reuse` (3) times its new decisions in minibatch steps from the whole window: cross-entropy to the search's improved policy on the searched decisions, and the placement critic's cross-entropy to a target that mixes the final place with the network's own predictions for the next turns (`--value-lam`, 1 is the final place alone). There is no PPO term and no entropy bonus. The next iteration's games are played while the update runs, so they are one update behind the weights. The PPO-only flags (`--epochs`, `--clip`, `--ent-coef`, `--target-kl`, `--lam`, `--lam-per`, `--gamma`) are ignored, and the trainer refuses `--duos`, `--late-from`, `--explore-cards`, `--aux-coef`, shaping and a critic that is not a placement critic.
+
+```bash
+python -m seaglass_rl.train_search --run-dir runs/loop/a --init runs/school/l2/latest.pt \
+    --no-reposition --max-steps-per-turn 80 --lr 5e-5 --anneal-lr --p-bot 0.15 --search-share 0.25
+```
+
+Each log line adds the decisions searched (`searched`), how far the search's policy is from the network's (`search_kl`) and how often they pick the same first action (`search_agree`), the update's steps (`grad_steps`) and the time of each part (`play_s`, `wait_s`, `ingest_s`, `update_s`).
 
 ---
 

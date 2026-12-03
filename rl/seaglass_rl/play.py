@@ -290,6 +290,10 @@ class PlayOptions:
     # step and the hero phase are played by the policy). With `search=None` nothing changes.
     search: "SearchSpec | None" = None
     search_controllers: tuple[str, ...] = ()
+    # The chance that a shopping decision of a searching controller is searched; the others are played
+    # by the policy, as a seat that does not search plays them. Drawn for each decision from the game's
+    # seed, the player, the turn and the decision's index, so a game replays the same. 1: every one.
+    search_share: float = 1.0
     # `(controller, spec)` for a searching controller whose search is another one than `search`, so
     # that two searches can meet in one game (`ladder versus`).
     search_by: "tuple[tuple[str, SearchSpec], ...]" = ()
@@ -570,6 +574,8 @@ def play_games(
     (the judge's line data copies the seat's Tavern there, `judge.generate_lines`).
     """
     opts = options or PlayOptions()
+    if not 0.0 <= opts.search_share <= 1.0:
+        raise ValueError(f"search_share is a chance: 0..1, not {opts.search_share}")
     if opts.school_buys is not None and opts.school_buys not in SCHOOL_BUYS:
         raise ValueError(f"school_buys is one of {SCHOOL_BUYS}, got {opts.school_buys!r}")
     aux_on = opts.aux_probe is not None or opts.aux_strength
@@ -875,14 +881,22 @@ def play_games(
                         _record(st.traj, enc, mask, idx, 0.0, 0.0, phi, opts.gamma)
                     _apply(game, p, st, idx, None)
                     continue
+                if searching:
+                    dseed = search.decision_seed(specs[g].seed, p, game.turn, st.steps)
+                    # A decision of a searching seat that the share leaves out is the policy's, as a
+                    # seat that does not search plays it.
+                    drawn = (
+                        opts.search_share >= 1.0
+                        or (search.decision_seed(dseed, 7001) >> 11) * 2.0**-53 < opts.search_share
+                    )
                 if (
                     searching
                     and st.controller in opts.search_controllers
                     and game.phase == "turn"
                     and not st.arranging
                     and int(mask.sum()) >= 2
+                    and drawn
                 ):
-                    dseed = search.decision_seed(specs[g].seed, p, game.turn, st.steps)
                     searches.append((g, p, enc, mask, phi, nboard))
                     spec = search_by.get(st.controller, opts.search)
                     coros.append(

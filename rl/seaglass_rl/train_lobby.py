@@ -75,7 +75,7 @@ from .transformer import EntityTransformer
 from .yardstick import YardstickSpec
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run-dir", required=True)
     p.add_argument("--resume", default=None, help="continue from a checkpoint (weights, optimizer, iteration)")
@@ -316,7 +316,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument("--replays", action="store_true", help="save a few eval games as replays in RUN_DIR/replays/iter_XXXXX")
     p.add_argument("--seed", type=int, default=0)
-    return p.parse_args(argv)
+    return p
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    return build_parser().parse_args(argv)
 
 
 def add_model_args(p: argparse.ArgumentParser) -> None:
@@ -551,15 +555,10 @@ def board_school(args: argparse.Namespace) -> tuple[int, int, tuple[int | None, 
     return (*turns, board_caps(args.school_boards_cap), args.school_boards_share)
 
 
-def main(argv: list[str] | None = None) -> None:
-    args = parse_args(argv)
-    run = Path(args.run_dir)
-    (run / "snapshots").mkdir(parents=True, exist_ok=True)
-    device = pick_device(args.device)
-    args.device = str(device)
-    torch.manual_seed(args.seed)
-    torch.set_num_threads(args.threads)
-    rng = random.Random(args.seed)
+def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], TypeMix]:
+    """The lobby, the learner's units, the rule bots and the type mix that `args` name. Fills in the
+    defaults that depend on the lobby (`eval_ladder`) and on the deprecated aliases (`p_bot`, `bots`, the
+    pool sizes), and stops with a `SystemExit` on a combination of flags that does not work."""
     config = lobby_config(args)
     if args.eval_ladder is None:
         args.eval_ladder = "heuristic" if config.duos or config.players != 8 else "fast"
@@ -622,6 +621,19 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit("--pure learns the whole game from scratch: no --late-from")
         if args.explore_cards > 0:
             raise SystemExit("--explore-cards counts every turn's offers: not with --late-from")
+    return config, learner_units, bots, mix
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    run = Path(args.run_dir)
+    (run / "snapshots").mkdir(parents=True, exist_ok=True)
+    device = pick_device(args.device)
+    args.device = str(device)
+    torch.manual_seed(args.seed)
+    torch.set_num_threads(args.threads)
+    rng = random.Random(args.seed)
+    config, learner_units, bots, mix = settings(args)
 
     start = 0
     if args.resume:
