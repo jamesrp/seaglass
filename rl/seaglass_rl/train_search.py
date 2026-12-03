@@ -253,51 +253,58 @@ def place_predictions(
     decision of each trajectory, and over the searched rows `search_kl` (the mean KL from the search's
     policy to the network's) and `search_agree` (the share where both pick the same first action)."""
     model.eval()
-    lengths = [len(t["actions"]) for t in trajectories]
-    flat = [(i, j) for i, n in enumerate(lengths) for j in range(n)]
-    out: list[list[np.ndarray]] = [[] for _ in trajectories]
+    k = int(model.config.get("value_places", 0))
+    preds = [np.zeros((len(t["actions"]), k), np.float32) for t in trajectories]
+    # Whole trajectories to a block, up to `minibatch` rows (a longer trajectory is a block of its own).
+    blocks: list[list[int]] = []
+    size = 0
+    for i, t in enumerate(trajectories):
+        n = len(t["actions"])
+        if n == 0:
+            continue
+        if not blocks or size + n > minibatch:
+            blocks.append([])
+            size = 0
+        blocks[-1].append(i)
+        size += n
     kl_sum, agree_sum, n_searched = 0.0, 0, 0
     with torch.inference_mode():
-        for a in range(0, len(flat), minibatch):
-            block = flat[a : a + minibatch]
-            # The block's rows by trajectory (they are consecutive in `flat`).
-            pieces: list[tuple[int, np.ndarray]] = []
-            for i in dict.fromkeys(i for i, _ in block):
-                pieces.append((i, np.array([j for ti, j in block if ti == i], dtype=np.int64)))
-            pv, ci, nf, mk, sp = [], [], [], [], []
-            for i, rows in pieces:
-                t = trajectories[i]
-                pv.append(t["player_vec"][rows])
-                ci.append(t["slot_card_ids"][rows].astype(np.int64))
-                nf.append(packing.unpack_rows(t["num_ptr"], t["num_idx"], t["num_val"], rows))
-                mk.append(packing.unpack_mask(t["mask_bits"], rows))
-                sp.append(
-                    t["search_policy"][rows].astype(np.float32)
-                    if "search_policy" in t
-                    else np.zeros((len(rows), ACTION_SPACE_SIZE), np.float32)
-                )
-            # float32 on the way in: float16 is not supported on every device (MPS).
-            args = [
-                torch.from_numpy(np.concatenate(x).astype(np.float32 if x[0].dtype.kind == "f" else x[0].dtype)).to(device)
-                for x in (pv, ci, nf, mk)
-            ]
-            logits, _, value_logits = model(*args, return_value_logits=True)
+        for block in blocks:
+            ts = [trajectories[i] for i in block]
+            every = [np.arange(len(t["actions"])) for t in ts]
+            pv = np.concatenate([t["player_vec"] for t in ts]).astype(np.float32)
+            ci = np.concatenate([t["slot_card_ids"] for t in ts]).astype(np.int64)
+            # Dense float32: float16 is not supported on every device (MPS).
+            nf = np.concatenate([packing.unpack_rows(t["num_ptr"], t["num_idx"], t["num_val"], r) for t, r in zip(ts, every)])
+            mk = np.concatenate([packing.unpack_mask(t["mask_bits"], r) for t, r in zip(ts, every)])
+            logits, _, value_logits = model(
+                *(torch.from_numpy(x).to(device) for x in (pv, ci, nf, mk)), return_value_logits=True
+            )
             probs = F.softmax(value_logits.float(), dim=-1).cpu().numpy()
             at = 0
-            for i, rows in pieces:
-                out[i].append(probs[at : at + len(rows)])
-                at += len(rows)
-            target = torch.from_numpy(np.concatenate(sp)).to(device)
+            for i, r in zip(block, every):
+                preds[i] = probs[at : at + len(r)]
+                at += len(r)
+            if not any("search_policy" in t for t in ts):
+                continue
+            target = torch.from_numpy(
+                np.concatenate(
+                    [
+                        t["search_policy"].astype(np.float32)
+                        if "search_policy" in t
+                        else np.zeros((len(r), ACTION_SPACE_SIZE), np.float32)
+                        for t, r in zip(ts, every)
+                    ]
+                )
+            ).to(device)
             s = target.sum(-1) > 0.5
             if bool(s.any()):
                 logp = F.log_softmax(logits.float()[s], dim=-1)
                 tg = target[s]
                 kl = torch.where(tg > 0, tg * (tg.clamp_min(1e-30).log() - logp), torch.zeros_like(tg)).sum(-1)
                 kl_sum += float(kl.sum())
-                agree_sum += int((logits[s].argmax(-1) == tg.argmax(-1)).sum())
+                agree_sum += int((logp.argmax(-1) == tg.argmax(-1)).sum())
                 n_searched += int(s.sum())
-    k = int(model.config.get("value_places", 0))
-    preds = [np.concatenate(p) if p else np.zeros((0, k), np.float32) for p in out]
     metrics = {
         "search_kl": kl_sum / n_searched if n_searched else 0.0,
         "search_agree": agree_sum / n_searched if n_searched else 0.0,
