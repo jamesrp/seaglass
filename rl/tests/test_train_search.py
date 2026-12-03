@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 import torch
 
-from seaglass_rl import checkpoint, features, ladder, packing, train_search
+from seaglass_rl import checkpoint, explore, features, ladder, packing, train_search
 from seaglass_rl.actions import ACTION_SPACE_SIZE
 from seaglass_rl.play import GameSpec, LobbyConfig, PlayOptions, play_games
 from seaglass_rl.search import SearchSpec
-from seaglass_rl.train_search import Window, make_chunk, place_predictions, update, value_targets
+from seaglass_rl.train_search import Quota, Window, make_chunk, place_predictions, update, value_targets
 from seaglass_rl.transformer import EntityTransformer
 
 SMALL = dict(d_model=32, layers=2, heads=2, ff=64, head_dim=32, card_embed_dim=8)
@@ -241,6 +241,15 @@ def test_anchor_rows_are_the_unsearched_choices_of_the_hero_phase_and_the_end_of
     assert b["anchor"].dtype == torch.bool and b["actions"].dtype == torch.int64 and int(b["anchor"].sum()) > 0
 
 
+def test_imitate_anchors_every_unsearched_choice(played) -> None:
+    res, probs, _ = played
+    chunk = make_chunk(res.trajectories, probs, 0.9, imitate=True)
+    legal = packing.unpack_mask(chunk["mask_bits"], np.arange(len(chunk["actions"]))).sum(axis=1)
+    assert (chunk["anchor"] == ((legal >= 2) & ~chunk["searched"])).all()
+    plain = make_chunk(res.trajectories, probs, 0.9)
+    assert chunk["anchor"].sum() > plain["anchor"].sum() and (chunk["anchor"] | ~plain["anchor"]).all()
+
+
 def test_the_anchor_alone_raises_the_played_actions_and_is_off_at_0(played) -> None:
     res, probs, _ = played
     window = Window(2)
@@ -307,9 +316,91 @@ def test_train_search_runs_and_resumes(tmp_path) -> None:
         ["--explore-cards", "0.1"],
         ["--shaping", "0.1"],
         ["--model", "mlp", "--value-head", "scalar"],
+        ["--teach", "2"],
+        ["--teach", "-1", "--teacher", "x.pt"],
+        ["--explore-quota", "1.5"],
+        ["--explore-quota", "-0.1"],
     ],
 )
 def test_train_search_refuses(tmp_path, flags) -> None:
     base = ["--run-dir", str(tmp_path / "r"), "--games", "1", "--workers", "0", "--device", "cpu", "--eval-ladder", "heuristic"]
     with pytest.raises(SystemExit):
         train_search.main([*base, *flags])
+
+
+# -- the teacher and the quota --------------------------------------------------------------------
+
+
+def _shop_traj(card: int, buys: int, offers: int) -> dict[str, np.ndarray]:
+    """`offers` decisions with `card` in the first shop slot, bought at the first `buys` of them."""
+    ids = np.zeros((offers, features.NUM_SLOTS), dtype=np.int64)
+    ids[:, explore.SHOP_OFFSET] = card
+    mask = np.zeros((offers, ACTION_SPACE_SIZE), dtype=np.bool_)
+    mask[:, explore.BUY[0]] = True
+    actions = np.zeros(offers, dtype=np.int64)
+    actions[:buys] = explore.BUY[0]
+    return {"actions": actions, "slot_card_ids": ids, "action_mask": mask}
+
+
+def test_quota_keeps_the_eligible_cards_under_their_share() -> None:
+    names = explore.card_names()
+    high = next(i for i, (_, tier) in names.items() if tier >= 4)
+    low = next(i for i, (_, tier) in names.items() if tier == 1)
+    q = Quota(0.05, 4, window=2)
+    assert set(q.under()) == set(np.flatnonzero(explore.eligible(4))) and low not in q.under()
+    q.add([_shop_traj(high, 1, 10)])
+    assert high not in q.under()  # 1 buy >= max(1, 0.5)
+    assert high in Quota(0.5, 4, window=2).under()
+    loose = Quota(0.5, 4, window=2)
+    loose.add([_shop_traj(high, 1, 10)])
+    assert high in loose.under()  # 1 < 5
+    q.add([_shop_traj(low, 1, 10)])
+    assert low not in q.under()
+    assert high not in q.under()
+    # The window is two iterations: the first one's buy is gone after the third.
+    q.add([_shop_traj(high, 0, 10)])
+    assert high in q.under()
+    rep = q.report()
+    assert [r["name"] for r in rep] == sorted(r["name"] for r in rep) and len(rep) == int(explore.eligible(4).sum())
+    mine = next(r for r in rep if r["card"] == high)
+    assert mine["offers"] == 10 and mine["buys"] == 0 and mine["under"] and mine["tier"] >= 4
+
+
+def _rows(run) -> list[dict]:
+    return [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
+
+
+def test_train_search_with_a_teacher(tmp_path) -> None:
+    first = tmp_path / "first"
+    train_search.main(["--run-dir", str(first), "--iterations", "2", *FAST])
+    run = tmp_path / "second"
+    # A larger student than the teacher.
+    flags = list(FAST)
+    flags[flags.index("--d-model") + 1] = "48"
+    flags[flags.index("--ff") + 1] = "96"
+    flags[flags.index("--snapshot-every") + 1] = "1"
+    train_search.main(
+        ["--run-dir", str(run), "--iterations", "3", "--teacher", str(first / "latest.pt"), "--teach", "2", *flags]
+    )
+    rows = _rows(run)
+    assert [bool(r.get("teaching")) for r in rows] == [True, True, False]
+    assert not (run / "snapshots" / "iter_00001.pt").exists() and not (run / "snapshots" / "iter_00002.pt").exists()
+    assert (run / "snapshots" / "iter_00003.pt").exists()
+    model, ckpt = checkpoint.load(run / "latest.pt")
+    assert ckpt["iteration"] == 3 and model.config["d_model"] == 48
+    assert all(r["grad_steps"] > 0 for r in rows)
+
+
+def test_train_search_with_an_explore_quota(tmp_path) -> None:
+    run = tmp_path / "run"
+    train_search.main(
+        ["--run-dir", str(run), "--iterations", "3", "--explore-quota", "0.05", "--explore-tier", "1", *FAST]
+    )
+    rows = _rows(run)
+    for r in rows:
+        e = r["explore"]
+        assert e["kept"] > 0 and e["offers"] >= e["buys"] >= 0
+    entries = json.loads((run / "explore.json").read_text())
+    assert len(entries) == int(explore.eligible(1).sum())
+    assert {"card", "name", "tier", "offers", "buys", "under"} <= set(entries[0])
+    assert [e["name"] for e in entries] == sorted(e["name"] for e in entries)

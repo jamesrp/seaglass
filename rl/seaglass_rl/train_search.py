@@ -37,14 +37,32 @@ Each iteration:
 5. **Every `--eval-every` iterations**: the check of `train_lobby` (`--eval-ladder`), with no search at
    play, and `latest.pt` is saved.
 
+`--teacher CKPT --teach K` has a larger new network learn from the last network's games before it plays
+its own: in iterations 1 to K (absolute numbers, so a `--resume` goes on teaching) the learner's seats are
+played by the teacher, with the search as usual, and the network being trained learns from those games.
+On a taught iteration the decisions the search did not take but that had a choice are all anchor rows (the
+network imitates the teacher's sampled action), the value targets are built from the teacher's place
+predictions, and `search_kl` and `search_agree` are still the network's own. No snapshot is written or added
+to the league while teaching, the log row has `"teaching": true` and the printed line says `teaching`. The
+teacher never trains and is never saved.
+
+`--explore-quota Q` keeps a high-Tier minion among the search's candidates until it is bought at a small
+rate. Over the last `--window` iterations' games, a minion of Tavern Tier `--explore-tier` or higher is
+under its quota when it was bought fewer than `max(1, Q * offers)` times. The next games are played with
+these minions as `SearchSpec.keep_cards`: wherever one can be bought the decision is searched and the
+Buy is rated with the policy's first choice, so the critic decides. The counts start empty at a
+`--resume`. Taught iterations keep none. Each row logs `explore`: `kept` (minions under quota for these
+games), `offers` (decisions at which a kept minion could be bought) and `buys` (those at which one was);
+each check writes `explore.json` in the run directory, one entry per eligible minion.
+
 Each iteration logs the share of decisions searched, how far the search's policy is from the network's
 (`search_kl`, and `search_agree`, how often they agree on the first choice), the losses and the time of
 each part. The run directory is `train_lobby`'s: `args.json`, `log.jsonl`, `latest.pt`,
 `snapshots/iter_XXXXX.pt` and `evals/iter_XXXXX.json`.
 
 Refused: `--duos` (the search is Solo-only), `--late-from`, `--explore-cards`, `--aux-coef`, shaping, and a
-network whose critic is not a placement critic (the search scores with it, and the value target is a
-place distribution).
+network (or teacher) whose critic is not a placement critic (the search scores with it, and the value
+target is a place distribution).
 """
 
 from __future__ import annotations
@@ -54,6 +72,7 @@ import dataclasses
 import json
 import random
 import time
+from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -62,7 +81,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from . import checkpoint, ladder, packing, train_lobby
+from . import checkpoint, explore, ladder, packing, train_lobby
 from .actions import ACTION_SPACE_SIZE
 from .behavior import behavior_stats, format_behavior
 from .device import cpu_state_dict, empty_cache, pick_device
@@ -99,6 +118,17 @@ def build_parser() -> argparse.ArgumentParser:
         "step), the negative log-probability of the action that was played, which holds the policy there to "
         "the one that played. 0: off",
     )
+    p.add_argument("--teacher", default=None, help="checkpoint of the network that plays the learner's seats while teaching")
+    p.add_argument(
+        "--teach", type=int, default=0, help="iterations (numbered from 1, so a --resume goes on) played by --teacher, which the network learns from"
+    )
+    p.add_argument(
+        "--explore-quota",
+        type=float,
+        default=0.0,
+        help="a minion of --explore-tier or higher is a search candidate until it was bought at this share of its "
+        "offers (at least once) over the last --window iterations. 0: off. The counts start empty at a --resume",
+    )
     return p
 
 
@@ -130,6 +160,12 @@ def refuse(args: argparse.Namespace) -> None:
         raise SystemExit("--value-lam is a weight: 0..1")
     if args.anchor_coef < 0:
         raise SystemExit("--anchor-coef is a weight: 0 or more")
+    if args.teach < 0:
+        raise SystemExit("--teach is a number of iterations: 0 or more")
+    if args.teach > 0 and not args.teacher:
+        raise SystemExit("--teach needs --teacher, the checkpoint of the network that plays")
+    if not 0.0 <= args.explore_quota <= 1.0:
+        raise SystemExit("--explore-quota is a share of offers: 0..1")
 
 
 # -- Targets --------------------------------------------------------------------------------------
@@ -144,11 +180,14 @@ def anchor_rows(t: dict[str, np.ndarray]) -> np.ndarray:
     return ((pv[:, 0] == 0) | (pv[:, PHASE_OFFSET] > 0.5)) & choice
 
 
-def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.ndarray], lam: float) -> dict[str, np.ndarray]:
+def make_chunk(
+    trajectories: list[dict[str, np.ndarray]], place_probs: list[np.ndarray], lam: float, imitate: bool = False
+) -> dict[str, np.ndarray]:
     """One iteration's learner decisions, packed, with their value targets (`value_targets`) and the
     search's policy of the searched ones: `policy` holds those rows only, and `policy_row` maps a
     decision to its row in it (-1: not searched). `anchor` marks the decisions the search never takes
-    (`anchor_rows`)."""
+    (`anchor_rows`). With `imitate` (a taught iteration), `anchor` is every decision with a choice that
+    was not searched, so the network also imitates the action the teacher sampled there."""
     parts: list[dict[str, np.ndarray]] = []
     packed: list[packing.Packed] = []
     policy: list[np.ndarray] = []
@@ -167,7 +206,10 @@ def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.n
         if sp is not None:
             policy.append(sp[searched].astype(np.float16))
         part["searched"], part["policy_row"] = searched, rows
-        part["anchor"] = anchor_rows(t) & ~searched
+        if imitate:
+            part["anchor"] = (np.unpackbits(t["mask_bits"], axis=1).sum(axis=1) >= 2) & ~searched
+        else:
+            part["anchor"] = anchor_rows(t) & ~searched
         parts.append(part)
         packed.append((t["num_ptr"], t["num_idx"], t["num_val"]))
     if not parts:
@@ -190,6 +232,70 @@ def make_chunk(trajectories: list[dict[str, np.ndarray]], place_probs: list[np.n
     out["num_ptr"], out["num_idx"], out["num_val"] = packing.concat_packed(packed)
     out["policy"] = np.concatenate(policy) if policy else np.zeros((0, ACTION_SPACE_SIZE), np.float16)
     return out
+
+
+class Quota:
+    """Which high-Tier minions the search should keep among its candidates (`--explore-quota`): the
+    eligible ones (Tavern Tier `min_tier` or higher) bought fewer than `max(1, quota * offers)` times in
+    the last `window` iterations' games."""
+
+    def __init__(self, quota: float, min_tier: int, window: int) -> None:
+        self.quota = quota
+        self.eligible = explore.eligible(min_tier)
+        self.counts: deque[tuple[np.ndarray, np.ndarray]] = deque(maxlen=window)
+
+    def add(self, trajectories: list[dict[str, np.ndarray]]) -> None:
+        """Count one iteration's games (`explore.shop_counts`); the oldest iteration beyond the window goes."""
+        self.counts.append(explore.shop_counts(trajectories))
+
+    def sums(self) -> tuple[np.ndarray, np.ndarray]:
+        offers = sum((o for o, _ in self.counts), np.zeros(self.eligible.shape))
+        buys = sum((b for _, b in self.counts), np.zeros(self.eligible.shape))
+        return offers, buys
+
+    def under(self) -> np.ndarray:
+        """The card indices under their quota, ascending."""
+        offers, buys = self.sums()
+        return np.flatnonzero(self.eligible & (buys < np.maximum(1.0, self.quota * offers)))
+
+    def report(self) -> list[dict[str, Any]]:
+        """One entry per eligible card, by name: its counts over the window and whether it is under quota."""
+        offers, buys = self.sums()
+        under = set(self.under().tolist())
+        names = explore.card_names()
+        rows = [
+            {"card": int(i), "name": names[int(i)][0], "tier": names[int(i)][1], "offers": int(offers[i]),
+             "buys": int(buys[i]), "under": int(i) in under}
+            for i in np.flatnonzero(self.eligible)
+        ]  # fmt: skip
+        return sorted(rows, key=lambda r: r["name"])
+
+
+def kept_counts(trajectories: list[dict[str, np.ndarray]], keep: np.ndarray) -> tuple[int, int]:
+    """`(offers, buys)` of the cards in `keep`: the decisions at which one could be bought (`kept_buys`
+    is not empty) and those at which one was bought."""
+    flag = np.zeros(explore.VOCAB_SIZE, dtype=np.bool_)
+    flag[keep] = True
+    offers = buys = 0
+    for tr in trajectories:
+        n = len(tr["actions"])
+        if n == 0:
+            continue
+        if "mask_bits" in tr:
+            mask = packing.unpack_mask(tr["mask_bits"], np.arange(n))
+        else:
+            mask = np.asarray(tr["action_mask"], dtype=np.bool_)
+        ids = np.asarray(tr["slot_card_ids"]).astype(np.int64)
+        actions = np.asarray(tr["actions"])
+        can = np.zeros(n, dtype=np.bool_)
+        bought = np.zeros(n, dtype=np.bool_)
+        for s, a in enumerate(explore.BUY):
+            kept = flag[ids[:, explore.SHOP_OFFSET + s]]
+            can |= mask[:, a] & kept
+            bought |= (actions == a) & kept
+        offers += int(can.sum())
+        buys += int(bought.sum())
+    return offers, buys
 
 
 class Window:
@@ -336,6 +442,15 @@ def main(argv: list[str] | None = None) -> None:
     if model.config.get("value_places", 0) <= 0:
         raise SystemExit("the loop needs a placement critic (--value-head placement): the search scores with it")
     model.to(device).eval()
+    teacher = None
+    if args.teach > start:
+        teacher, _ = checkpoint.load(args.teacher)
+        if teacher.config.get("value_places", 0) <= 0:
+            raise SystemExit("the teacher needs a placement critic (--value-head placement): its predictions are the value targets")
+        teacher.to(device).eval().requires_grad_(False)
+        teacher_source = (dict(teacher.config), cpu_state_dict(teacher))
+    quota = Quota(args.explore_quota, args.explore_tier, args.window) if args.explore_quota > 0 else None
+    kept_for: dict[int, np.ndarray] = {}
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
     rates = [g["lr"] for g in optimizer.param_groups]
     if args.resume and "optimizer_state" in ckpt:
@@ -373,15 +488,25 @@ def main(argv: list[str] | None = None) -> None:
     print("  HeuristicBot behavior (reference):\n" + format_behavior(
         behavior_stats([t for r in reference for t in r.trajectories])), flush=True)
 
-    def play_job(specs: list[GameSpec], sources: dict[str, Any], it: int) -> tuple[list[Any], float]:
+    def play_job(
+        specs: list[GameSpec], sources: dict[str, Any], it: int, options: PlayOptions
+    ) -> tuple[list[Any], float]:
         t = time.time()
-        results = player.play(config, specs, sources, train_options, seed=it)
+        results = player.play(config, specs, sources, options, seed=it)
         return results, time.time() - t
 
     def submit(it: int, attempt: int) -> tuple[Future, list[GameSpec]]:
         """Draw iteration `it`'s opponents and lobbies and start its games on the weights as they are."""
         opponents = train_lobby.opponent_set(pool, args.pool_recent, args.pool_history, rng)
-        source = (dict(model.config), cpu_state_dict(model))
+        source = teacher_source if it <= args.teach else (dict(model.config), cpu_state_dict(model))
+        # The minions under quota are kept among the search's candidates, but not while teaching.
+        kept = quota.under() if quota is not None and it > args.teach else np.zeros(0, dtype=np.int64)
+        kept_for[it] = kept
+        options = train_options
+        if len(kept):
+            options = dataclasses.replace(
+                train_options, search=dataclasses.replace(train_options.search, keep_cards=tuple(int(c) for c in kept))
+            )
         specs = train_lobby.make_specs(
             config,
             args.games,
@@ -400,7 +525,7 @@ def main(argv: list[str] | None = None) -> None:
         sources: dict[str, Any] = {LEARNER: source}
         used = {c for spec in specs for c in spec.controllers}
         sources.update({p: p for p in opponents if p in used})
-        return executor.submit(play_job, specs, sources, it), specs
+        return executor.submit(play_job, specs, sources, it, options), specs
 
     window = Window(args.window)
     t_start = time.time()
@@ -421,6 +546,9 @@ def main(argv: list[str] | None = None) -> None:
                     pending, specs = submit(it, attempt)
             wait_s = time.time() - t_wait
             pending, attempt = None, 0
+            trajs = [t for r in results for t in r.trajectories]
+            if quota is not None:
+                quota.add(trajs)
             # The next games play while this iteration's update runs, unless a check is due first.
             check_due = it % args.eval_every == 0 or it == final
             if it < final and not check_due:
@@ -428,10 +556,15 @@ def main(argv: list[str] | None = None) -> None:
             else:
                 specs_next = []
 
-            trajs = [t for r in results for t in r.trajectories]
+            teaching = it <= args.teach
             t0 = time.time()
-            probs, search_metrics = place_predictions(model, trajs, device)
-            chunk = make_chunk(trajs, probs, args.value_lam)
+            if teaching:
+                # The teacher's predictions are the value targets; the network's give the search's distance from it.
+                probs, _ = place_predictions(teacher, trajs, device)
+                _, search_metrics = place_predictions(model, trajs, device)
+            else:
+                probs, search_metrics = place_predictions(model, trajs, device)
+            chunk = make_chunk(trajs, probs, args.value_lam, imitate=teaching)
             window.add(chunk)
             ingest_s = time.time() - t0
             new_rows = len(chunk["actions"])
@@ -474,7 +607,13 @@ def main(argv: list[str] | None = None) -> None:
             }
             if mix:
                 row["school_games"] = sum(spec.tribes is not None for spec in specs)
-            if it % args.snapshot_every == 0:
+            if teaching:
+                row["teaching"] = True
+            if quota is not None:
+                kept = kept_for.pop(it)
+                offers, buys = kept_counts(trajs, kept)
+                row["explore"] = {"kept": len(kept), "offers": offers, "buys": buys}
+            if it % args.snapshot_every == 0 and not teaching:
                 snap = run / "snapshots" / f"iter_{it:05d}.pt"
                 checkpoint.save(snap, model, iteration=it, args=vars(args))
                 pool = pool + [str(snap)]
@@ -489,18 +628,22 @@ def main(argv: list[str] | None = None) -> None:
                 pending = None
             if check_due or out_of_time:
                 checkpoint.save(run / "latest.pt", model, optimizer, iteration=it, args=vars(args))
+                if quota is not None:
+                    (run / "explore.json").write_text(json.dumps(quota.report(), indent=1))
                 row.update(check(args, config, player, eval_options, run, it, model, trajs))
                 if row.pop("lost_check", False):
                     lost_plays = train_lobby.lose_play(
                         lost_plays, args.max_lost_plays, f"the check of iteration {it}", row.pop("lost_error")
                     )
+            tag = " teaching" if teaching else ""
+            hunt = f" | explore {row['explore']['kept']} kept, bought {row['explore']['buys']}/{row['explore']['offers']}" if quota is not None else ""
             print(
-                f"iter {it:5d} | place {row['learner_place']:.2f} | steps {row['steps']:6d} "
+                f"iter {it:5d}{tag} | place {row['learner_place']:.2f} | steps {row['steps']:6d} "
                 f"searched {row['searched']:5d} | turns {row['turns']:.1f} | pi {row['policy_loss']:.3f} "
                 f"v {row['value_loss']:.3f} anchor {row['anchor_loss']:.3f} ent {row['entropy']:.2f} kl {row['kl']:.3f} | "
                 f"search kl {row['search_kl']:.3f} agree {row['search_agree']:.2f} | window {row['window_rows']} "
                 f"grad {steps} | play {row['play_s']}s wait {row['wait_s']}s ingest {row['ingest_s']}s "
-                f"upd {row['update_s']}s | {time.time() - t_start:.0f}s",
+                f"upd {row['update_s']}s{hunt} | {time.time() - t_start:.0f}s",
                 flush=True,
             )
             log.write(json.dumps(row) + "\n")
