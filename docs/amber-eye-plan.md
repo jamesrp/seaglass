@@ -442,6 +442,11 @@ every 100 iterations against L2 (600 lobbies), its end (for G its generator too)
 (2,000 lobbies), and loop_a's iteration-50 network against L3. A file `runs/amber/queue3_env`, read when
 queue 2 has ended, can set the order (`ORDER="G F"`) and extra flags (`F_EXTRA`, `G_EXTRA`).
 
+Started 2026-12-04 9:19 AM Pacific on James's word, F first as he chose. Since step 3 put `ppo_big` 0.19
+ahead of L2, `queue3_env` gives F that run's settings (`--games 256 --epochs 1 --iterations 340
+--eval-every 15`, at most 32 lobbies at once in a worker): F is `ppo_big` plus the search, and `ppo_big`
+is its control, at about 70 s an iteration against its 31.
+
 
 Queue 2 (`runs/amber/queue2.sh`, written 2026-12-02) waits for L3 to end, pulls this branch, and runs,
 one after the other: two 12-iteration pilots of the loop to time an iteration and choose 4 or 6
