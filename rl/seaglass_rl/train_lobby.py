@@ -54,6 +54,7 @@ import argparse
 import json
 import random
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -63,7 +64,16 @@ import torch
 from . import checkpoint, explore, phases
 from .behavior import behavior_stats, format_behavior
 from .curriculum import CURVES, TypeMix, draw_types, parse_curve, parse_type_mix
-from .device import add_device_arg, cpu_state_dict, default_threads, default_workers, empty_cache, pick_device
+from .device import (
+    add_amp_arg,
+    add_device_arg,
+    cpu_state_dict,
+    default_threads,
+    default_workers,
+    empty_cache,
+    pick_amp,
+    pick_device,
+)
 from . import ladder
 from .evaluate import evaluate, format_result
 from .model import BattlegroundsMLP
@@ -237,6 +247,12 @@ def build_parser() -> argparse.ArgumentParser:
         "(--explore-lr), which the run keeps; a card whose weight has risen is tried up to ten times as "
         "often. Transformer only (0: off)",
     )
+    p.add_argument(
+        "--overlap",
+        action="store_true",
+        help="plays the next iteration's games during this iteration's update, on the weights from before it "
+        "(one update of policy lag); not with --explore-cards",
+    )
     p.add_argument("--explore-tier", type=int, default=5, help="with --explore-cards: minions of this Tavern Tier or higher")
     p.add_argument(
         "--explore-keep",
@@ -302,6 +318,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="torch threads for the update (default: $SEAGLASS_THREADS, else half the cores, at most 8)",
     )
     add_device_arg(p)
+    add_amp_arg(p)
     # Evaluation
     p.add_argument("--eval-every", type=int, default=20)
     p.add_argument(
@@ -697,6 +714,11 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
             # A school lobby is not the game: it ends early and is placed by another rule.
             raise SystemExit("--pure trains on the game as it is: no --school-boards")
 
+    if args.overlap and args.explore_cards > 0:
+        raise SystemExit(
+            "--overlap plays the next games before the update: not with --explore-cards "
+            "(it moves the bonus after each update, for the next play)"
+        )
     if (args.late_from is None) != (args.early_net is None):
         raise SystemExit("the late school needs both: --late-from TURN and --early-net PATH")
     if args.late_from is not None:
@@ -716,6 +738,10 @@ def main(argv: list[str] | None = None) -> None:
     (run / "snapshots").mkdir(parents=True, exist_ok=True)
     device = pick_device(args.device)
     args.device = str(device)
+    try:
+        args.amp = pick_amp(args.amp, device)
+    except ValueError as e:
+        raise SystemExit(f"--amp: {e}") from None
     torch.manual_seed(args.seed)
     torch.set_num_threads(args.threads)
     rng = random.Random(args.seed)
@@ -811,42 +837,88 @@ def main(argv: list[str] | None = None) -> None:
         behavior_stats([t for r in reference for t in r.trajectories])), flush=True)
     t_start = time.time()
     lost_plays = 0
+    last_it = start + args.iterations
+
+    def lobby(it: int, attempt: int, opponents: list[str]) -> tuple[list[GameSpec], dict[str, Any]]:
+        """Iteration `it`'s lobbies (the same ones for the same seed) and where each controller's weights come from."""
+        source = (dict(model.config), cpu_state_dict(model))
+        specs = make_specs(
+            config,
+            args.games,
+            learner_units,
+            opponents,
+            bots,
+            args.p_bot,
+            rng,
+            # A play lost to a crash is played again on other seeds.
+            seed=args.seed * 10_000_019 + it * 1000 + 500 * attempt,
+            force_share=args.force_share if args.force_curve is not None else 1.0,
+            type_mix=mix,
+            buys_share=args.school_buys_share,
+            board_school=board_school(args),
+        )
+        sources: dict[str, Any] = {LEARNER: source}
+        used = {c for spec in specs for c in spec.controllers}
+        sources.update({p: p for p in opponents if p in used})
+        return specs, sources
+
+    executor = ThreadPoolExecutor(max_workers=1) if args.overlap else None
+
+    def play_job(specs: list[GameSpec], sources: dict[str, Any], it: int) -> tuple[list[Any], float]:
+        t = time.time()
+        results = player.play(config, specs, sources, play_options(args, aux=True), seed=it)
+        return results, time.time() - t
+
+    def submit(it: int, attempt: int) -> tuple[Future, list[GameSpec]]:
+        """Draws iteration `it`'s opponents and lobbies and starts its games on the weights as they are now.
+        Only ever called with no play pending and no update running."""
+        # The opponents are drawn from the pool as it is now: when this is the next iteration's, before this
+        # iteration's snapshot joins it (a lag of one snapshot, accepted).
+        opponents = opponent_set(pool, args.pool_recent, args.pool_history, rng)
+        specs, sources = lobby(it, attempt, opponents)
+        assert executor is not None
+        return executor.submit(play_job, specs, sources, it), specs
+
+    pending: Future | None = None
+    pending_specs: list[GameSpec] = []
+    specs: list[GameSpec] = []
     try:
-        for it in range(start + 1, start + args.iterations + 1):
+        if args.overlap and args.iterations > 0:
+            pending, pending_specs = submit(start + 1, 0)
+        for it in range(start + 1, last_it + 1):
             t0 = time.time()
             if args.anneal_lr:
                 frac = 1.0 - (it - start - 1) / args.iterations
                 for g, rate in zip(optimizer.param_groups, rates):
                     g["lr"] = rate * frac
-            opponents = opponent_set(pool, args.pool_recent, args.pool_history, rng)
-            source = (dict(model.config), cpu_state_dict(model))
             attempt = 0
-            while True:
-                specs = make_specs(
-                    config,
-                    args.games,
-                    learner_units,
-                    opponents,
-                    bots,
-                    args.p_bot,
-                    rng,
-                    # A play lost to a crash is played again on other seeds.
-                    seed=args.seed * 10_000_019 + it * 1000 + 500 * attempt,
-                    force_share=args.force_share if args.force_curve is not None else 1.0,
-                    type_mix=mix,
-                    buys_share=args.school_buys_share,
-                    board_school=board_school(args),
-                )
-                sources: dict[str, Any] = {LEARNER: source}
-                used = {c for spec in specs for c in spec.controllers}
-                sources.update({p: p for p in opponents if p in used})
-                try:
-                    results = player.play(config, specs, sources, play_options(args, aux=True), seed=it)
-                    break
-                except LostPlay as e:
-                    lost_plays = lose_play(lost_plays, args.max_lost_plays, f"iteration {it}", e)
-                    attempt += 1
-            t_play = time.time() - t0
+            if args.overlap:
+                while True:
+                    try:
+                        assert pending is not None
+                        results, t_play = pending.result()
+                        break
+                    except LostPlay as e:
+                        lost_plays = lose_play(lost_plays, args.max_lost_plays, f"iteration {it}", e)
+                        attempt += 1
+                        pending, pending_specs = submit(it, attempt)
+                pending, specs = None, pending_specs
+                wait_s = time.time() - t0
+                t_upd = time.time()
+                # The next games play while this iteration's update runs, unless a check comes first.
+                if it < last_it and it % args.eval_every != 0:
+                    pending, pending_specs = submit(it + 1, 0)
+            else:
+                opponents = opponent_set(pool, args.pool_recent, args.pool_history, rng)
+                while True:
+                    specs, sources = lobby(it, attempt, opponents)
+                    try:
+                        results = player.play(config, specs, sources, play_options(args, aux=True), seed=it)
+                        break
+                    except LostPlay as e:
+                        lost_plays = lose_play(lost_plays, args.max_lost_plays, f"iteration {it}", e)
+                        attempt += 1
+                t_play = time.time() - t0
             trajs = [t for r in results for t in r.trajectories]
             # In the late school only the learner's own turns are its to learn from.
             place_targets = None
@@ -878,6 +950,7 @@ def main(argv: list[str] | None = None) -> None:
                 target_kl=args.target_kl,
                 aux_coef=args.aux_coef,
                 search_coef=args.search_coef if args.search_share > 0 else 0.0,
+                amp=args.amp,
             )
             empty_cache(device)
             places = [r.placements[u] for r in results for u in range(config.units) if r.controllers[u] == LEARNER]
@@ -887,9 +960,11 @@ def main(argv: list[str] | None = None) -> None:
                 "learner_place": float(np.mean(places)),
                 "turns": float(np.mean([r.turns for r in results])),
                 "play_s": round(t_play, 1),
-                "update_s": round(time.time() - t0 - t_play, 1),
+                "update_s": round(time.time() - (t_upd if args.overlap else t0 + t_play), 1),
                 **{k: round(v, 4) for k, v in metrics.items()},
             }
+            if args.overlap:
+                row["wait_s"] = round(wait_s, 1)
             if "searched" in batch:
                 share = float(batch["searched"].float().mean())
                 if share > 0:
@@ -925,7 +1000,15 @@ def main(argv: list[str] | None = None) -> None:
                 checkpoint.save(snap, model, iteration=it, args=vars(args))
                 pool = pool + [str(snap)]
             out_of_time = args.time_limit is not None and time.time() - t_start >= args.time_limit * 3600
-            last = it == start + args.iterations or out_of_time
+            if out_of_time and pending is not None:
+                # Games for an iteration that will not be trained on: let them end and drop them, so that
+                # no games run during the check.
+                try:
+                    pending.result()
+                except Exception:
+                    pass
+                pending = None
+            last = it == last_it or out_of_time
             if it % args.eval_every == 0 or last:
                 # A run with a bonus ends as the network without it (the learned bias stays); until
                 # then `latest.pt` keeps the bonus, for --resume. The checks rate the network without it.
@@ -1015,15 +1098,27 @@ def main(argv: list[str] | None = None) -> None:
                     if explorer is not None
                     else ""
                 )
-                + f"play {row['play_s']}s upd {row['update_s']}s | {time.time() - t_start:.0f}s",
+                + (
+                    f"play {row['play_s']}s wait {row['wait_s']}s upd {row['update_s']}s"
+                    if args.overlap
+                    else f"play {row['play_s']}s upd {row['update_s']}s"
+                )
+                + f" | {time.time() - t_start:.0f}s",
                 flush=True,
             )
+            if args.overlap:
+                row["iter_s"] = round(time.time() - t0, 1)
             log.write(json.dumps(row) + "\n")
             log.flush()
             if out_of_time:
                 print(f"time limit of {args.time_limit} hours reached after iteration {it}", flush=True)
                 break
+            if args.overlap and it < last_it and pending is None:
+                # After a check: no games ran during it.
+                pending, pending_specs = submit(it + 1, 0)
     finally:
+        if executor is not None:
+            executor.shutdown(wait=True, cancel_futures=True)
         log.close()
         player.close()
 

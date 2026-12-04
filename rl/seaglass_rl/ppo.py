@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import Any
 
 import numpy as np
@@ -319,6 +320,7 @@ def ppo_update(
     target_kl: float | None = 0.03,
     aux_coef: float = 0.0,
     search_coef: float = 0.0,
+    amp: str = "off",
 ) -> dict[str, float]:
     """Clipped PPO over shuffled minibatches, with the advantages normalized over the batch.
 
@@ -344,7 +346,14 @@ def ppo_update(
     epoch, before each step, `search_kl` (the mean KL from the search's policy to the policy) and
     `search_agree` (the share of rows where both pick the same first action) are reported. A batch
     with no searched rows reports none of these three. Without `searched` nothing of this applies.
+
+    `amp` is the update's mixed precision: "off" (float32, the plain path), "bf16" or "fp16". With
+    either of the others only the model's forward runs under `torch.autocast` on the model's device;
+    the log-softmax, entropy, ratio and every loss are float32. "fp16" also scales the loss with a
+    `torch.amp.GradScaler`; a device that can't raises `ValueError` (use bf16).
     """
+    if amp not in ("off", "bf16", "fp16"):
+        raise ValueError(f"unknown amp mode {amp!r} (off, bf16 or fp16)")
     device = next(model.parameters()).device
     n = batch["actions"].shape[0]
     adv = batch["advantages"]
@@ -362,6 +371,13 @@ def ppo_update(
     aux_on = aux_coef > 0 and model.config.get("aux_heads", 0) > 0 and "aux_target" in batch
     placement = model.config.get("value_places", 0) > 0
     soft = placement and "place_target" in batch
+    scaler = None
+    if amp == "fp16":
+        try:
+            scaler = torch.amp.GradScaler(device.type)
+        except Exception as e:
+            raise ValueError(f"fp16 is not supported on device {device.type!r}: use bf16") from e
+    amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(amp)
     model.train()
     stop = False
     epochs_run = 0
@@ -382,12 +398,19 @@ def ppo_update(
                 mask.to(device),
             )
             aux_logits = None
-            if aux_on:
-                logits, values, value_logits, aux_logits = model(*args, return_aux=True)
-            elif placement:
-                logits, values, value_logits = model(*args, return_value_logits=True)
-            else:
-                logits, values = model(*args)
+            value_logits = None
+            # Off: no autocast context at all, so the plain path is exactly what it was.
+            with torch.autocast(device_type=device.type, dtype=amp_dtype) if amp_dtype is not None else nullcontext():
+                if aux_on:
+                    logits, values, value_logits, aux_logits = model(*args, return_aux=True)
+                elif placement:
+                    logits, values, value_logits = model(*args, return_value_logits=True)
+                else:
+                    logits, values = model(*args)
+            if amp_dtype is not None:
+                logits, values = logits.float(), values.float()
+                value_logits = value_logits.float() if value_logits is not None else None
+                aux_logits = aux_logits.float() if aux_logits is not None else None
             log_probs = torch.log_softmax(logits, dim=-1)
             new_lp = log_probs.gather(1, batch["actions"][idx].to(device).unsqueeze(-1)).squeeze(-1)
             probs = log_probs.exp()
@@ -440,9 +463,16 @@ def ppo_update(
                         search_agree_sum += int((logp.argmax(-1) == target.argmax(-1)).sum())
                         search_rows += int(s_rows.sum())
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-            optimizer.step()
+            if scaler is not None:
+                scaler.scale(loss).backward()
+                scaler.unscale_(optimizer)
+                nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+                optimizer.step()
             with torch.no_grad():
                 kl = ((ratio - 1) - log_ratio).mean().item()
                 stats["kl"].append(kl)
