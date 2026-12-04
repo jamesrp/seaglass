@@ -191,8 +191,8 @@ versus`, 4,000 lobbies, seed 7900000, four seats a side, plain play (± 0.02 to 
 - **The loop's network is a place behind the network it started from.** It takes 8% of the firsts
   against 17%. L3, PPO's continuation for the same hours, is 0.05 behind L2: PPO from L2 has stopped
   gaining too.
-- **It got worse from the start and never turned.** Its ladder check against the rule bots went from
-  1.64 at iteration 35 to 2.37 at the end; its Tier on turn 13 from 4.9 to 2.9; its probe score on
+- **It gained at first, then got worse and never turned** (the snapshot races below). Its ladder check
+  against the rule bots went from 1.64 at iteration 35 to 2.37 at the end; its Tier on turn 13 from 4.9 to 2.9; its probe score on
   turn 7 from 0.83 to 0.41. In its own lobbies at the end no seat was past Tier 1 on turn 3 (L2: 1.25).
 - **The steps were small; their direction was wrong.** The search's policy stayed 0.035 to 0.06 nats
   from the network's and had the same first choice 89 to 93% of the time over the whole run. The
@@ -242,6 +242,20 @@ versus`, 4,000 lobbies, seed 7900000, four seats a side, plain play (± 0.02 to 
   changes. Gumbel noise brings the Hero Power into the candidates now and then; the critic rates it,
   the target lifts it, and it is a candidate more often next time.
 
+**The loop's snapshots against L2 (cloud, 2026-12-04).** `ladder versus` of each saved snapshot against
+L2, plain play, 600 lobbies on seed 7900000 (± 0.07), and 2,000 on seed 7910000 (± 0.04) where shown:
+
+| Iteration | 20 | 50 | 80 | 100 | 120 | 140 | 160 | 180 | 200 | 500 | 1,523 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| loop_a's seats | 4.46 | 4.45 (4.45) | 4.45 | 4.45 (4.49) | 4.51 | 4.51 | 4.67 | 4.66 | 4.87 | 5.22 | 5.51 |
+
+The loop gained 0.05 on L2 in its first 50 iterations, a quarter of an hour on the Mac, where L3's 1,200
+iterations of PPO lost 0.05. The gain was gone by about iteration 120 and the loss grew from there. The
+policy's entropy rose from the start (0.47 to 0.66 by iteration 110; L3's stayed at 0.50). So the
+search's target does carry an improvement, and the loop's trouble is that the network that learns is
+also the one that plays and searches: its drift feeds the next targets and nothing checks it against
+the games.
+
 **What the loop needs before it runs again.** The search's values have to be grounded where they are
 used: inside the turn. A value target at each decision (the network's prediction at the seat's next
 decision, mixed down the trajectory to the final place) teaches the critic the difference an upgrade
@@ -250,6 +264,19 @@ The test of it is cheap and comes first: train L2's critic so on L2's own games,
 the search's target moves upgrades on turn 5. If the push is gone, a second loop run, with L2 kept in
 every training lobby so that drift costs places. If it is not, the search judges only the play of
 cards, where the effect is in the state at once and where 0.13 of step 1's 0.27 came from.
+
+The snapshot races point to two repairs that keep the gain and need no new critic, both built:
+
+- *PPO plus the search* (`train_lobby --search-share S --search-coef B`, `0ff52d0`): PPO as L2 and L3
+  trained, from the real game results, with the clipped surrogate and the `target_kl` stop; on the
+  decisions the search played, which were not sampled from the policy, the surrogate is replaced by the
+  cross-entropy to the search's policy, weighted by B. The trust region and the advantages answer back
+  where the search's target costs places.
+- *The loop with a gate* (`train_search --gate-every K --gate-games G --gate-margin M`, `e9d6e9c`):
+  AlphaGo Zero's evaluator. The games are played, and searched, by a generator, the best network so
+  far; the network trains on them as before; every K iterations it races the generator in G plain
+  lobbies and takes its place only when its seats average at most 4.5 - M. The league is the
+  generators. A drifting network is never promoted, and its data do not come from itself.
 
 ## Step 3: three PPO tests
 
@@ -376,5 +403,7 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
 - 2026-12-02. Step 6: the first tier list from L2.
 - 2026-12-03. Step 2: the loop's first run (`loop_a`, 6.8 hours from L2) is 1.0 place behind L2 and
   L3; it stopped levelling early. L3 is 0.05 behind L2.
-- Pending: the three PPO tests (step 3), due 2026-12-04 about noon Pacific; the checks of step 2's
-  reading.
+- 2026-12-04. Step 2: loop_a's snapshots against L2: 0.05 ahead at iteration 50, level by 120, then
+  falling. Two repairs built: PPO plus the search, and the loop with a gate.
+- Pending: the three PPO tests (step 3), due 2026-12-04 about noon Pacific; a cloud trial of PPO plus
+  the search; queue 3 on the Mac with both repairs.
