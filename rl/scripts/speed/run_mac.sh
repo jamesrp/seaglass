@@ -2,6 +2,8 @@
 # The Mac mini's half of the speed measurements (docs/speed-plan.md): about 10 minutes, with the Mac
 # otherwise idle (no training run: they share the GPU and the cores, and both would read wrong).
 # From the checkout root:  bash rl/scripts/speed/run_mac.sh [NET]
+# The scripts can also run from a copy elsewhere (e.g. `git archive` of this branch's rl/scripts/speed
+# into /tmp): they use the checkout's rl/ and bots/, and only need train_lobby's current flags.
 # Results go to runs/speed/<date-time>/ (the *.txt files; cap16.pkl is a large scratch file).
 set -u
 NET=${1:-runs/amber/ppo_big/latest.pt}
@@ -9,7 +11,7 @@ NET=${1:-runs/amber/ppo_big/latest.pt}
 OUT=runs/speed/$(date +%Y%m%d-%H%M)
 mkdir -p $OUT
 source .venv/bin/activate
-S=rl/scripts/speed
+S=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=rl:bots:$S
 step() { echo "$(date +%H:%M:%S) $1"; }
 # One worker's rollout, as Player runs it (one thread): a 64-lobby iteration's share, a 256-lobby
