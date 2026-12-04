@@ -46,6 +46,20 @@ predictions, and `search_kl` and `search_agree` are still the network's own. No 
 to the league while teaching, the log row has `"teaching": true` and the printed line says `teaching`. The
 teacher never trains and is never saved.
 
+`--gate-every K` puts a gate on the loop. The games are played by a *generator*, the best network so far
+(the starting network at first), and not by the network being trained: its seats and their search use the
+generator's weights, and the network trains on those games as usual (`search_kl` and `search_agree` are then
+the distance from the generator's search to the network). Every K iterations the network races the generator
+in `--gate-games` plain lobbies, 4 seats each and no search, as `ladder versus`; it becomes the generator only
+when its average place is at most `4.5 - --gate-margin`. A network that drifts is never promoted, and its data
+do not come from itself. The league is then made of generators only: the starting snapshot
+(`snapshots/iter_00000.pt`) and each promoted network (`gates/gen_XXXXX.pt`); the snapshots written every
+`--snapshot-every` iterations are kept for later races but are not in the league. No games run during a gate,
+as during a check. The generator is saved as `generator.pt` and a `--resume` goes on with it. A gate lost to a
+crash does not promote. Each row logs `generator` (its iteration, 0 for the starting network) and, on a gate
+iteration, `gate` (`place`, `pm` its 2 sigma, `promoted`, `generator` after the gate) and `gate_s`. It does
+not combine with `--teach`.
+
 `--explore-quota Q` keeps a high-Tier minion among the search's candidates until it is bought at a small
 rate. Over the last `--window` iterations' games, a minion of Tavern Tier `--explore-tier` or higher is
 under its quota when it was bought fewer than `max(1, Q * offers)` times. The next games are played with
@@ -128,6 +142,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="a minion of --explore-tier or higher is a search candidate until it was bought at this share of its "
         "offers (at least once) over the last --window iterations. 0: off. The counts start empty at a --resume",
     )
+    p.add_argument(
+        "--gate-every",
+        type=int,
+        default=0,
+        help="every this many iterations the network races the generator, the network that plays the learner's seats, "
+        "and becomes the generator if it wins by --gate-margin. 0: no gate, the latest network plays",
+    )
+    p.add_argument("--gate-games", type=int, default=800, help="lobbies in a gate race (4 seats each, no search)")
+    p.add_argument(
+        "--gate-margin",
+        type=float,
+        default=0.025,
+        help="the network becomes the generator when its average place in the race is at most 4.5 minus this",
+    )
     return p
 
 
@@ -165,6 +193,14 @@ def refuse(args: argparse.Namespace) -> None:
         raise SystemExit("--teach needs --teacher, the checkpoint of the network that plays")
     if not 0.0 <= args.explore_quota <= 1.0:
         raise SystemExit("--explore-quota is a share of offers: 0..1")
+    if args.gate_every < 0:
+        raise SystemExit("--gate-every is a number of iterations: 0 or more")
+    if args.gate_every > 0 and args.gate_games < 1:
+        raise SystemExit("--gate-games is a number of lobbies: at least 1")
+    if args.gate_margin < 0:
+        raise SystemExit("--gate-margin is a number of places: 0 or more")
+    if args.gate_every > 0 and args.teach > 0:
+        raise SystemExit("--gate-every and --teach do not combine: the teacher plays the learner's seats while teaching")
 
 
 # -- Targets --------------------------------------------------------------------------------------
@@ -455,7 +491,19 @@ def main(argv: list[str] | None = None) -> None:
     if args.resume and "optimizer_state" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer_state"])
     (run / "args.json").write_text(json.dumps(vars(args), indent=2))
-    pool = sorted(str(p) for p in (run / "snapshots").glob("iter_*.pt"))
+    gating = args.gate_every > 0
+    gen_source = (dict(model.config), cpu_state_dict(model))
+    gen_iter = 0
+    if gating:
+        (run / "gates").mkdir(exist_ok=True)
+        if args.resume and (run / "generator.pt").exists():
+            gen, gen_ckpt = checkpoint.load(run / "generator.pt")
+            gen_source, gen_iter = (dict(gen.config), cpu_state_dict(gen)), int(gen_ckpt["iteration"])
+        # The league is the generators: the starting net and each promoted network.
+        first = run / "snapshots" / "iter_00000.pt"
+        pool = ([str(first)] if first.exists() else []) + sorted(str(p) for p in (run / "gates").glob("gen_*.pt"))
+    else:
+        pool = sorted(str(p) for p in (run / "snapshots").glob("iter_*.pt"))
 
     train_options = dataclasses.replace(
         train_lobby.play_options(args, aux=True),
@@ -471,7 +519,8 @@ def main(argv: list[str] | None = None) -> None:
     print(
         f"[Solo] {config.players} players, learner in {learner_units}/{config.units} units, {args.games} games/iter, "
         f"{n_params / 1e6:.2f}M params, device {device}, search {args.search_share:.0%} of decisions "
-        f"(top {args.search_m}, {args.search_sims} sims), window {args.window} iterations, reuse {args.reuse}",
+        f"(top {args.search_m}, {args.search_sims} sims), window {args.window} iterations, reuse {args.reuse}"
+        + (f", gate every {args.gate_every} iterations ({args.gate_games} lobbies, margin {args.gate_margin})" if gating else ""),
         flush=True,
     )
     player = Player(args.workers)
@@ -497,7 +546,10 @@ def main(argv: list[str] | None = None) -> None:
     def submit(it: int, attempt: int) -> tuple[Future, list[GameSpec]]:
         """Draw iteration `it`'s opponents and lobbies and start its games on the weights as they are."""
         opponents = train_lobby.opponent_set(pool, args.pool_recent, args.pool_history, rng)
-        source = teacher_source if it <= args.teach else (dict(model.config), cpu_state_dict(model))
+        if it <= args.teach:
+            source = teacher_source
+        else:
+            source = gen_source if gating else (dict(model.config), cpu_state_dict(model))
         # The minions under quota are kept among the search's candidates, but not while teaching.
         kept = quota.under() if quota is not None and it > args.teach else np.zeros(0, dtype=np.int64)
         kept_for[it] = kept
@@ -548,8 +600,9 @@ def main(argv: list[str] | None = None) -> None:
             trajs = [t for r in results for t in r.trajectories]
             if quota is not None:
                 quota.add(trajs)
-            # The next games play while this iteration's update runs, unless a check is due first.
-            check_due = it % args.eval_every == 0 or it == final
+            # The next games play while this iteration's update runs, unless a check or a gate is due first.
+            gate_due = gating and it % args.gate_every == 0
+            check_due = it % args.eval_every == 0 or it == final or gate_due
             if it < final and not check_due:
                 pending, specs_next = submit(it + 1, 0)
             else:
@@ -615,7 +668,8 @@ def main(argv: list[str] | None = None) -> None:
             if it % args.snapshot_every == 0 and not teaching:
                 snap = run / "snapshots" / f"iter_{it:05d}.pt"
                 checkpoint.save(snap, model, iteration=it, args=vars(args))
-                pool = pool + [str(snap)]
+                if not gating:
+                    pool = pool + [str(snap)]
             out_of_time = args.time_limit is not None and time.time() - t_start >= args.time_limit * 3600
             if out_of_time and pending is not None:
                 # Games for an iteration that will not be trained on: let them end and drop them, so that
@@ -625,6 +679,46 @@ def main(argv: list[str] | None = None) -> None:
                 except Exception:
                     pass
                 pending = None
+            gate_line = ""
+            if gate_due:
+                # No games run now: the next iteration's are submitted after the gate, on the generator it leaves.
+                t0 = time.time()
+                cand = (dict(model.config), cpu_state_dict(model))
+                lost_gate: LostPlay | None = None
+                place = pm = None
+                try:
+                    res = ladder.versus(
+                        cand,
+                        gen_source,
+                        games=args.gate_games,
+                        seed=7_950_000 + it * 1000,
+                        config=config,
+                        player=player,
+                        options_a=eval_options,
+                        options_b=eval_options,
+                    )
+                    place, pm = float(res["a"]["avg_place"]), 2 * float(res["a"]["stderr"])
+                except LostPlay as e:
+                    lost_gate = e
+                promoted = place is not None and place <= 4.5 - args.gate_margin
+                if promoted:
+                    gen_source, gen_iter = cand, it
+                    checkpoint.save(run / "generator.pt", model, iteration=it, args=vars(args))
+                    gen_path = run / "gates" / f"gen_{it:05d}.pt"
+                    checkpoint.save(gen_path, model, iteration=it, args=vars(args))
+                    pool = pool + [str(gen_path)]
+                row["gate"] = {"place": place, "pm": pm, "promoted": promoted, "generator": gen_iter}
+                row["gate_s"] = round(time.time() - t0, 1)
+                if lost_gate is not None:
+                    lost_plays = train_lobby.lose_play(
+                        lost_plays, args.max_lost_plays, f"the gate of iteration {it}", lost_gate
+                    )
+                    gate_line = " | gate lost"
+                else:
+                    verdict = "promoted" if promoted else f"kept {gen_iter}"
+                    gate_line = f" | gate {place:.2f} ± {pm:.2f} {verdict}"
+            if gating:
+                row["generator"] = gen_iter
             if check_due or out_of_time:
                 checkpoint.save(run / "latest.pt", model, optimizer, iteration=it, args=vars(args))
                 if quota is not None:
@@ -642,7 +736,7 @@ def main(argv: list[str] | None = None) -> None:
                 f"v {row['value_loss']:.3f} anchor {row['anchor_loss']:.3f} ent {row['entropy']:.2f} kl {row['kl']:.3f} | "
                 f"search kl {row['search_kl']:.3f} agree {row['search_agree']:.2f} | window {row['window_rows']} "
                 f"grad {steps} | play {row['play_s']}s wait {row['wait_s']}s ingest {row['ingest_s']}s "
-                f"upd {row['update_s']}s{hunt} | {time.time() - t_start:.0f}s",
+                f"upd {row['update_s']}s{hunt}{gate_line} | {time.time() - t_start:.0f}s",
                 flush=True,
             )
             log.write(json.dumps(row) + "\n")
