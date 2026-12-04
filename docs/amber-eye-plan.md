@@ -278,6 +278,35 @@ The snapshot races point to two repairs that keep the gain and need no new criti
   lobbies and takes its place only when its seats average at most 4.5 - M. The league is the
   generators. A drifting network is never promoted, and its data do not come from itself.
 
+**A second push in the target: onto the rare actions (cloud, 2026-12-04).** On the decisions the search
+plays in training (L2 in eight seats, four lobbies a setting, sampled), the probability the search's target
+gives the network's first choice, and the actions the network gives under 5%, against the network's own:
+
+| `c_scale` | Gumbel noise | KL to the network | Same first choice | First choice | Rare actions |
+|---|---|---|---|---|---|
+| 1.0 | yes (training) | 0.038 | 93% | 0.793 to 0.781 | 0.026 to 0.031 (1.18 times) |
+| 1.0 | no | 0.034 | 94% | 0.791 to 0.784 | 0.029 to 0.032 (1.10) |
+| 0.5 | yes | 0.008 | 96% | 0.791 to 0.790 | 0.030 to 0.031 (1.03) |
+| 0.3 | yes | 0.006 | 96% | 0.776 to 0.776 | 0.030 to 0.031 (1.02) |
+
+The improved policy adds `sigma(q)`, about 0.3 to 0.5 logits for a twentieth of a place at `c_scale` 1, to
+the logits of the candidates. The critic's errors in `q` are as often up as down, but a rare action
+multiplied by e^0.4 gains more than it loses when multiplied by e^-0.4, so on average the target moves
+mass from the first choice to the tail, more so when Gumbel noise brings rare actions into the
+candidates. Trained on at every decision, that is a steady rise in the policy's entropy, which is what
+loop_a showed. Halving `c_scale` keeps two thirds of the changed first choices (4% of the rows against
+7%) and cuts the push onto the tail about seven times. Two short cloud trials of PPO plus the search
+from L2 on the same seed agree:
+
+| PPO plus the search | Entropy, iterations 1 to 4 | 9 to 12 | Search KL, 1 to 4 | 9 to 12 | Ladder check at 10 |
+|---|---|---|---|---|---|
+| `c_scale` 1.0 | 0.535 | 0.558 | 0.037 | 0.045 | 1.64 |
+| `c_scale` 0.5 | 0.526 | 0.524 | 0.011 | 0.011 | 1.65 |
+
+So the run of PPO plus the search on the Mac uses `--search-c-scale 0.5`. The gated loop keeps 1.0, as
+loop_a: its targets come from the fixed generator, so the push does not compound, and the gate judges
+the result.
+
 ## Step 3: three PPO tests
 
 Each is run L3's command with one change, from L2, for the same hours, and is rated against L3's last
@@ -386,6 +415,16 @@ candidate, how often the network buys it, and the mean turn of the offers.
 
 ## Runs on the Mac mini
 
+Queue 3 (`runs/amber/queue3.sh`, written 2026-12-04) waits for queue 2, pulls this branch, and runs the
+second loop run's two repairs one after the other, each from L2 for 6.5 hours: F, PPO plus the search
+(`runs/amber/ppo_search`, `train_lobby` with L3's command and `--search-share 0.25 --search-coef 1.0
+--search-c-scale 0.5`), and G, the loop with a gate (`runs/amber/loop_g`, `train_search` with loop_a's
+command and `--gate-every 20 --gate-games 800 --gate-margin 0.025`). Then races: each run's snapshots
+every 100 iterations against L2 (600 lobbies), its end (for G its generator too) against L2 and L3
+(2,000 lobbies), and loop_a's iteration-50 network against L3. A file `runs/amber/queue3_env`, read when
+queue 2 has ended, can set the order (`ORDER="G F"`) and extra flags (`F_EXTRA`, `G_EXTRA`).
+
+
 Queue 2 (`runs/amber/queue2.sh`, written 2026-12-02) waits for L3 to end, pulls this branch, and runs,
 one after the other: two 12-iteration pilots of the loop to time an iteration and choose 4 or 6
 workers; the loop run `runs/amber/loop_a` for L3's wall hours; the race (`race_loopa_l3`,
@@ -405,5 +444,7 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
   L3; it stopped levelling early. L3 is 0.05 behind L2.
 - 2026-12-04. Step 2: loop_a's snapshots against L2: 0.05 ahead at iteration 50, level by 120, then
   falling. Two repairs built: PPO plus the search, and the loop with a gate.
-- Pending: the three PPO tests (step 3), due 2026-12-04 about noon Pacific; a cloud trial of PPO plus
-  the search; queue 3 on the Mac with both repairs.
+- 2026-12-04. The search's target also moves probability onto the rare actions (1.18 times at
+  `c_scale` 1); at 0.5 the push is seven times smaller and the policy's entropy stays flat in a trial.
+- Pending: the three PPO tests (step 3), due 2026-12-04 about noon Pacific; queue 3 on the Mac with both
+  repairs.
