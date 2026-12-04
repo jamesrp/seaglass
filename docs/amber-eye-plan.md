@@ -380,6 +380,29 @@ searched decisions, the teacher's own action on the others, and the value target
 teacher's predictions. Then the new network plays its own games and the loop goes on as in step 2. The
 league holds no snapshot of the new network until then.
 
+### The size test (queue 4, from 2026-12-04 evening)
+
+James's call (2026-12-04): a network four times the size now, against today's size at equal training
+time. The sprint's test of a 0.70M network (Stage 4, 2026-11-24) came out level, but with 64 lobbies an
+update and four epochs, the setting step 3 has since shown to be what held PPO back, so it does not
+settle the question.
+
+- *The 4x network.* `distill generate` from `ppo_big`, 2,500 lobbies with the search (no lines) on
+  four seats, about 2.2M decisions; `distill train --student 128,4,4,256 --value-target teacher
+  --anchor-coef 1.0 --epochs 6 --lr 1e-3`: a fresh 0.70M network fitted to `ppo_big`'s policy on every
+  decision, the search's policy on the searched ones, and `ppo_big`'s place distribution as its
+  critic's target. In a cloud test on 171k decisions, three epochs at 1e-3 reached 73% agreement with
+  the search and a KL to the teacher of 0.32 (0.52 at 3e-4). Then a race of the student against
+  `ppo_big`.
+- *Both sizes side by side.* The gated loop (`--gate-every 20 --gate-games 800 --gate-margin 0.025`)
+  from `ppo_big` (`runs/amber/gate_small`) and from the student (`runs/amber/gate_big`), the same flags,
+  seeds and hours (6.5), on the Mac at once, so each has the same share of it.
+- *What is compared.* The training curves (losses, the search's distance, entropy, the gates and
+  promotions), the two last generators head to head, each against `ppo_big` and L2, the ladder checks
+  against the rule bots, levelling (Tier by turn), the types and high-Tier minions the boards end
+  with, and the board's stats by turn.
+- The search-in-PPO run (queue 3, F) runs first; queue 3's own gated loop from L2 is dropped.
+
 ## Step 6: a tier list from the critic
 
 `scripts/review/tierlist.py`. Eight seats of a network play lobbies; at every shopping decision the
@@ -471,4 +494,4 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
   `c_scale` 1); at 0.5 the push is seven times smaller and the policy's entropy stays flat in a trial.
 - 2026-12-04. Step 3: `ppo_big` (256 lobbies an update, one epoch) is 0.19 ahead of L2 and the
   strongest network so far; `ppo_vlam` (mixed value target) 0.09 ahead.
-- Pending: `ppo_aux`; queue 3 on the Mac with both repairs.
+- Pending: `ppo_aux`; queue 3 on the Mac (PPO plus the search); queue 4, the size test.
