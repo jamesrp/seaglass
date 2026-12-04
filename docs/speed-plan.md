@@ -154,5 +154,25 @@ Self-play would then be the limit, and steps 6 and 7 come first.
 
 ## Status
 
-- 2026-12-04: breakdown measured in the cloud, plan written, Mac benchmark ready
-  (`rl/scripts/speed/run_mac.sh`). The Mac is busy with queue 3 until Saturday morning.
+- **2026-12-04: measured and planned.** The breakdown was measured in the cloud and the plan
+  written. The Mac benchmark (`rl/scripts/speed/run_mac.sh`, at commit `ed17428`) is queued as stage
+  B of the Amber Eye thread's queue 4: it runs first, on an idle Mac, once queue 3 ends and James
+  starts queue 4.
+- **2026-12-04: step 1 built, `train_lobby --overlap`.**
+  - The next iteration's games play during this iteration's update, as in `train_search`.
+  - No play is pending while a check uses the worker pool.
+  - New log keys: `wait_s` and `iter_s`. Without the flag nothing changes.
+  - In the cloud (4 cores, 2 workers, 2 threads, 32 lobbies, 2 epochs), iterations 2 to 5 took
+    13.4 s with it against 19.8 s without. Play was always shorter than the update, so no iteration
+    waited.
+  - Still to do: a matched A/B on the Mac, because of the one-update policy lag.
+- **2026-12-04: step 3 built, `train_lobby --amp off|bf16|fp16`** (default off, or
+  `$SEAGLASS_AMP`).
+  - Only the forward of the PPO update runs under autocast. The losses are float32, and fp16 adds a
+    loss scaler.
+  - The nets now return float32 logits, values and aux outputs. Without autocast that is a no-op:
+    outputs are bit-identical.
+  - `train_search` refuses `--amp` for now.
+  - On the cloud CPU bf16 is slower, as expected. Its worth on MPS and CUDA is for the Mac benchmark
+    and Max's machine to show.
+- **Step 2 waits for the Mac numbers.** The rl tests pass: 475 passed, 5 skipped.
