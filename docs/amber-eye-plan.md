@@ -336,7 +336,7 @@ seed 7900000, four seats a side, plain play (± 0.04):
 |---|---|---|
 | (b) `ppo_vlam`, `--value-lam 0.9` | 4.39 against 4.61 | 4.41 against 4.59 |
 | (c) `ppo_big`, `--games 256 --epochs 1` | 4.24 against 4.76 | 4.31 against 4.69 |
-| (a) `ppo_aux` | pending | pending |
+| (a) `ppo_aux`, the auxiliary heads | 4.47 against 4.53 | 4.47 against 4.53 |
 
 - **Four times the lobbies, each decision used once, is 0.19 ahead of L2** and 0.26 ahead of L3, the
   largest step since L2 itself. PPO from L2 had stopped gaining with L2's settings (L3 is 0.05 behind
@@ -344,6 +344,7 @@ seed 7900000, four seats a side, plain play (± 0.04):
   over four epochs, was holding it.
 - **The mixed value target is 0.09 ahead of L2** and 0.11 ahead of L3: a smaller gain from the same
   hours, from the critic's target alone.
+- **The auxiliary heads are 0.03 ahead of both**, inside the noise: no gain worth their cost.
 - `ppo_big`'s last network is the strongest network so far. The two changes do not exclude each other;
   they have not been tried together.
 
@@ -494,4 +495,5 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
   `c_scale` 1); at 0.5 the push is seven times smaller and the policy's entropy stays flat in a trial.
 - 2026-12-04. Step 3: `ppo_big` (256 lobbies an update, one epoch) is 0.19 ahead of L2 and the
   strongest network so far; `ppo_vlam` (mixed value target) 0.09 ahead.
-- Pending: `ppo_aux`; queue 3 on the Mac (PPO plus the search); queue 4, the size test.
+- 2026-12-04. Step 3's last run: `ppo_aux` (auxiliary heads) 0.03 ahead of L2 and L3, within the noise.
+- Pending: queue 3 on the Mac (PPO plus the search); queue 4, the size test.
