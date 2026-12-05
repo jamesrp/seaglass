@@ -621,7 +621,7 @@ def main(argv: list[str] | None = None) -> None:
             ingest_s = time.time() - t0
             new_rows = len(chunk["actions"])
             if args.anneal_lr:
-                frac = 1.0 - (it - start - 1) / args.iterations
+                frac = train_lobby.anneal_frac(args, it, start, t_start)
                 for g, rate in zip(optimizer.param_groups, rates):
                     g["lr"] = rate * frac
             t0 = time.time()
