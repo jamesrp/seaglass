@@ -413,17 +413,27 @@ pub fn offerable(duos: bool, dark_gifts: bool) -> Vec<HeroId> {
     offerable_for_tribes(duos, dark_gifts, &[])
 }
 
+/// The heroes whose Hero Power opens a Timewarped Tavern of its own (`docs/timewarp.md` §5): a
+/// game without the Timewarped Tavern ([`TavernState::timewarp_enabled`]) does not offer them, as a
+/// game without Dark Gifts does not offer the Dark Gift heroes.
+pub const TIMEWARP_HEROES: [HeroId; 3] = [eternus::ID, morchie::ID, murozond_unbounded::ID];
+
 /// Draw `per_player` distinct heroes for each of `players` players, excluding tribe-locked heroes
-/// whose required tribe is missing from `lobby_tribes` (empty `lobby_tribes` allows all tribes).
+/// whose required tribe is missing from `lobby_tribes` (empty `lobby_tribes` allows all tribes),
+/// and, without `timewarp`, the [`TIMEWARP_HEROES`].
 pub fn draw_offers_for_tribes(
     players: usize,
     per_player: usize,
     duos: bool,
     dark_gifts: bool,
+    timewarp: bool,
     lobby_tribes: &[crate::model::Tribe],
     rng: &mut Rng,
 ) -> Vec<Vec<HeroId>> {
     let mut left = offerable_for_tribes(duos, dark_gifts, lobby_tribes);
+    if !timewarp {
+        left.retain(|id| !TIMEWARP_HEROES.contains(id));
+    }
     (0..players)
         .map(|_| {
             let mut offered = Vec::with_capacity(per_player);
@@ -446,7 +456,7 @@ pub fn draw_offers(
     dark_gifts: bool,
     rng: &mut Rng,
 ) -> Vec<Vec<HeroId>> {
-    draw_offers_for_tribes(players, per_player, duos, dark_gifts, &[], rng)
+    draw_offers_for_tribes(players, per_player, duos, dark_gifts, true, &[], rng)
 }
 
 /// A fresh state for the Hero Power `p` (`docs/heroes.md` §3.2): at its starting cost, with a use
@@ -1664,6 +1674,25 @@ mod tests {
         assert_eq!(all.len(), unique.len());
         assert!(offers.iter().all(|o| o.len() == OFFER_COUNT));
         assert!(all.iter().all(|&id| !data(id).unwrap().duos_only));
+    }
+
+    #[test]
+    fn timewarp_heroes_need_the_timewarped_tavern() {
+        let offered = |timewarp: bool| -> Vec<HeroId> {
+            let mut rng = Rng::new(3);
+            let n = offerable(false, false).len();
+            draw_offers_for_tribes(n, 1, false, false, timewarp, &[], &mut rng)
+                .into_iter()
+                .flatten()
+                .collect()
+        };
+        let (with, without) = (offered(true), offered(false));
+        for id in TIMEWARP_HEROES {
+            assert!(is_implemented(id), "{id}");
+            assert!(with.contains(&id), "{id}");
+            assert!(!without.contains(&id), "{id}");
+        }
+        assert_eq!(with.len(), without.len() + TIMEWARP_HEROES.len());
     }
 
     #[test]

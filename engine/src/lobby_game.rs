@@ -265,6 +265,7 @@ impl LobbyGame {
                 config.hero_offers,
                 config.duos,
                 config.dark_gifts,
+                config.timewarp,
                 &lobby_tribes,
                 &mut Rng::new(config.seed ^ HERO_SALT),
             )
