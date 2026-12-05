@@ -624,7 +624,9 @@ def test_train_lobby_runs_a_board_school_iteration(tmp_path) -> None:
         ]
     )  # fmt: skip
     (row,) = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
-    assert row["board_games"] == 2 and row["board_stats"] > 0 and row["real_place"] is None and row["turns"] == 4.0
+    # An untrained net's median board on turn 4 can be empty (it is on Patch 37.2's cards, seeds 1 to
+    # 3), so only that the reading is there.
+    assert row["board_games"] == 2 and row["board_stats"] >= 0 and row["real_place"] is None and row["turns"] == 4.0
     assert row["board_alive"] == 1.0
     assert "eval" in row
     _, ckpt = checkpoint.load(run / "latest.pt")
