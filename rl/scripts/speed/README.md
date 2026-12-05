@@ -9,5 +9,6 @@ goes, by net size. Run them from the checkout root with `PYTHONPATH=rl:bots:rl/s
 | `lockstep_sim.py NET LOBBIES` | How much bigger the forward batches would be if each lobby played its own turns instead of waiting for the slowest one. |
 | `fwd_bench.py CAPTURE NET` | The forward pass per row by batch size and net size (1x, 4x, 16x), on the CPU. |
 | `update_bench.py CAPTURE NET` | One PPO epoch on the CPU, split into forward, unpacking and backward. |
-| `device_bench.py CAPTURE NET --device mps` | On a GPU: `ppo_update` as the trainer runs it against the floor (every minibatch already on the device), the same under float16/bfloat16 (`--amp`), and batched inference. |
+| `device_bench.py CAPTURE NET --device mps` | On a GPU: `ppo_update` as the trainer runs it against the floor (every minibatch already on the device), the same under float16/bfloat16 (`--amp`), other bucket counts (`--buckets`), `torch.compile` (`--compile`), and batched inference. |
+| `run_mac_2b.sh [NET]` | Step 2b on the Mac: the GPU update's floor with other bucket counts and under `torch.compile`, about 5 minutes. |
 | `run_mac.sh [NET]` | All of the above on the Mac mini, about 10 minutes, into `runs/speed/<time>/`. Needs the Mac otherwise idle. |

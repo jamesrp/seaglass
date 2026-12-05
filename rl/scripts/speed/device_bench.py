@@ -7,7 +7,9 @@ For each size it reports, per row:
           (no unpacking, no copies, no per-minibatch .item()): what is left once the data path is fixed;
   floor16 the floor under autocast (float16 on MPS, bfloat16 on CUDA), if --amp;
   infer   a no-grad forward at batch sizes 256, 1024 and 4096, rows on the device (a rollout
-          inference server's cost).
+          inference server's cost);
+  buckets the floor with other numbers of length buckets per minibatch, if --buckets;
+  compile the floor under torch.compile, if --compile.
 
     python device_bench.py CAPTURE.pkl CKPT --device mps [--rows 16384] [--sizes 1x,4x,16x] [--amp]
 """
@@ -61,6 +63,10 @@ def main() -> None:
     ap.add_argument("--minibatch", type=int, default=4096)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--amp", action="store_true")
+    ap.add_argument("--buckets", default="", help="also time the floor with these bucket counts, e.g. 1,2,4,16")
+    ap.add_argument("--compile", action="store_true", help="also time the floor under torch.compile")
+    ap.add_argument("--no-ppo", action="store_true", help="skip the trainer's own update (time the floors only)")
+    ap.add_argument("--no-infer", action="store_true", help="skip the inference timings")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     device = torch.device(a.device)
@@ -102,18 +108,20 @@ def main() -> None:
         m.eval()
         opt = torch.optim.Adam(m.parameters(), lr=1e-6)
         print(f"\n{name}: {sum(p.numel() for p in m.parameters())/1e6:.2f}M params")
-        # Warm up (kernel compiles, caches).
-        ppo.ppo_update(m, opt, {**batch, **{k: v[: 2 * a.minibatch] for k, v in batch.items() if torch.is_tensor(v)},
-                                "num_ptr": ptr[: 2 * a.minibatch + 1], "mask_bits": batch["mask_bits"][: 2 * a.minibatch]},
-                       epochs=1, minibatch_size=a.minibatch, target_kl=None)
-        sync(device)
-        t = time.perf_counter()
-        ppo.ppo_update(m, opt, batch, epochs=1, minibatch_size=a.minibatch, target_kl=None)
-        sync(device)
-        t_ppo = time.perf_counter() - t
-        print(f"  ppo     {1e6*t_ppo/a.rows:7.1f} us/row  ({a.rows/t_ppo:7.0f} rows/s)")
+        t_ppo = float("nan")
+        if not a.no_ppo:
+            # Warm up (kernel compiles, caches).
+            ppo.ppo_update(m, opt, {**batch, **{k: v[: 2 * a.minibatch] for k, v in batch.items() if torch.is_tensor(v)},
+                                    "num_ptr": ptr[: 2 * a.minibatch + 1], "mask_bits": batch["mask_bits"][: 2 * a.minibatch]},
+                           epochs=1, minibatch_size=a.minibatch, target_kl=None)
+            sync(device)
+            t = time.perf_counter()
+            ppo.ppo_update(m, opt, batch, epochs=1, minibatch_size=a.minibatch, target_kl=None)
+            sync(device)
+            t_ppo = time.perf_counter() - t
+            print(f"  ppo     {1e6*t_ppo/a.rows:7.1f} us/row  ({a.rows/t_ppo:7.0f} rows/s)")
 
-        def floor(amp: bool) -> float:
+        def floor(amp: bool, net=None) -> float:
             # The forward's index_add mixes a float32 pre-activation with half-precision sources
             # under autocast: cast the source (the model would need the same one-line change).
             orig = torch.Tensor.index_add
@@ -136,7 +144,7 @@ def main() -> None:
                 t = time.perf_counter()
                 for p_, c_, n_, k_, a_, adv_, pl_ in mbs:
                     with torch.autocast(device.type, dtype=dtype, enabled=amp):
-                        logits, values, vlog = m(p_, c_, n_, k_, return_value_logits=True)
+                        logits, values, vlog = (m if net is None else net)(p_, c_, n_, k_, return_value_logits=True)
                         lp = torch.log_softmax(logits.float(), -1)
                         new = lp.gather(1, a_.unsqueeze(-1)).squeeze(-1)
                         ratio = (new + 2.0).exp()
@@ -163,8 +171,21 @@ def main() -> None:
                 print(f"  floor16 {1e6*t16/a.rows:7.1f} us/row  ({a.rows/t16:7.0f} rows/s)  floor/floor16 {t_floor/t16:.2f}x")
             except Exception as e:  # autocast not supported for some op on this device
                 print(f"  floor16 failed: {type(e).__name__}: {e}")
+        # Step 2b: fewer GPU operations. The encoder runs once per length bucket (`BUCKETS` per
+        # minibatch); fewer buckets pad more but launch fewer kernels.
+        for k in [int(x) for x in a.buckets.split(",") if x]:
+            m.BUCKETS = k
+            t = floor(False)
+            print(f"  buckets {k:2d} {1e6*t/a.rows:7.1f} us/row  ({a.rows/t:7.0f} rows/s)  vs floor {t_floor/t:.2f}x")
+        m.__dict__.pop("BUCKETS", None)
+        if a.compile:
+            try:
+                t = floor(False, torch.compile(m, dynamic=True))
+                print(f"  compile {1e6*t/a.rows:7.1f} us/row  ({a.rows/t:7.0f} rows/s)  vs floor {t_floor/t:.2f}x")
+            except Exception as e:
+                print(f"  compile failed: {type(e).__name__}: {str(e)[:300]}")
         with torch.no_grad():
-            for B in (256, 1024, 4096):
+            for B in () if a.no_infer else (256, 1024, 4096):
                 xs = [tuple(x[:B] for x in mb[:4]) for mb in mbs if mb[0].shape[0] >= B]
                 if not xs:
                     continue
