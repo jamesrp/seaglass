@@ -1,0 +1,261 @@
+From 120 lobbies, 172999 searched decisions. Worth: places gained by the action against the net's usual play from the same decision; To best: against the best other candidate (the critic's view).
+
+Minions
+Card                         Tier  Offers   Worth      ±  To best  Best  Bought  Turn
+Crimson Vindicator              6      60  +0.166  0.091   +0.063   35%     90%  12.8
+Utility Drone                   6      93  +0.156  0.041   +0.054   42%     24%  12.8
+Falling Sky Golem               6      57  +0.112  0.042   -0.008   32%     46%  12.4
+Auto Reveille                   6     122  +0.099  0.026   -0.015   25%     12%  11.6
+Ravaging Scorpid                6     174  +0.098  0.021   -0.027   31%      1%  13.0
+Runic Arcanist                  4     294  +0.064  0.015   +0.009   40%     18%  12.4
+Aureate Laureate                1    2283  +0.027  0.004   -0.083   18%     16%   8.6
+Persistent Poet                 4     436  +0.025  0.008   -0.051   21%      5%  12.0
+Heroic Broodmother              6     126  +0.022  0.013   -0.067   13%      2%  12.8
+Blue Whelp                      3    1799  +0.021  0.005   -0.088   13%      4%  10.3
+Nightmare Corroder              4     573  +0.020  0.006   -0.039   17%      5%  13.1
+Hopebringer                     5      37  +0.020  0.010   -0.007   27%     70%  15.7
+Turquoise Skitterer             5     170  +0.018  0.006   -0.036   18%      0%  14.0
+Firescale Hoarder               5      45  +0.016  0.012   -0.016   20%     38%  15.2
+Hackerfin                       5     110  +0.016  0.007   -0.008   25%      4%  16.3
+Felfire Conjurer                5      94  +0.014  0.006   -0.020   15%      3%  16.0
+Shamanic Tidecaller             5     126  +0.012  0.004   -0.027   13%      2%  15.2
+Eternal Summoner                5     103  +0.012  0.011   -0.023   13%      5%  16.5
+Timecap'n Hooktail              3    2716  +0.012  0.004   -0.089   16%      7%  10.9
+Green Volumizer                 2    1877  +0.012  0.004   -0.089   15%     39%   9.9
+Gormling Gourmet                4     591  +0.011  0.004   -0.048   14%     28%  13.0
+Patient Scout                   2    7073  +0.010  0.002   -0.100   11%      4%   9.6
+Mysterious K'Thir               5     101  +0.010  0.004   -0.015   15%      0%  17.3
+Spark Snapper                   5      41  +0.008  0.007   -0.022   20%      7%  16.8
+Shoalfin Mystic                 3    1991  +0.006  0.003   -0.090    8%     16%  10.9
+Costume Enthusiast              5     141  +0.006  0.004   -0.035    3%      2%  16.1
+Gunpowder Courier               4     490  +0.006  0.007   -0.078   10%      6%  13.4
+Turbo Hogrider                  6     115  +0.006  0.010   -0.090    3%      0%  13.7
+Shipwrecked Rascal              5     100  +0.005  0.003   -0.021    1%      0%  17.1
+Blue Volumizer                  2    2030  +0.005  0.003   -0.102   12%     40%   9.6
+Magicfin Mycologist             6     240  +0.004  0.006   -0.088    7%      1%  12.2
+Sewer Lord                      5     138  +0.004  0.005   -0.033    6%      0%  15.0
+Primalfin Lookout               5     110  +0.004  0.004   -0.034    6%      0%  14.8
+Proud Privateer                 5      87  +0.004  0.004   -0.017    5%      0%  17.2
+Elite Navigator                 5      96  +0.004  0.005   -0.021   11%      0%  17.7
+Bile Spitter                    5     133  +0.004  0.003   -0.034    5%      0%  16.2
+Draconic Warden                 5      59  +0.004  0.006   -0.038    0%      0%  15.6
+Kalecgos, Arcane Aspect         5      93  +0.004  0.003   -0.020    0%      0%  15.4
+Rodeo Performer                 5     175  +0.004  0.003   -0.022    5%      1%  16.0
+Annoy-o-Module                  3    1135  +0.003  0.004   -0.100    9%     45%  10.9
+Ship Master Eudora              5      76  +0.003  0.006   -0.021   12%      0%  16.4
+Insatiable Ur'zul               5     115  +0.002  0.004   -0.043    0%      0%  14.5
+Razorfen Flapper                4     428  +0.002  0.005   -0.063   11%     13%  12.7
+Felboar                         5     128  +0.002  0.004   -0.033    3%      5%  16.0
+Brann Bronzebeard               5     219  +0.001  0.003   -0.035    5%      0%  16.0
+Harbinger Aph'lass              5     111  +0.001  0.005   -0.025    6%      0%  16.3
+Drakkari Enchanter              5     240  +0.000  0.005   -0.034    3%      0%  16.0
+Bilgewater Breakout             2    3733  +0.000  0.002   -0.107    7%      3%   9.7
+Amber Guardian                  3    1613  -0.000  0.004   -0.108   11%      5%  10.5
+Mindbender Ghur'sha             5     117  -0.000  0.003   -0.026    1%      0%  16.9
+Silent Deliverer                6      56  -0.001  0.007   -0.093    5%      0%  13.0
+Bronze Timewalker               4     495  -0.001  0.005   -0.085    5%      1%  11.9
+Resourceful Robot               5      39  -0.001  0.013   -0.024   18%     23%  16.3
+De-volition-ist                 5     135  -0.002  0.004   -0.035    1%      0%  15.9
+Lurking Leviathan               5     185  -0.003  0.004   -0.041    4%      0%  14.7
+Ghastcoiler                     5     178  -0.003  0.005   -0.044    4%      0%  14.6
+Humon'gozz                      4    1048  -0.003  0.003   -0.066    5%     17%  12.9
+Cataclysmic Harbinger           5     192  -0.003  0.003   -0.035    1%      0%  16.3
+Holy Vanguard                   4    1085  -0.003  0.004   -0.070   10%     23%  12.6
+Conveyor Construct              4     249  -0.004  0.008   -0.121   10%      6%  13.5
+Leeroy the Reckless             5     244  -0.004  0.003   -0.039    1%      0%  15.8
+Rescue Bot                      3    1715  -0.004  0.004   -0.101    8%      2%  10.8
+N'raqi Sapper                   5     133  -0.004  0.005   -0.040    2%      0%  16.0
+Young Murk-Eye                  6     213  -0.004  0.007   -0.113    2%      0%  11.9
+Nadina the Red                  6     322  -0.005  0.006   -0.109    5%      0%  13.2
+Red Volumizer                   2    2347  -0.005  0.003   -0.111   10%     29%   9.6
+Devilish Distractor             5      96  -0.005  0.004   -0.037    0%      0%  15.5
+Air Revenant                    5     116  -0.005  0.006   -0.045    2%      0%  15.7
+Glambot                         4     443  -0.005  0.003   -0.077    3%      0%  13.4
+Goldrinn, the Great Wolf        5     168  -0.005  0.004   -0.040    2%      0%  15.4
+Sewer Escapee                   5      92  -0.007  0.005   -0.040    1%      0%  15.4
+Bonker                          4     711  -0.007  0.007   -0.076    3%      0%  12.1
+Tarecgosa                       2    2816  -0.007  0.003   -0.122    7%      3%   9.2
+Bigwig Bandit                   4     652  -0.007  0.004   -0.077    5%      0%  12.9
+Cage Gnawer                     4     875  -0.008  0.004   -0.079    5%      0%  12.6
+Enterprising Escapee            5      94  -0.008  0.007   -0.034    1%      0%  16.2
+Dark Puppeteer                  6     160  -0.008  0.007   -0.087    4%      1%  12.7
+Deft Deserter                   5     108  -0.008  0.004   -0.044    1%      0%  14.6
+N'raqi Frostcaller              5     128  -0.008  0.005   -0.048    1%      0%  16.5
+Maritime Extortionist           4     598  -0.009  0.005   -0.105    5%      0%  12.9
+Heroic Underdog                 4    1352  -0.009  0.002   -0.083    7%      0%  12.1
+Fetid Corroder                  3    2236  -0.009  0.003   -0.119    7%      3%  10.4
+Twisted Wrathguard              6     151  -0.009  0.009   -0.146    1%      1%  11.4
+Leyline Surfacer                4     598  -0.009  0.004   -0.088    4%      0%  12.3
+Faceless Converter              5     130  -0.010  0.007   -0.064    0%      0%  17.5
+Sanguine Champion               6     127  -0.010  0.008   -0.096    2%      9%  13.4
+Gatekeeper Amalgam              6     250  -0.010  0.007   -0.085    4%      6%  12.9
+Elemental of Surprise           6      96  -0.011  0.009   -0.088    2%      0%  13.9
+Snarky Shark                    4     853  -0.011  0.004   -0.077    3%      0%  12.5
+En-Djinn Blazer                 4     574  -0.011  0.005   -0.081    2%      0%  12.5
+Eternal Tycoon                  5     184  -0.011  0.005   -0.064    1%      0%  15.3
+Lichling Hoarder                5     125  -0.011  0.007   -0.117    1%      0%  15.7
+Blade Collector                 4     585  -0.011  0.005   -0.071   15%      2%  13.0
+Sanguine Refiner                5     146  -0.011  0.005   -0.048    0%      1%  16.0
+Azsharan Cutlassier             3    2048  -0.011  0.003   -0.095   11%     17%  11.5
+Hooktusk, Master Marauder       6      91  -0.011  0.015   -0.171    5%      0%  13.0
+Barrier Banshee                 5     105  -0.012  0.008   -0.050    1%      0%  14.7
+Sky Admiral Rogers              6     112  -0.012  0.008   -0.137    3%      0%  12.3
+Tavern Tempest                  4     562  -0.012  0.004   -0.064    4%      0%  12.9
+Nightmare Par-tea Guest         5     186  -0.013  0.005   -0.052    1%      6%  15.8
+Hot-Air Surveyor                5      73  -0.013  0.005   -0.043    1%      0%  15.7
+The Shadow of Doubt             6     179  -0.014  0.007   -0.128    1%      0%  13.0
+Living Azerite                  5      98  -0.014  0.009   -0.066    0%      0%  16.0
+Enchanted Sentinel              4     394  -0.014  0.005   -0.063    1%      2%  13.3
+Twilight Tidehunter             4     844  -0.014  0.003   -0.079    2%      0%  12.3
+Geomagus Roogug                 4     580  -0.014  0.005   -0.103    4%      2%  12.2
+Bronze Warden                   2    2014  -0.015  0.003   -0.122    5%      8%   9.7
+Prosthetic Hand                 3    3146  -0.016  0.002   -0.111    7%     22%  10.7
+Titus Rivendare                 5     182  -0.016  0.004   -0.049    0%      0%  15.4
+Sky-hatch Runaway               4     587  -0.016  0.003   -0.083    1%      0%  12.0
+Auto Accelerator                3    1736  -0.016  0.003   -0.116    5%      5%  10.8
+Flaming Enforcer                4    1053  -0.016  0.003   -0.092    6%      2%  12.4
+Bramble Tunneler                4     605  -0.016  0.005   -0.096    2%      0%  12.7
+Forsaken Weaver                 6     182  -0.017  0.007   -0.112    1%      0%  12.5
+Sin'dorei Straight Shot         4    1509  -0.017  0.002   -0.086    2%      0%  12.4
+Wandering Willbreaker           2    3735  -0.017  0.002   -0.134    4%      0%   9.5
+Ichoron the Protector           4     717  -0.018  0.004   -0.088    3%      0%  12.9
+Greedy Conniver                 3    2195  -0.018  0.003   -0.109    3%      0%  11.1
+Balinda Stonehearth             6     282  -0.018  0.006   -0.140    4%      0%  12.2
+Unbound Tempest                 6     130  -0.019  0.007   -0.102    3%      0%  13.3
+Lovesick Balladist              4     607  -0.019  0.004   -0.100    2%      0%  12.4
+Southsea Busker                 1    4098  -0.019  0.002   -0.124    5%      1%   8.7
+Firelands Fugitive              5      83  -0.020  0.009   -0.104    1%      0%  14.3
+Imposing Percussionist          4     683  -0.020  0.004   -0.106    1%      0%  11.8
+Boom-in-a-Box                   4    1379  -0.020  0.003   -0.094    5%      0%  12.2
+Deadly Spore                    3    4034  -0.020  0.002   -0.121    5%      1%  10.7
+Faceless Operative              4     673  -0.020  0.004   -0.089    3%      0%  12.6
+Cord Puller                     1    2235  -0.020  0.004   -0.123   10%     15%   8.6
+Victorious Geomant              6     140  -0.021  0.010   -0.104    1%      1%  13.7
+Iron Groundskeeper              3    4845  -0.021  0.002   -0.120    3%      0%  10.5
+Snare Trapper                   4     704  -0.021  0.004   -0.095    0%      0%  12.6
+Vicious Mindslasher             3    2196  -0.021  0.003   -0.122    4%      0%  10.6
+Mechagnome Interpreter          2    2420  -0.021  0.004   -0.133    7%      9%   9.9
+Tortollan Blue Shell            4    1435  -0.022  0.002   -0.092    1%      0%  12.3
+Drone Duplicator                4     389  -0.022  0.004   -0.086    1%      1%  13.2
+Tichondrius                     5     137  -0.022  0.008   -0.053    0%      0%  14.4
+Drustfallen Butcher             5     132  -0.022  0.011   -0.153    0%      0%  15.9
+Roaring Recruiter               3    1813  -0.022  0.003   -0.119    2%      0%  10.4
+Scarlet Survivor                1    3062  -0.023  0.003   -0.131    7%      6%   8.4
+Murcules                        2    4251  -0.023  0.002   -0.129    6%      0%   9.3
+Razorfen Vineweaver             5     111  -0.023  0.008   -0.073    0%      0%  16.0
+Ashen Corruptor                 4     670  -0.023  0.004   -0.106    1%      0%  12.3
+Zoatroid                        1    4007  -0.023  0.002   -0.144    4%      0%   8.3
+Choral Mrrrglr                  6     231  -0.024  0.007   -0.134    2%      0%  12.8
+Dark Paradox                    4    1357  -0.024  0.003   -0.101    4%      0%  12.2
+Air Baller                      4     627  -0.024  0.004   -0.091    0%      0%  12.9
+Snazzy Phantom                  6     159  -0.025  0.008   -0.099    1%      0%  14.5
+Trapped Clapper                 3    2019  -0.025  0.004   -0.129    5%      2%  10.0
+Headhunter Gryphon              4     746  -0.025  0.004   -0.096    1%      0%  12.2
+Relentless Deflector            3    1822  -0.025  0.004   -0.126    3%      2%  10.9
+Refreshing Anomaly              4     581  -0.025  0.004   -0.099    0%      0%  12.4
+Banana Slamma                   4     833  -0.025  0.003   -0.109    1%      0%  11.9
+Veteran Brigand                 6     126  -0.025  0.011   -0.119    2%      7%  13.3
+Sellemental                     2    3452  -0.025  0.002   -0.129    3%      0%   9.4
+Very Hungry Winterfinner        2    4260  -0.026  0.002   -0.143    3%      0%   9.3
+Hoarding Hyena                  4     799  -0.026  0.003   -0.103    0%      0%  12.3
+Kelp Keeper                     4     844  -0.026  0.004   -0.095    2%      0%  12.2
+Treasure Parrot                 3    3826  -0.027  0.002   -0.123    3%      0%  10.5
+Ominous Seer                    1    4108  -0.027  0.002   -0.141    4%      0%   8.1
+Unwilling Slacker               3    2035  -0.027  0.003   -0.135    3%      0%  10.7
+Gem Rat                         3    1872  -0.028  0.003   -0.116    4%      2%  11.0
+Maw Caster                      4     814  -0.028  0.004   -0.096    0%      0%  13.0
+Gearfin                         4     983  -0.028  0.003   -0.104    1%      0%  12.4
+Lullabot                        1    3802  -0.029  0.003   -0.141    4%      2%   8.6
+Thorned Trailblazer             3    1753  -0.029  0.003   -0.123    2%      0%  10.8
+Tyrael                          6     262  -0.029  0.006   -0.099    0%      0%  13.7
+Clever Castaway                 2    3394  -0.029  0.003   -0.129    4%      3%   9.9
+Malchezaar, Prince of Dance     3    2362  -0.030  0.003   -0.140    2%      0%  10.1
+Locked-up Mutineer              3    2106  -0.030  0.003   -0.136    3%      0%  10.6
+Crater Miner                    2    3321  -0.031  0.002   -0.140    3%      3%   9.5
+Sly Infiltrator                 3    2124  -0.031  0.003   -0.144    1%      0%  10.4
+Eredar Escapist                 6     142  -0.031  0.008   -0.125    0%      0%  11.7
+Snow Baller                     2    3510  -0.031  0.002   -0.143    2%      0%   9.4
+Friendly Geist                  4     825  -0.032  0.003   -0.092    1%      0%  12.8
+Electric Synthesizer            2    2734  -0.032  0.003   -0.141    3%      5%   9.6
+Accord-o-Tron                   3    1568  -0.032  0.003   -0.135    2%     18%  10.7
+Surfing Sylvar                  2    4614  -0.033  0.002   -0.137    6%      0%   9.7
+Bream Counter                   4     716  -0.034  0.004   -0.100    1%      0%  12.4
+Hired Mount                     3    1933  -0.034  0.003   -0.148    1%      1%  10.2
+Fruit Vendor                    3    4164  -0.034  0.002   -0.134    3%      4%  10.7
+Intrepid Botanist               2    7020  -0.035  0.002   -0.139    5%      9%  10.0
+Living Prison                   4     642  -0.035  0.004   -0.101    0%      0%  12.4
+Parasitic Fleshling             4     684  -0.035  0.005   -0.105    2%      0%  12.7
+Suspicious Prisonguard          1    7213  -0.036  0.002   -0.145    5%     10%   9.1
+Tad                             2    3931  -0.036  0.002   -0.142    1%      0%   9.2
+Abyssal Envoy                   3    1962  -0.036  0.003   -0.144    2%      0%  10.6
+Devout Hellcaller               3    2340  -0.037  0.003   -0.136    2%      0%  10.3
+Wolf Pup                        3    2378  -0.038  0.003   -0.138    3%      0%  10.5
+Fearless Foodie                 3    2085  -0.038  0.003   -0.130    1%      2%  11.0
+Cutthroat K'Thir                4     785  -0.038  0.004   -0.120    1%      0%  12.3
+Glim Guardian                   1    3460  -0.038  0.003   -0.149    2%      1%   8.3
+Trench Fighter                  3    2206  -0.039  0.003   -0.136    2%      1%  10.5
+Lurking Lionfish                2    3940  -0.039  0.002   -0.153    2%      2%   9.3
+Soulkeeping Jailer              4     716  -0.039  0.004   -0.115    0%      0%  12.2
+Imp-lusionist                   4     554  -0.039  0.005   -0.118    1%      0%  11.7
+Bubble Gunner                   1    4861  -0.040  0.002   -0.148    2%      0%   8.6
+Wildfire Elemental              3    2238  -0.040  0.003   -0.139    2%      0%  10.7
+Mindbending Recruiter           4     785  -0.041  0.006   -0.130    1%      0%  12.5
+Laboratory Assistant            2    3518  -0.043  0.002   -0.152    2%      1%   9.1
+Disguised Graverobber           3    4765  -0.044  0.002   -0.143    0%      0%  10.6
+Plaguerunner                    4     872  -0.045  0.005   -0.113    1%      0%  12.6
+Mangled Bandit                  3    2455  -0.047  0.003   -0.147    0%      0%  10.5
+Forest Rover                    2    3974  -0.047  0.002   -0.162    1%      0%   9.2
+Ultraviolet Ascendant           6     140  -0.048  0.011   -0.149    3%      0%  12.3
+Roadboar                        2    3381  -0.049  0.002   -0.155    2%      1%   9.4
+Sacrificial Wrathguard          4     583  -0.050  0.006   -0.144    1%      1%  11.9
+Razorfen Geomancer              1    3916  -0.050  0.002   -0.161    1%      1%   8.5
+Waveling                        3    2220  -0.051  0.003   -0.148    1%      0%  10.7
+Fire Baller                     2    3472  -0.051  0.003   -0.158    1%      0%   9.4
+Dead Bellringer                 4     840  -0.051  0.005   -0.120    0%      0%  12.5
+Deathstrider                    6     167  -0.053  0.009   -0.148    0%      0%  12.6
+Diremuck Forager                3    2671  -0.053  0.003   -0.158    1%      0%  10.4
+Crackling Cyclone               1    3863  -0.054  0.002   -0.165    2%      3%   8.6
+Tasty Lobster                   3    2551  -0.054  0.003   -0.157    0%      0%  10.4
+Humming Bird                    2    3812  -0.056  0.003   -0.172    2%      0%   9.1
+Dune Dweller                    1    4121  -0.057  0.002   -0.167    1%      0%   8.5
+Cadaver Caretaker               3    2756  -0.058  0.003   -0.152    1%      0%  10.6
+Mind Muck                       2    3500  -0.058  0.003   -0.170    0%      0%   9.1
+Flittering Bat                  1    4794  -0.058  0.002   -0.173    1%      0%   8.4
+Joyous                          1    4406  -0.058  0.003   -0.178    2%      0%   8.5
+Prodigious Tusker               2    3496  -0.059  0.003   -0.165    0%      1%   9.6
+Drifting Sacrifice              3    2081  -0.062  0.004   -0.167    2%      0%  10.5
+Decoy Conjurer                  2    7476  -0.065  0.002   -0.178    0%      0%   9.2
+Soul Rewinder                   2    3796  -0.066  0.003   -0.173    0%      0%   9.1
+Sprightly Scarab                3    2572  -0.066  0.003   -0.175    0%      0%  10.4
+Flighty Scout                   1    5086  -0.067  0.002   -0.177    1%      0%   8.3
+Underrot Spawn                  2    4074  -0.067  0.003   -0.181    2%      0%   9.3
+Handless Forsaken               3    2869  -0.069  0.003   -0.165    0%      0%  10.7
+Mummifier                       3    2424  -0.070  0.003   -0.171    1%      1%  10.7
+Buzzing Vermin                  1    4527  -0.072  0.002   -0.186    1%      1%   8.4
+Deathly Striker                 6     163  -0.077  0.011   -0.170    0%      0%  13.2
+Nerubian Deathswarmer           2    4297  -0.079  0.003   -0.190    0%      0%   9.2
+Eternal Knight                  2    3641  -0.080  0.004   -0.193    3%      3%   9.3
+Wrath Weaver                    1    4279  -0.086  0.003   -0.197    0%      0%   8.4
+Risen Rider                     1    4683  -0.089  0.003   -0.202    1%      1%   8.7
+Scarlet Skull                   2    4525  -0.093  0.003   -0.206    0%      0%   9.3
+Tusked Camper                   1    4100  -0.096  0.003   -0.210    0%      0%   8.5
+Brain Rotter                    2    3804  -0.096  0.003   -0.207    0%      0%   9.3
+Harmless Bonehead               1    5031  -0.109  0.003   -0.221    0%      0%   8.6
+
+Other actions
+Action               Offers   Worth      ±  To best  Best  Bought  Turn
+Hero power            32016  +0.145  0.003   -0.042   34%      0%   9.4
+Play                 613504  +0.005  0.000   -0.103    6%     10%  10.0
+Activate             109916  +0.003  0.001   -0.121    9%      5%   7.9
+Upgrade from Tier 5    1420  -0.014  0.004   -0.060   18%     14%  14.4
+Refresh              120093  -0.021  0.000   -0.122   10%     27%   9.5
+Play on shop          20085  -0.032  0.001   -0.113    0%      0%   8.1
+End turn             123064  -0.046  0.001   -0.133   16%     10%   9.2
+Upgrade from Tier 4   10269  -0.050  0.002   -0.118    8%      3%  12.3
+Upgrade from Tier 2   10311  -0.059  0.003   -0.188   12%      9%   6.8
+Upgrade from Tier 1    2705  -0.060  0.003   -0.183    6%     35%   3.0
+Upgrade from Tier 3   29190  -0.061  0.002   -0.166    8%      2%  10.2
+Choose discover       30524  -0.121  0.003   -0.078   35%     37%   8.2
+Dark discovery        16023  -0.178  0.004   -0.300   13%     18%   5.8
+Sell                 632145  -0.208  0.001   -0.301    5%      2%   9.9
+Choose trinket         7882  -0.512  0.013   -0.396   25%     25%   7.4

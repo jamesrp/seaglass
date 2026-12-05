@@ -1,0 +1,14 @@
+params: 176265
+
+64 lobbies in 14.39s (4.45 lobbies/s), mean turns 17.1, learner decisions 58996 (922/lobby)
+  act_batch[opp]              6.05s  42.0%  calls    5497    1100.9 us/call
+  forward[opp]                5.86s  40.7%  calls    5497    1066.4 us/call
+  act_batch[learner]          5.26s  36.6%  calls    1188    4430.6 us/call
+  forward[learner]            5.14s  35.7%  calls    1188    4327.2 us/call
+  encode                      1.40s   9.7%  calls  107531      13.0 us/call
+  apply(engine step)          0.32s   2.2%  calls  104433       3.1 us/call
+  mask                        0.23s   1.6%  calls  107531       2.1 us/call
+  record                      0.14s   1.0%  calls   58996       2.4 us/call
+  bot.act                     0.07s   0.5%  calls    3229      20.8 us/call
+  batch[learner]: calls 1188, mean rows 49.7, median 6, rows total 58996, share of calls with <=8 rows 0.54
+  batch[opp]: calls 5497, mean rows 8.8, median 4, rows total 48535, share of calls with <=8 rows 0.64

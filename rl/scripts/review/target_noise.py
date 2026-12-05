@@ -14,8 +14,11 @@ the rest, which a student could close. It also prints one search against the mea
 against another search, how often two searches pick the same action, how often a search picks the
 network's first choice, and how often the mean of the searches has it on top.
 
-    NET=ckpt python target_noise.py SEED0 N OUT.json [--turn 10] [--decisions 10] [--reps 4]
+    NET=ckpt python target_noise.py SEED0 N OUT.json [--turn 10] [--decisions 10] [--reps 4] [--spec FIELD=VALUE,...]
     python target_noise.py --summary A.json [B.json ...]
+
+`--spec` changes fields of the search (`ladder.spec_with`): `value=critic,lines=false,sims=16` is the
+search with no lines, the critic scoring the state after each root action.
 """
 
 import json
@@ -57,6 +60,10 @@ def run(argv):
     opts.school_buys = "own"
     play.limit_buys = capture
     spec = SearchSpec(top_m=8, sims=32, temperature=0.0, horizon="end", value="judge", gumbel_noise=True)
+    if "--spec" in argv:
+        from seaglass_rl.ladder import spec_with
+
+        spec = spec_with(spec, opt("--spec", ""))
     rust = features.rust_encoder() if opts.rust_encoder else None
     reposition, freeze = search.shopping_flags(opts)
     rows = []

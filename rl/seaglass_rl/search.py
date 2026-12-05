@@ -35,6 +35,14 @@ turn, its board's strength is measured, and the model's judge (`judge.py`, `mode
 and the state the turn ended in into the strength it expects some turns on. The lines of the
 look-ahead each sample one future; the judge is trained on many, so it scores a state the same way
 every time.
+
+Or no lines at all (`SearchSpec.lines = False`): a root action is scored by the critic's value of the
+state right after it, the shopping decision it leaves (`arranging=False`; End Turn by the end-of-turn
+state, as a line's end is). The critic was trained on exactly such states, with the policy playing on
+from them, so this is the policy's own one-step improvement: Q(s, a) = V(the state after a), with
+nothing sampled but the action's own luck (a refresh, a Discover), which the samples of the halving
+average. It costs one forward row per different state, where a line costs one per action to the
+turn's end.
 """
 
 from __future__ import annotations
@@ -49,8 +57,18 @@ import seaglass
 import torch
 
 from . import features, strength
-from .actions import ACTION_KIND_IDS, ACTION_KINDS, ACTION_SPACE_SIZE, END_TURN_INDEX, action_from_index, action_mask
+from .actions import (
+    ACTION_KIND_IDS,
+    ACTION_KINDS,
+    ACTION_SPACE_SIZE,
+    ACTION_TO_INDEX,
+    END_TURN_INDEX,
+    MAX_SHOP,
+    action_from_index,
+    action_mask,
+)
 from .features import encode_observation
+from .transformer import SHOP_OFFSET
 
 if TYPE_CHECKING:
     from .play import PlayOptions
@@ -116,9 +134,24 @@ class SearchSpec:
     # Which of the search's picks are made. "all": every one. Where the pick is not the policy's first
     # choice, "place" makes it only if both play a card (the same card to another place, or another
     # card first) and "other" only if they do not (another purchase, sale, refresh, Discover or end
-    # of the turn); otherwise the policy's first choice is made. "none": always the first choice.
+    # of the turn); otherwise the policy's first choice is made. "power": only a pick that uses the
+    # Hero Power. "none": always the first choice.
     # The search runs the same either way: this splits its gain by the kind of decision it changes.
     accept: str = "all"
+    # Cards kept among the candidates (card indices as in `slot_card_ids`): where one is in the shop and
+    # can be bought, its Buy action counts at the root as if the policy rated it with its first choice,
+    # in the choice of candidates, in the halving and in the improved policy. So the search tries the
+    # card and the critic decides: it is picked where its state is valued as high as the best other
+    # one's, and the policy is taught to buy it there. For cards the policy has stopped buying, whose
+    # own logit would keep them out of every search (`train_search --explore-quota`).
+    keep_cards: tuple[int, ...] = ()
+    # False: no lines. Each sample of a root action is the state right after it (in its own belief
+    # Tavern, so a refresh or a Discover is sampled), scored by the critic as the shopping decision
+    # it is; End Turn is scored by the end-of-turn state, as a line's end. `sims` is then the samples
+    # per decision, split as the lines are. A root action whose first two samples leave the same state
+    # has no luck in it: its other samples are counted without being played. The critic judges, and
+    # the turn is scored as it ends (`value` "critic", `horizon` "end").
+    lines: bool = True
 
     def __post_init__(self) -> None:
         if self.top_m < 1 or self.sims < 1 or self.max_line < 1 or self.ahead < 1:
@@ -127,8 +160,8 @@ class SearchSpec:
             raise ValueError("temperature must be >= 0")
         if self.horizon not in ("end", "next_start", "next_end"):
             raise ValueError(f"horizon must be end, next_start or next_end, not {self.horizon!r}")
-        if self.accept not in ("all", "place", "other", "none"):
-            raise ValueError(f"accept must be all, place, other or none, not {self.accept!r}")
+        if self.accept not in ("all", "place", "other", "power", "none"):
+            raise ValueError(f"accept must be all, place, other, power or none, not {self.accept!r}")
         if self.value not in ("critic", "strength", "judge"):
             raise ValueError(f"value must be critic, strength or judge, not {self.value!r}")
         if self.value == "strength" and self.horizon == "next_start":
@@ -139,6 +172,17 @@ class SearchSpec:
             raise ValueError("future_plans is for lines that play on past this turn and are scored by strength")
         if self.value == "judge" and self.horizon != "end":
             raise ValueError("the judge reads a line as its turn ends and looks ahead itself: the horizon is end")
+        if not self.lines and (self.value != "critic" or self.horizon != "end"):
+            raise ValueError("without lines the critic scores the state after each root action: value critic, horizon end")
+
+
+_BUY = [ACTION_TO_INDEX[("buy", s, None)] for s in range(MAX_SHOP)]
+
+
+def kept_buys(card_ids: np.ndarray, mask: np.ndarray, keep: "set[int] | frozenset[int] | tuple[int, ...]") -> list[int]:
+    """The legal Buy actions whose shop card is one of `keep` (`SearchSpec.keep_cards`), from a
+    decision's `slot_card_ids` and action mask."""
+    return [a for s, a in enumerate(_BUY) if mask[a] and int(card_ids[SHOP_OFFSET + s]) in keep]
 
 
 @dataclass
@@ -554,13 +598,21 @@ def search_coroutine(
         action = int(_sample(logits_t, spec.temperature, rng)[0])
         return result(action, prior, {}, {}, 0, v0)
 
-    # The candidates: the top `top_m` legal actions by Gumbel noise + logit.
+    # The candidates: the top `top_m` legal actions by Gumbel noise + logit. A kept card's Buy counts
+    # with the first choice's logit (`SearchSpec.keep_cards`), here, in the halving and in the target.
+    rated = logits
+    kept = kept_buys(enc[1], mask, spec.keep_cards) if spec.keep_cards else []
+    if kept:
+        rated = logits.copy()
+        rated[kept] = np.maximum(rated[kept], logits[legal].max())
     g = rng.gumbel(size=ACTION_SPACE_SIZE) if spec.gumbel_noise else np.zeros(ACTION_SPACE_SIZE)
-    base = g + logits
+    base = g + rated
     order = legal[np.argsort(-base[legal], kind="stable")]
     cands = [int(a) for a in order[: spec.top_m]]
     q_sum = {a: 0.0 for a in cands}
     visits = {a: 0 for a in cands}
+    # Without lines: the samples of each candidate accounted for (played, or counted as settled).
+    taken = {a: 0 for a in cands}
     lines_run = 0
     measured = spec.value in ("strength", "judge")
     # The strength that scores 0: the geometric mean of the first phase's lines.
@@ -569,9 +621,83 @@ def search_coroutine(
     def mean_q(a: int) -> float:
         return q_sum[a] / visits[a] if visits[a] else 0.0
 
+    # Without lines: the critic's value of each state seen in this search (by its encoding's bytes),
+    # the state each candidate's first sample left, and the value of a candidate whose first two
+    # samples left the same state.
+    seen: dict[bytes, float] = {}
+    first_state: dict[int, bytes] = {}
+    settled: dict[int, float] = {}
+    # The belief Tavern of each sample index: every candidate's sample j starts from a copy of it (a
+    # copy keeps the luck, and costs a ninth of making the belief again).
+    beliefs: dict[int, Any] = {}
+
+    def after(a: int, j: int) -> _Line:
+        """Sample `j` of root action `a`: the state right after it, in the belief Tavern of seed `j`."""
+        if j not in beliefs:
+            beliefs[j] = game.belief_tavern(p, seed=_mix(spec.seed, seed, j) & (2**63 - 1))
+        tavern = beliefs[j].copy()
+        line = _Line(a, tavern, j)
+        if a == END_TURN_INDEX:
+            _turn_over(line, rust, ctx, spec, seed, curve=curve)
+            return line
+        act = action_from_index(a)
+        line.steps = 1
+        if tavern.is_legal(act) and tavern.step(act):
+            _turn_over(line, rust, ctx, spec, seed, ended=True, curve=curve)  # the engine ended the turn
+        else:
+            line.end_enc = features.fast_encode_tavern(rust, tavern, ctx, False)
+        return line
+
+    def score_states(lines: list[_Line]) -> Generator[ForwardRequest, ForwardResult, int]:
+        """The critic's value of each sample's state: one forward over the states this search has not
+        seen (an action with no luck in it leaves every sample in the same one). Returns the forwards."""
+        keys = [b"".join(x.tobytes() for x in ln.end_enc) for ln in lines]
+        fresh: dict[bytes, tuple] = {}
+        for key, ln in zip(keys, lines):
+            if key not in seen:
+                fresh.setdefault(key, ln.end_enc)
+        if fresh:
+            only_end = np.zeros(ACTION_SPACE_SIZE, dtype=np.bool_)
+            only_end[END_TURN_INDEX] = True
+            _, vals = yield _request(model_name, list(fresh.values()), [only_end] * len(fresh))
+            seen.update(zip(fresh, (float(v) for v in vals.numpy())))
+        for key, ln in zip(keys, lines):
+            ln.score = seen[key]
+            if ln.j == 0:
+                first_state[ln.cand] = key
+            elif ln.j == 1 and first_state.get(ln.cand) == key:
+                settled[ln.cand] = ln.score
+        return 1 if fresh else 0
+
     alive = list(cands)
     for left, per in line_budget(spec, len(cands)):
         assert left == len(alive)
+        if not spec.lines:
+            # Each candidate's samples up to its second first: they tell whether it has luck in it.
+            # Then the rest, for those that have; the others' are counted at the value found.
+            for probing in (True, False):
+                lines = []
+                for a in alive:
+                    if a in settled:
+                        continue
+                    top = visits[a] + per if not probing else min(visits[a] + per, 2)
+                    lines += [after(a, j) for j in range(taken[a], top)]
+                    taken[a] = max(taken[a], top)
+                if lines:
+                    forwards += yield from score_states(lines)
+                    for ln in lines:
+                        q_sum[ln.cand] += ln.score
+                    lines_run += len(lines)
+            for a in alive:
+                if a in settled:
+                    q_sum[a] += settled[a] * (visits[a] + per - taken[a])
+                    taken[a] = visits[a] + per
+                visits[a] += per
+            max_n = max(visits.values())
+            scores = {a: base[a] + float(_sigma(mean_q(a), max_n, spec)) for a in alive}
+            alive.sort(key=lambda a: -scores[a])
+            alive = alive[: (len(alive) + 1) // 2]
+            continue
         lines: list[_Line] = []
         for a in alive:
             for i in range(per):
@@ -630,13 +756,18 @@ def search_coroutine(
     action = alive[0]
     first = int(legal[np.argmax(logits[legal])])
     if spec.accept != "all" and action != first:
-        place = action_from_index(action).kind == "play" and action_from_index(first).kind == "play"
-        if spec.accept == "none" or place != (spec.accept == "place"):
+        kind = action_from_index(action).kind
+        if spec.accept == "power":
+            made = kind in ("hero_power", "hero_power_2")
+        else:
+            place = kind == "play" and action_from_index(first).kind == "play"
+            made = spec.accept != "none" and place == (spec.accept == "place")
+        if not made:
             action = first
     q = {a: mean_q(a) for a in cands if visits[a]}
     n = {a: visits[a] for a in cands if visits[a]}
     # A measured Q is against the decision's own lines: the actions not tried are worth their mean.
-    target, vmix = completed_policy(logits, legal, 0.0 if measured else v0, q, n, spec)
+    target, vmix = completed_policy(rated, legal, 0.0 if measured else v0, q, n, spec)
     return result(action, target, q, n, lines_run, vmix)
 
 

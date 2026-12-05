@@ -126,22 +126,22 @@ class BattlegroundsMLP(nn.Module):
         num_flat = slot_num_feats.flatten(start_dim=1)
         x = torch.cat([player_vec, emb, num_flat], dim=-1)
         h = self.trunk(x)
-        logits = self.actor(h)
+        logits = self.actor(h).float()  # float32 under autocast too
         if action_mask is not None:
             if self.kind_prior:
                 counts = action_mask.float() @ self.kind_onehot  # (B, kinds)
                 per_action = counts @ self.kind_onehot.T  # (B, actions)
                 logits = logits - torch.log(per_action.clamp(min=1.0))
             logits = logits.masked_fill(~action_mask, -1e9)
-        out = self.critic(h)
+        out = self.critic(h).float()
         if self.value_places > 0:
-            value = torch.softmax(out, dim=-1) @ self.value_atoms
+            value = (torch.softmax(out, dim=-1) @ self.value_atoms).float()  # the matmul is bf16 under autocast
             value_logits = out
         else:
             value = out.squeeze(-1)
             value_logits = None
         if return_aux:
-            return logits, value, value_logits, (self.aux(h) if self.aux_heads > 0 else None)
+            return logits, value, value_logits, (self.aux(h).float() if self.aux_heads > 0 else None)
         if return_value_logits:
             return logits, value, value_logits
         return logits, value
