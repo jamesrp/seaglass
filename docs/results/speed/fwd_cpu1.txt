@@ -1,0 +1,28 @@
+15062 rows; non-empty slots mean 25.8, p50 26, p90 34, max 43; legal actions mean 16.6
+
+1x 64x3 (L2): 0.18M params
+  B=    1:     0.38 ms/call     378.5 us/row
+  B=    4:     0.67 ms/call     166.8 us/row
+  B=   16:     1.86 ms/call     116.5 us/row
+  B=   64:     6.01 ms/call      93.9 us/row
+  B=  256:    21.44 ms/call      83.8 us/row
+  B= 1024:    85.38 ms/call      83.4 us/row
+  B= 4096:   384.05 ms/call      93.8 us/row
+
+4x 128x4: 0.70M params
+  B=    1:     0.49 ms/call     485.5 us/row
+  B=    4:     1.01 ms/call     251.3 us/row
+  B=   16:     2.79 ms/call     174.1 us/row
+  B=   64:     9.67 ms/call     151.1 us/row
+  B=  256:    34.46 ms/call     134.6 us/row
+  B= 1024:   143.29 ms/call     139.9 us/row
+  B= 4096:   627.20 ms/call     153.1 us/row
+
+16x 256x6: 3.61M params
+  B=    1:     1.07 ms/call    1074.4 us/row
+  B=    4:     2.68 ms/call     670.8 us/row
+  B=   16:     8.46 ms/call     528.8 us/row
+  B=   64:    29.61 ms/call     462.7 us/row
+  B=  256:   111.97 ms/call     437.4 us/row
+  B= 1024:   485.69 ms/call     474.3 us/row
+  B= 4096:  2023.21 ms/call     493.9 us/row

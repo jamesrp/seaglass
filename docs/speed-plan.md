@@ -10,18 +10,29 @@ what remains unknown until the Mac mini is measured. The scripts are in
 
 ## Short Answer
 
-- **Today's net (0.18M parameters) can go about 2.5 to 3 times faster per iteration.** Two changes
-  give about 2 times of that: play the next games while the update runs, and stop the update from
-  preparing its data on the CPU.
-- **A 4x net (0.70M) can then train at about today's speed per iteration.** Without these changes
-  it is about 2 to 3 times slower.
-- **A 16x net (3.6M) is limited by the Mac mini's GPU.** Even with a perfect pipeline the
-  estimate is 1.5 to 2.5 minutes per 256-lobby iteration, against 31 seconds today for the small
-  net and 3 to 6 minutes for a 16x net on today's code. At that size
-  Max's RTX, or a rented GPU, is where the engineering pays.
+Measured on the Mac mini on 2026-12-05 ([Mac Results](#mac-results-2026-12-05)). It is an Apple M4
+with 4 performance cores, 6 efficiency cores, a 10-core GPU and 16 GB. One 256-lobby, 1-epoch
+iteration costs:
 
-The Mac numbers in this section are estimates. They come from cloud measurements, the known Mac
-timings, and arithmetic counts. A 10-minute benchmark on the Mac (step 0) replaces them.
+| Net | Today | With `--overlap` (built) | What limits it |
+| :--- | :--- | :--- | :--- |
+| 1x (0.18M) | 31 s | about 17 s | The GPU update, about level with self-play |
+| 4x (0.70M) | about 56 s | about 35 s | The GPU update: self-play hides under it |
+| 16x (3.6M) | about 2.8 min | about 2 min | The GPU update (minibatch 2048 for memory) |
+
+- **Playing the next games during the update is the large gain.** It gives 1.5 to 1.8 times at
+  every size, and it is built (`train_lobby --overlap`).
+- **After that, the update on the Mac's GPU is the wall at every size.** The steps that looked next
+  measured small. Preparing the data on the GPU would save 5 to 18% of the update. Float16 saves
+  2 to 10%. Bigger self-play batches would save 15 to 30% of self-play, which already runs hidden
+  under the update.
+- **So a 4x net trains at about today's speed per iteration, and a 16x net at about 4 times
+  today's.** Beyond that it is hardware. The M4's GPU runs the update about 1.4 to 1.7 times as
+  fast as its 4 performance cores. A GPU with ten times its throughput, such as an RTX 4090-class
+  card or an M-series Max or Ultra, is what makes 16x and larger practical.
+
+The first estimates (2026-12-04, below) were close for 4x and 16x, and too hopeful for 1x. They
+assumed most of the update's time was the data path; on the Mac it is 15%.
 
 ## What an Iteration Costs Today
 
@@ -34,8 +45,53 @@ On the Mac mini, one PPO iteration with today's net:
 
 Play and update run one after the other, so an iteration costs their sum. Play uses 4 CPU worker
 processes. The update runs on the GPU (MPS) at about 13,000 rows a second. That is about 75 µs a
-row, for a forward and backward pass of about 18 million floating-point operations. By that
-count, the GPU's arithmetic would take about a fifth of the time; the rest is waiting.
+row, for a forward and backward pass of about 18 million floating-point operations. Most of that
+is the forward and backward pass itself, run as many small GPU operations; preparing and copying
+the data is 15% of it ([Mac Results](#mac-results-2026-12-05)).
+
+## Mac Results (2026-12-05)
+
+`run_mac.sh` at `ed17428`, on `ppo_big` (the real net), with the Mac otherwise idle. The raw files
+are in [`results/speed/`](results/speed/).
+
+**The update on the GPU (MPS)**, per row, one epoch:
+
+| Net | Trainer today | Floor (data already on the GPU) | Float16 floor | CPU, 4 threads |
+| :--- | :--- | :--- | :--- | :--- |
+| 1x | 75 µs | 64 µs (1.18x) | 62 µs | 106 µs |
+| 4x | 166 µs | 156 µs (1.07x) | 142 µs | 283 µs |
+| 16x (minibatch 2048) | 548 µs | 523 µs (1.05x) | 496 µs | not run |
+
+The data path costs 5 to 18%, not most of the time. The floor itself is slow on the small net: by
+an operation count about 0.3 TFLOPS for 1x, 0.6 for 4x and 0.9 for 16x, against a peak of about 4.
+So the small net is held back by the cost of many small GPU operations inside the forward and
+backward pass (8 length buckets per minibatch, 3 layers each), not by copies.
+
+**Self-play on one performance core**, a worker's share of a 64-lobby and a 256-lobby iteration:
+
+| | 16 lobbies | 64 lobbies | 64, one opponent net |
+| :--- | :--- | :--- | :--- |
+| Lobbies per second | 3.52 | 4.45 | 5.15 |
+| Network calls | 84% | 79% | 76% |
+| Rust encoder | 7% | 10% | 11% |
+| Engine | 2% | 2% | 2.5% |
+| Decisions a lobby (learner's 4 seats) | 941 | 922 | 895 |
+
+A Mac core runs the forward 2.7 times (1x) to 4.8 times (16x) as fast as a container core. At 64
+lobbies the forward is within 1.23 times of its large-batch floor of 83 µs a row. So batching it
+better would save about 15% there, and about 30% at 16 lobbies. Lobbies in lockstep took 974 steps
+where the longest lobby alone needs 702.
+
+**Forward per row**, one performance core against the GPU:
+
+| Net | CPU, batch 256 | GPU, batch 1024 |
+| :--- | :--- | :--- |
+| 1x | 84 µs | 21 µs |
+| 4x | 135 µs | 43 µs |
+| 16x | 437 µs | 140 µs |
+
+The GPU is worth about 3 to 4 performance cores for inference. It is already busy with the update,
+so moving self-play's forward passes onto it would not pay on this Mac.
 
 ## Measured Breakdown (Cloud, 4 Cores, CPU Only)
 
@@ -144,13 +200,25 @@ The GPU rows assume it reaches 0.7 to 1.2 TFLOPS on these shapes.
 On a CUDA card such as Max's RTX, bfloat16 and `torch.compile` would cut the 16x update to seconds.
 Self-play would then be the limit, and steps 6 and 7 come first.
 
+### The Plan After the Mac Results
+
+| # | Step | Measured or expected gain on the Mac mini | Status |
+| :--- | :--- | :--- | :--- |
+| 1 | Play during the update (`--overlap`) | 1.5 to 1.8 times per iteration at every size | Built. Needs one A/B run for the policy lag. |
+| 2 | The update's data path on the GPU | 5 to 18% of the update | Small, so later |
+| 2b | Fewer GPU operations in the update: fewer, larger length buckets; `torch.compile` on MPS | Unknown. The small net's floor is overhead-bound, so this is where the 1x update can still gain. | A 5-minute Mac test |
+| 3 | Float16 (`--amp fp16`) | 2 to 10% on MPS | Built, off by default. It is for CUDA (bf16). |
+| 4 | Bigger self-play batches | 15 to 30% of self-play, which is hidden under the update | Later |
+| 5 | More self-play workers (the 6 efficiency cores) | Only matters once self-play is longer than the update | Later |
+| 6 | GPU inference server | None on this Mac (the GPU is the update's) | For a CUDA box |
+| 7 | Rust batch env | Self-play only | Later |
+
 ## Open Questions for the Mac
 
-- Which chip, how many performance and efficiency cores, and how much memory?
-- The GPU update's ratio to its floor, for 1x, 4x and 16x. This sets the size of step 2.
-- Whether float16 helps on MPS.
-- GPU inference per row at batches of 256 to 4096. This decides whether step 6 pays on the Mac.
-- How many worker processes the CPU can carry next to a GPU update.
+Answered on 2026-12-05 (above): an M4 with 4 performance and 6 efficiency cores and 16 GB. The
+update's trainer-to-floor ratio is 1.05 to 1.18. Float16 barely helps. GPU inference equals 3 to 4
+performance cores. Still open: how much self-play the efficiency cores add next to a GPU update,
+and steps 2b and the A/B for step 1.
 
 ## Status
 
@@ -176,3 +244,6 @@ Self-play would then be the limit, and steps 6 and 7 come first.
   - On the cloud CPU bf16 is slower, as expected. Its worth on MPS and CUDA is for the Mac benchmark
     and Max's machine to show.
 - **Step 2 waits for the Mac numbers.** The rl tests pass: 475 passed, 5 skipped.
+- **2026-12-05: the Mac benchmark ran** (queue 4, stage B, 10:16 to 10:19 AM Pacific). Results are
+  above and in `results/speed/`. Step 2 drops in rank. Next: the A/B for `--overlap`, and a short
+  Mac test of step 2b, when the Mac is free (queue 4 runs until about 4 AM Pacific Sunday).

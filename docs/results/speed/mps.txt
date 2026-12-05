@@ -1,0 +1,27 @@
+macOS-27.2.1-arm64-arm-64bit | torch 2.15.0 | machdep.cpu.brand_string=Apple M4 | hw.perflevel0.physicalcpu=4 | hw.perflevel1.physicalcpu=6 | hw.memsize=17179869184
+16384 rows, device mps, minibatch 4096
+
+1x 64x3 (L2): 0.18M params
+  ppo        75.4 us/row  (  13259 rows/s)
+  floor      63.7 us/row  (  15689 rows/s)  ppo/floor 1.18x
+  floor16    62.4 us/row  (  16026 rows/s)  floor/floor16 1.02x
+  infer B=  256    37.6 us/row  (    9.6 ms/call)
+  infer B= 1024    20.9 us/row  (   21.4 ms/call)
+  infer B= 4096    19.6 us/row  (   80.2 ms/call)
+
+4x 128x4: 0.70M params
+  ppo       165.6 us/row  (   6038 rows/s)
+  floor     155.5 us/row  (   6431 rows/s)  ppo/floor 1.07x
+  floor16   141.6 us/row  (   7062 rows/s)  floor/floor16 1.10x
+  infer B=  256    70.8 us/row  (   18.1 ms/call)
+  infer B= 1024    43.1 us/row  (   44.1 ms/call)
+  infer B= 4096    38.1 us/row  (  156.1 ms/call)
+macOS-27.2.1-arm64-arm-64bit | torch 2.15.0 | machdep.cpu.brand_string=Apple M4 | hw.perflevel0.physicalcpu=4 | hw.perflevel1.physicalcpu=6 | hw.memsize=17179869184
+16384 rows, device mps, minibatch 2048
+
+16x 256x6: 3.61M params
+  ppo       547.6 us/row  (   1826 rows/s)
+  floor     523.4 us/row  (   1911 rows/s)  ppo/floor 1.05x
+  floor16   495.7 us/row  (   2017 rows/s)  floor/floor16 1.06x
+  infer B=  256   183.7 us/row  (   47.0 ms/call)
+  infer B= 1024   140.0 us/row  (  143.4 ms/call)

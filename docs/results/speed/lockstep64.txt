@@ -1,0 +1,2 @@
+64 lobbies: model rows 102600; lockstep steps 974; async steps max 702, mean 418
+  mean rows per step (all models together): lockstep 105.3, async ~245.3 (while all lobbies are in flight)

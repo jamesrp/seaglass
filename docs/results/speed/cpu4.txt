@@ -1,0 +1,16 @@
+macOS-27.2.1-arm64-arm-64bit | torch 2.15.0 | machdep.cpu.brand_string=Apple M4 | hw.perflevel0.physicalcpu=4 | hw.perflevel1.physicalcpu=6 | hw.memsize=17179869184
+8192 rows, device cpu, minibatch 4096
+
+1x 64x3 (L2): 0.18M params
+  ppo       106.1 us/row  (   9427 rows/s)
+  floor     118.0 us/row  (   8474 rows/s)  ppo/floor 0.90x
+  infer B=  256    65.6 us/row  (   16.8 ms/call)
+  infer B= 1024    47.4 us/row  (   48.6 ms/call)
+  infer B= 4096    51.3 us/row  (  209.9 ms/call)
+
+4x 128x4: 0.70M params
+  ppo       283.1 us/row  (   3532 rows/s)
+  floor     283.7 us/row  (   3525 rows/s)  ppo/floor 1.00x
+  infer B=  256    94.0 us/row  (   24.1 ms/call)
+  infer B= 1024    80.7 us/row  (   82.7 ms/call)
+  infer B= 4096   100.4 us/row  (  411.4 ms/call)
