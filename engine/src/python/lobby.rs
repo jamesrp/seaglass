@@ -11,14 +11,15 @@ use pyo3::types::PyBytes;
 use crate::cards;
 use crate::game::in_lobby;
 use crate::lobby_game::{LobbyConfig, LobbyContext, LobbyGame, OpponentInfo, Phase};
+use crate::model::LOBBY_TRIBES;
 use crate::replay::{self, Timeline};
 use crate::rng::Rng;
 use crate::tavern::{CardPool, TavernState};
 
 use super::replay::{optional_note, PyTimeline};
 use super::{
-    parse_deity_kind, PyDuosObservation, PyDuosTavernGame, PyTavernAction, PyTavernGame,
-    PyTavernObservation, PyUnit,
+    parse_deity_kind, parse_hero, PyDuosObservation, PyDuosTavernGame, PyTavernAction,
+    PyTavernGame, PyTavernObservation, PyUnit,
 };
 
 fn take_tavern_visible_units(pool: &mut CardPool, state: &TavernState) {
@@ -95,7 +96,8 @@ impl PyLobbyGame {
         dark_gifts=true, catalog=None, deity=None, first_fighter_switch_chance=0.75,
         avoid_recent=3, damage_caps=true, tribes=5, names=None, meta=None,
         // 250 matches `lobby_game::DEFAULT_ACTION_MS`.
-        turn_timer=true, action_ms=250, flat_damage_cap=None
+        turn_timer=true, action_ms=250, flat_damage_cap=None,
+        lobby_tribes=None, armor=5, hero=None, shop_spells=true
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -118,12 +120,31 @@ impl PyLobbyGame {
         turn_timer: bool,
         action_ms: u32,
         flat_damage_cap: Option<u32>,
+        lobby_tribes: Option<Vec<String>>,
+        armor: i32,
+        hero: Option<&Bound<'_, PyAny>>,
+        shop_spells: bool,
     ) -> PyResult<Self> {
         if !(0.0..=1.0).contains(&first_fighter_switch_chance) {
             return Err(PyValueError::new_err(format!(
                 "first_fighter_switch_chance is a probability, got {first_fighter_switch_chance}"
             )));
         }
+        let lobby_tribes = lobby_tribes
+            .unwrap_or_default()
+            .iter()
+            .map(|name| {
+                LOBBY_TRIBES
+                    .into_iter()
+                    .find(|t| t.as_str().eq_ignore_ascii_case(name.trim()))
+                    .ok_or_else(|| {
+                        PyValueError::new_err(format!(
+                            "unknown lobby minion type {name:?} (one of {})",
+                            LOBBY_TRIBES.map(|t| t.as_str()).join(", ")
+                        ))
+                    })
+            })
+            .collect::<PyResult<Vec<_>>>()?;
         let config = LobbyConfig {
             duos,
             players,
@@ -141,6 +162,10 @@ impl PyLobbyGame {
             turn_timer,
             action_ms,
             tribes,
+            lobby_tribes,
+            armor,
+            hero: parse_hero(hero)?,
+            shop_spells,
             seed,
             names: names.unwrap_or_default(),
             meta: meta.unwrap_or_default(),

@@ -1,0 +1,191 @@
+{
+ "name": "hspulse-2026-11-30-mech",
+ "patch": "37.0.2",
+ "source": "https://hspulse.net/bg/comps",
+ "retrieved": "2026-11-30",
+ "notes": [
+  "The three Mech comps of hspulse-2026-11-30 (Mech APM, Mech Glambot, Mech Volumizer), for the Mech toy (games.py).",
+  "The first winner board of each of the 27 comps the page lists for the patch, read from each comp's own page on the evening before Patch 37.2 (Season 15), with the comp's place on the page's tier list, its average place, first places and top fours in percent, games counted, and core cards.",
+  "Stats are as the pages print them: abbreviated values such as 1K are taken as 1000, a lower bound.",
+  "The pages list no keywords beyond each card's own, and no trinkets or Hero Powers, which understates the boards.",
+  "They are showcase winners, which overstates a typical top-four board.",
+  "A null card is a minion the engine's catalog does not have (its name is kept): it is built as a plain minion of the given type and Tavern Tier.",
+  "The pages were read by an automated reader and not checked by hand against the site.",
+  "The 13 boards of hspulse-2026-11 are other boards of 13 of these comps, read three days earlier; that set stays the yardstick's default so that earlier results compare."
+ ],
+ "boards": [
+  {
+   "comp": "Mech APM",
+   "turn": 16,
+   "slug": "mech_apm",
+   "tier_list": "S",
+   "avg_place": 3.24,
+   "first": 25.5,
+   "top4": 69.3,
+   "games": "21K",
+   "core": [
+    "Spark Snapper",
+    "Auto Reveille"
+   ],
+   "hero": "Sire Denathrius",
+   "score": 12238,
+   "minions": [
+    {
+     "card": "Auto Reveille",
+     "attack": 2000,
+     "health": 3000
+    },
+    {
+     "card": "Auto Reveille",
+     "attack": 4000,
+     "health": 4000
+    },
+    {
+     "card": "Polarizing Beatboxer",
+     "attack": 19000,
+     "health": 21000
+    },
+    {
+     "card": "Polarizing Beatboxer",
+     "attack": 19000,
+     "health": 22000
+    },
+    {
+     "card": "Spark Snapper",
+     "attack": 2000,
+     "health": 3000,
+     "golden": true
+    },
+    {
+     "card": "Drone Duplicator",
+     "attack": 2000,
+     "health": 3000,
+     "golden": true
+    },
+    {
+     "card": "Blue Volumizer",
+     "attack": 1000,
+     "health": 928
+    }
+   ]
+  },
+  {
+   "comp": "Mech Glambot",
+   "turn": 14,
+   "slug": "mech_glambot",
+   "tier_list": "A",
+   "avg_place": 3.8,
+   "first": 14.1,
+   "top4": 62.3,
+   "games": "4.6K",
+   "core": [
+    "Glambot",
+    "Drakkari Enchanter",
+    "Balinda Stonehearth",
+    "Utility Drone"
+   ],
+   "hero": "Thorim, Stormlord",
+   "score": 6956,
+   "minions": [
+    {
+     "card": "Rescue Bot",
+     "attack": 48,
+     "health": 55
+    },
+    {
+     "card": "Drakkari Enchanter",
+     "attack": 29,
+     "health": 41
+    },
+    {
+     "card": "Glambot",
+     "attack": 4000,
+     "health": 6000,
+     "golden": true
+    },
+    {
+     "card": "Rescue Bot",
+     "attack": 402,
+     "health": 491,
+     "golden": true
+    },
+    {
+     "card": "Resourceful Robot",
+     "attack": 637,
+     "health": 739,
+     "golden": true
+    },
+    {
+     "card": "Utility Drone",
+     "attack": 244,
+     "health": 300,
+     "golden": true
+    },
+    {
+     "card": "Polarizing Beatboxer",
+     "attack": 5000,
+     "health": 7000
+    }
+   ]
+  },
+  {
+   "comp": "Mech Volumizer",
+   "turn": 13,
+   "slug": "mech_volumizer",
+   "tier_list": "C",
+   "avg_place": 3.24,
+   "first": 24.7,
+   "top4": 68.1,
+   "games": "27.7K",
+   "core": [
+    "Resourceful Robot",
+    "Drakkari Enchanter",
+    "Utility Drone"
+   ],
+   "hero": "Sire Denathrius",
+   "score": 7882,
+   "minions": [
+    {
+     "card": "Drone Duplicator",
+     "attack": 3000,
+     "health": 3000,
+     "golden": true
+    },
+    {
+     "card": "Resourceful Robot",
+     "attack": 3000,
+     "health": 3000,
+     "golden": true
+    },
+    {
+     "card": "Spark Snapper",
+     "attack": 701,
+     "health": 746,
+     "golden": true
+    },
+    {
+     "card": "Utility Drone",
+     "attack": 530,
+     "health": 618,
+     "golden": true
+    },
+    {
+     "card": "Falling Sky Golem",
+     "attack": 180,
+     "health": 146
+    },
+    {
+     "card": "Gatekeeper Amalgam",
+     "attack": 119,
+     "health": 120
+    },
+    {
+     "card": "Drakkari Enchanter",
+     "attack": 227,
+     "health": 272,
+     "golden": true
+    }
+   ]
+  }
+ ]
+}

@@ -60,7 +60,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from . import checkpoint, explore, phases
+from . import checkpoint, explore, games, phases
 from .behavior import behavior_stats, format_behavior
 from .curriculum import CURVES, TypeMix, draw_types, parse_curve, parse_type_mix
 from .device import add_device_arg, cpu_state_dict, default_threads, default_workers, empty_cache, pick_device
@@ -84,7 +84,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--duos", action="store_true")
     p.add_argument("--players", type=int, default=8)
     p.add_argument("--max-turns", type=int, default=30)
+    games.add_argument(p)
     p.add_argument("--no-heroes", action="store_true")
+    p.add_argument("--hero", default=None, metavar="NAME", help="one hero, by name or id, for every player from turn 1 (no hero offers)")
+    p.add_argument("--armor", type=int, default=None, help="the Armor of a player with no hero (default: the game's)")
+    p.add_argument("--no-shop-spells", action="store_true", help="Bob's shop offers no Tavern spell")
     p.add_argument(
         "--max-steps-per-turn",
         type=int,
@@ -381,13 +385,24 @@ def build_model(args: argparse.Namespace, kind_prior: bool, units: int) -> torch
 
 
 def lobby_config(args: argparse.Namespace) -> LobbyConfig:
+    """The run's lobbies: the game's rules (`games.py`), with the options given on top."""
+    # Only what is given: the rest is the game's.
+    given: dict[str, Any] = {}
+    if args.no_heroes:
+        given["heroes"] = False
+    if args.hero is not None:
+        given["hero"] = int(args.hero) if str(args.hero).isdigit() else args.hero
+    if args.armor is not None:
+        given["armor"] = args.armor
+    if args.no_shop_spells:
+        given["shop_spells"] = False
     return LobbyConfig(
         duos=args.duos,
         players=args.players,
         max_turns=args.max_turns,
-        heroes=not args.no_heroes,
         damage_caps=not args.no_damage_caps,
         tribes=args.tribes,
+        **given,
     )
 
 
@@ -553,6 +568,15 @@ def board_school(args: argparse.Namespace) -> tuple[int, int, tuple[int | None, 
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    # The game first: before any config, model or worker pool is made. Recorded in args.json and the checkpoints.
+    try:
+        args.game = games.use(args.game)
+    except ValueError as e:
+        raise SystemExit(f"--game: {e}")
+    if args.game != "full" and args.duos:
+        raise SystemExit(f"--game {args.game} is a Solo game: no --duos")
+    if games.GAMES[args.game].get("lobby_tribes") and type_mix(args):
+        raise SystemExit(f"--school-tribes draws the minion types of a lobby, but --game {args.game} fixes them")
     run = Path(args.run_dir)
     (run / "snapshots").mkdir(parents=True, exist_ok=True)
     device = pick_device(args.device)
@@ -680,7 +704,7 @@ def main(argv: list[str] | None = None) -> None:
 
     n_params = sum(p.numel() for p in learner.parameters())
     print(
-        f"[{'Duos' if config.duos else 'Solo'}] {config.players} players, learner in {learner_units}/"
+        f"[{'Duos' if config.duos else 'Solo'}, game {args.game}] {config.players} players, learner in {learner_units}/"
         f"{config.units} units{' (pure self-play: every unit until the first snapshot)' if args.pure else ''}, "
         f"{args.games} games/iter, {n_params / 1e6:.2f}M params, device {device}"
         + (f", learning from turn {args.late_from} ({args.early_net} plays to turn {args.late_from - 1})" if args.late_from else ""),

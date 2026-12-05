@@ -44,6 +44,24 @@ flowchart LR
 
 ---
 
+## Games (`games.py`)
+
+Toy games on the same engine and pool (Season 14), with simpler rules, to train on. The game is a
+setting: `--game` on `train_lobby`, `ladder` (`rate`, `versus`) and `evaluate`, or `$SEAGLASS_GAME`
+for anything else. It sets the defaults of `play.LobbyConfig`; an argument given to the config wins.
+
+| game | minion types | heroes | trinkets, Dark Gifts | Tavern spells | Armor without hero |
+| --- | --- | --- | --- | --- | --- |
+| `full` (default) | 5 drawn at random of 10 | 2 offered | on | on | the hero's |
+| `vanilla` | 5 drawn at random of 10 | none | off | on | 15 |
+| `five` | dragon, demon, quilboar, pirate, murloc | none | off | on | 15 |
+| `mech` | mech | none | off | on | 15 |
+
+`SEAGLASS_GAME=mech python rl/scripts/review/...` plays a review script in a toy with no edits to it.
+`train_lobby` also takes `--hero NAME` (one hero for every player), `--armor N` and `--no-shop-spells`.
+It refuses `--school-tribes` when the game fixes the types, and `--duos` in a toy. A run's game is in
+its `args.json` and its checkpoints; loading a checkpoint of another game prints a note on stderr.
+
 ## Training (`train_lobby.py`)
 
 ```bash
