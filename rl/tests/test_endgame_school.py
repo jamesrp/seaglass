@@ -37,7 +37,10 @@ def test_every_human_board_builds_in_this_engine(name: str) -> None:
         for minion, u in zip(entry["minions"], board):
             assert (u.attack, u.health) == (minion["attack"], minion["health"])
             assert bool(u.is_golden) == bool(minion.get("golden", False))
-            if minion["card"] is not None:
+            if minion.get("left_in") is not None:
+                # A card that left the game: a plain minion of its old type and Tier.
+                assert (u.tribe, u.tavern_tier) == (minion["tribe"], minion["tier"])
+            elif minion["card"] is not None:
                 assert u.name.replace("Golden ", "") == minion["card"]
     tenth = yardstick.boards(spec.name, 0.1)
     assert all(u.attack >= 1 and u.health >= 1 for board in tenth for u in board)
