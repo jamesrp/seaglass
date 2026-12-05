@@ -61,6 +61,7 @@ from .curriculum import label as curve_label
 from .curriculum import parse_curve
 from .device import default_workers
 from .positioning import PositionSpec
+from . import games
 from .play import BOTS, GameSpec, LobbyConfig, Player, PlayOptions
 from .probe import ProbeSpec, library_for, library_summary
 from .search import SearchSpec
@@ -869,7 +870,13 @@ def compare(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     for key in ("commit", "dirty", "engine", "anchors_fingerprint"):
         if ma.get(key) != mb.get(key):
             warnings.append(f"{key} differs: {ma.get(key)} vs {mb.get(key)}")
-    if ma.get("config") != mb.get("config"):
+    # A result saved before the games (`games.py`) has no such fields: it played the full game.
+    full = {"lobby_tribes": [], "armor": 5, "hero": None, "shop_spells": True, "game": "full"}
+
+    def rules(m: dict[str, Any]) -> dict[str, Any] | None:
+        return {**full, **m["config"]} if m.get("config") else None
+
+    if rules(ma) != rules(mb):
         warnings.append("lobby configs differ")
     out["warnings"] = warnings
     return out
@@ -969,6 +976,7 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("rate", help="rate an agent on a ladder")
     r.add_argument("agent", help="a checkpoint, or a bot name")
+    games.add_argument(r)
     r.add_argument("--ladder", choices=sorted(LADDERS), default="fast")
     r.add_argument("--games", type=int, default=None, help="default: the ladder's own size")
     r.add_argument("--seed", type=int, default=None, help="default: the ladder's own seed")
@@ -1002,6 +1010,7 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--search", action="store_true", help="the agent searches inside its turns (search.py)")
     _search_args(r)
     v = sub.add_parser("versus", help="two checkpoints head to head, 4 seats each")
+    games.add_argument(v)
     v.add_argument("a", help="a checkpoint")
     v.add_argument("b", help="a checkpoint (may be the same as a)")
     v.add_argument("--games", type=int, default=200)
@@ -1072,6 +1081,7 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("b")
     c.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    games.use(getattr(args, "game", None))  # first: the game sets the config's defaults
 
     if args.cmd == "rate":
         opts = dataclasses.replace(
