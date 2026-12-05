@@ -3174,6 +3174,7 @@ mod order_card_moves_tests {
 
     #[test]
     fn card_flag_count_unchanged() {
-        assert_eq!(CardFlags::COUNT, 26);
+        // 28 since Patch 37.2 (`mission`, `costs_two`: neither reads board order).
+        assert_eq!(CardFlags::COUNT, 28);
     }
 }
