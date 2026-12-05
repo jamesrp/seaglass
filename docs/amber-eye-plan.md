@@ -445,6 +445,16 @@ settle the question.
 - After F's result (0.25 behind L2, above), `queue4.sh` takes `P_MODE`: `gate` (the gated loop at both
   sizes, as above), `ppo` (PPO with `ppo_big`'s settings at both sizes: `runs/amber/size_small`,
   `size_big`), or `ppo_then_gate` (PPO at both sizes, then the gated loop from `ppo_big` alone).
+- James chose `ppo_then_gate` (2026-12-05), with `--anneal-time` on every run (the rate falls over the 6.5
+  hours, not over `--iterations`, so the slower network anneals alike). Queue 4 started 10:16 AM Pacific.
+
+**The 4x student (2026-12-05).** 2,500 lobbies of `ppo_big` with the search on four seats gave 2.17M
+decisions in 14 minutes. Six epochs on MPS (7 minutes each) reached 87.6% agreement with the search's
+first choice on held-out decisions (`ppo_big` itself: 93.2%), value cross-entropy 1.52. Raced against
+`ppo_big` over 2,000 lobbies: 4.49 against 4.51 (± 0.04), level. A fresh network four times the size
+takes `ppo_big`'s strength from imitation alone, so the size test starts from two networks of equal
+strength. Side by side on the Mac, the small one's PPO iteration takes about 55 s and the big one's
+about 90 s (play 35 s, update 54 s), so in 6.5 hours the big one makes about 0.6 times the updates.
 
 ## Step 6: a tier list from the critic
 
