@@ -35,6 +35,7 @@ pub mod drestagath;
 pub mod edwin_vancleef;
 pub mod elise_starseeker;
 pub mod enhance_o_mechano;
+pub mod eternus;
 pub mod exarch_othaar;
 pub mod farseer_nobundo;
 pub mod flobbidinous_floop;
@@ -69,8 +70,10 @@ pub mod master_nguyen;
 pub mod millhouse_manastorm;
 pub mod millificent_manastorm;
 pub mod mister_clocksworth;
+pub mod morchie;
 pub mod mr_bigglesworth;
 pub mod murloc_holmes;
+pub mod murozond_unbounded;
 pub mod mutanus_the_devourer;
 pub mod nightmare_lord_xavius;
 pub mod nozdormu;
@@ -111,6 +114,7 @@ pub mod tickatus;
 pub mod time_twister_chromie;
 pub mod trade_prince_gallywix;
 pub mod trastath_soul_parasite;
+pub mod vanessa_the_ringleader;
 pub mod vanndar_stormpike;
 pub mod varden_dawngrasp;
 pub mod voljin;
@@ -215,6 +219,7 @@ const IMPLEMENTED: &[Implemented] = &[
     (edwin_vancleef::ID, edwin_vancleef::behaviors),
     (elise_starseeker::ID, elise_starseeker::behaviors),
     (enhance_o_mechano::ID, enhance_o_mechano::behaviors),
+    (eternus::ID, eternus::behaviors),
     (exarch_othaar::ID, exarch_othaar::behaviors),
     (farseer_nobundo::ID, farseer_nobundo::behaviors),
     (flobbidinous_floop::ID, flobbidinous_floop::behaviors),
@@ -249,8 +254,10 @@ const IMPLEMENTED: &[Implemented] = &[
     (millhouse_manastorm::ID, millhouse_manastorm::behaviors),
     (millificent_manastorm::ID, millificent_manastorm::behaviors),
     (mister_clocksworth::ID, mister_clocksworth::behaviors),
+    (morchie::ID, morchie::behaviors),
     (mr_bigglesworth::ID, mr_bigglesworth::behaviors),
     (murloc_holmes::ID, murloc_holmes::behaviors),
+    (murozond_unbounded::ID, murozond_unbounded::behaviors),
     (mutanus_the_devourer::ID, mutanus_the_devourer::behaviors),
     (nightmare_lord_xavius::ID, nightmare_lord_xavius::behaviors),
     (nozdormu::ID, nozdormu::behaviors),
@@ -296,6 +303,10 @@ const IMPLEMENTED: &[Implemented] = &[
     (
         trastath_soul_parasite::ID,
         trastath_soul_parasite::behaviors,
+    ),
+    (
+        vanessa_the_ringleader::ID,
+        vanessa_the_ringleader::behaviors,
     ),
     (vanndar_stormpike::ID, vanndar_stormpike::behaviors),
     (varden_dawngrasp::ID, varden_dawngrasp::behaviors),
@@ -1550,7 +1561,7 @@ mod tests {
 
     #[test]
     fn the_table_has_the_whole_pool() {
-        assert_eq!(HEROES.len(), 123);
+        assert_eq!(HEROES.len(), 125);
         let patchwerk = by_name("Patchwerk").expect("Patchwerk");
         assert_eq!(
             (patchwerk.health, patchwerk.armor, patchwerk.duos_armor),

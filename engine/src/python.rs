@@ -32,8 +32,9 @@ fn parse_deity_kind(name: Option<&str>) -> PyResult<DeityKind> {
         None | Some("none") | Some("None") => Ok(DeityKind::None),
         Some("cthun") | Some("c'thun") | Some("C'Thun") => Ok(DeityKind::CThun),
         Some("yshaarj") | Some("y'shaarj") | Some("Y'Shaarj") => Ok(DeityKind::YShaarj),
+        Some("nzoth") | Some("n'zoth") | Some("N'Zoth") => Ok(DeityKind::NZoth),
         Some(other) => Err(PyValueError::new_err(format!(
-            "unknown deity {other:?} (expected None, 'cthun', or 'yshaarj')"
+            "unknown deity {other:?} (expected None, 'cthun', 'yshaarj', or 'nzoth')"
         ))),
     }
 }
@@ -43,6 +44,7 @@ fn deity_kind_str(kind: DeityKind) -> &'static str {
         DeityKind::None => "none",
         DeityKind::CThun => "cthun",
         DeityKind::YShaarj => "yshaarj",
+        DeityKind::NZoth => "nzoth",
     }
 }
 
@@ -173,6 +175,11 @@ impl PyUnit {
     #[getter]
     fn magnetic(&self) -> bool {
         self.inner.magnetic
+    }
+
+    #[getter]
+    fn resilient(&self) -> bool {
+        self.inner.resilient
     }
 
     /// The card's counter: a `Triple Reward` card's locked-in Discover Tier (`docs/tavern.md` §5.2),
@@ -345,6 +352,7 @@ impl PyCardTemplate {
                 Keyword::Venomous => "venomous",
                 Keyword::Stealth => "stealth",
                 Keyword::Magnetic => "magnetic",
+                Keyword::Resilient => "resilient",
             })
             .collect()
     }
@@ -555,6 +563,22 @@ impl PyTavernAction {
         }
     }
 
+    /// Buy `timewarp_options[option_index]` with Chronum (`docs/timewarp.md` §3).
+    #[staticmethod]
+    fn buy_timewarp(option_index: usize) -> Self {
+        Self {
+            inner: TavernAction::BuyTimewarp { option_index },
+        }
+    }
+
+    /// Exit the Timewarped Tavern early, saving remaining Chronum (`docs/timewarp.md` §3).
+    #[staticmethod]
+    fn exit_timewarp() -> Self {
+        Self {
+            inner: TavernAction::ExitTimewarp,
+        }
+    }
+
     #[getter]
     fn kind(&self) -> &'static str {
         match self.inner {
@@ -575,6 +599,8 @@ impl PyTavernAction {
             TavernAction::HeroPower2 { .. } => "hero_power_2",
             TavernAction::ChooseTrinket { .. } => "choose_trinket",
             TavernAction::DarkDiscovery => "dark_discovery",
+            TavernAction::BuyTimewarp { .. } => "buy_timewarp",
+            TavernAction::ExitTimewarp => "exit_timewarp",
         }
     }
 
@@ -602,11 +628,13 @@ impl PyTavernAction {
             TavernAction::ChooseHero { option_index } => (Some(option_index), None),
             TavernAction::HeroPower2 { target } => (target, None),
             TavernAction::ChooseTrinket { option_index } => (Some(option_index), None),
+            TavernAction::BuyTimewarp { option_index } => (Some(option_index), None),
             TavernAction::Refresh
             | TavernAction::UpgradeTavern
             | TavernAction::ToggleFreeze
             | TavernAction::EndTurn
-            | TavernAction::DarkDiscovery => (None, None),
+            | TavernAction::DarkDiscovery
+            | TavernAction::ExitTimewarp => (None, None),
         }
     }
 
