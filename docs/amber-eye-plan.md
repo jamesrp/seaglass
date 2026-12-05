@@ -307,6 +307,45 @@ So the run of PPO plus the search on the Mac uses `--search-c-scale 0.5`. The ga
 loop_a: its targets come from the fixed generator, so the push does not compound, and the gate judges
 the result.
 
+### PPO plus the search on the Mac (queue 3, 2026-12-04): 0.25 places behind L2
+
+`runs/amber/ppo_search`: PPO from L2 with `ppo_big`'s batch (`--games 256 --epochs 1`) and the search
+on a quarter of the learner's decisions (`--search-share 0.25 --search-coef 1.0 --search-c-scale 0.5`),
+for 6.5 hours: 340 iterations at 60 s (`ppo_big` made 740 at 33 s in the same hours). Races on seed
+7900000, plain play; the snapshots over 600 lobbies (± 0.07), the last network over 2,000 (± 0.04):
+
+| Network | Against L2 | Against L3 |
+|---|---|---|
+| Iteration 100 | 4.50 against 4.50 | |
+| Iteration 200 | 4.60 against 4.40 | |
+| Iteration 300 | 4.70 against 4.30 | |
+| Last (340) | 4.75 against 4.25 | 4.70 against 4.30 |
+
+| | Entropy, iteration 1 | 121 | 211 | 340 | Tier on turn 7, last check | Turn 13 |
+|---|---|---|---|---|---|---|
+| `ppo_search` | 0.53 | 0.63 | 0.68 | 0.70 | 2.51 | 4.13 |
+| `ppo_big` (same settings, no search) | 0.54 | 0.49 | 0.55 | 0.52 | 2.75 | 4.34 |
+
+- **The search cost about 0.44 places**: the same PPO without it ends 0.19 ahead of L2, with it 0.25
+  behind. The snapshots fall steadily from iteration 100.
+- The search's target stayed close to the network the whole run (KL 0.011 to 0.014, the same first
+  choice on 95% of the searched decisions), yet the policy's entropy rose from 0.53 to 0.70 while
+  `ppo_big`'s held near 0.52, and the network levels later. The push onto rare actions is seven times
+  smaller at `c_scale` 0.5, not gone, and a small push in the same direction at every iteration adds
+  up: the 12-iteration trial was too short to see it. PPO's trust region does not pull it back, since
+  the searched rows have no surrogate and the KL stop measures each update, not the sum.
+- The fast ladder checks against the rule bots did not see it (1.62 to 1.69 all run): they are too
+  easy to separate networks this close.
+- loop_a's iteration-50 network, raced against L3 over 2,000 lobbies: 4.44 against 4.56, 0.06 ahead
+  (0.05 ahead of L2). The loop's early gain is real; its later drift and this run's are the same
+  flattening.
+
+So the critic's search, used as a target at every iteration, makes the network worse here, whether it
+plays its own games (loop_a) or is mixed into PPO (this run). The gated loop is the remaining form of
+it: its targets come from a fixed generator, so the flattening cannot compound, and a flatter network
+is never promoted; the gate shows whether the search's target is ever better than the network that
+made it.
+
 ## Step 3: three PPO tests
 
 Each is run L3's command with one change, from L2, for the same hours, and is rated against L3's last
@@ -403,6 +442,9 @@ settle the question.
   against the rule bots, levelling (Tier by turn), the types and high-Tier minions the boards end
   with, and the board's stats by turn.
 - The search-in-PPO run (queue 3, F) runs first; queue 3's own gated loop from L2 is dropped.
+- After F's result (0.25 behind L2, above), `queue4.sh` takes `P_MODE`: `gate` (the gated loop at both
+  sizes, as above), `ppo` (PPO with `ppo_big`'s settings at both sizes: `runs/amber/size_small`,
+  `size_big`), or `ppo_then_gate` (PPO at both sizes, then the gated loop from `ppo_big` alone).
 
 ## Step 6: a tier list from the critic
 
@@ -496,4 +538,7 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
 - 2026-12-04. Step 3: `ppo_big` (256 lobbies an update, one epoch) is 0.19 ahead of L2 and the
   strongest network so far; `ppo_vlam` (mixed value target) 0.09 ahead.
 - 2026-12-04. Step 3's last run: `ppo_aux` (auxiliary heads) 0.03 ahead of L2 and L3, within the noise.
-- Pending: queue 3 on the Mac (PPO plus the search); queue 4, the size test.
+- 2026-12-04. Queue 3: PPO plus the search (`c_scale` 0.5) ends 0.25 behind L2 and 0.20 behind L3;
+  the same PPO without the search is 0.19 ahead of L2. Entropy 0.53 to 0.70. loop_a's iteration 50 is
+  0.06 ahead of L3.
+- Pending: queue 4, the size test.
