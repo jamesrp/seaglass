@@ -35,6 +35,7 @@ pub mod drestagath;
 pub mod edwin_vancleef;
 pub mod elise_starseeker;
 pub mod enhance_o_mechano;
+pub mod eternus;
 pub mod exarch_othaar;
 pub mod farseer_nobundo;
 pub mod flobbidinous_floop;
@@ -69,8 +70,10 @@ pub mod master_nguyen;
 pub mod millhouse_manastorm;
 pub mod millificent_manastorm;
 pub mod mister_clocksworth;
+pub mod morchie;
 pub mod mr_bigglesworth;
 pub mod murloc_holmes;
+pub mod murozond_unbounded;
 pub mod mutanus_the_devourer;
 pub mod nightmare_lord_xavius;
 pub mod nozdormu;
@@ -111,6 +114,7 @@ pub mod tickatus;
 pub mod time_twister_chromie;
 pub mod trade_prince_gallywix;
 pub mod trastath_soul_parasite;
+pub mod vanessa_the_ringleader;
 pub mod vanndar_stormpike;
 pub mod varden_dawngrasp;
 pub mod voljin;
@@ -215,6 +219,7 @@ const IMPLEMENTED: &[Implemented] = &[
     (edwin_vancleef::ID, edwin_vancleef::behaviors),
     (elise_starseeker::ID, elise_starseeker::behaviors),
     (enhance_o_mechano::ID, enhance_o_mechano::behaviors),
+    (eternus::ID, eternus::behaviors),
     (exarch_othaar::ID, exarch_othaar::behaviors),
     (farseer_nobundo::ID, farseer_nobundo::behaviors),
     (flobbidinous_floop::ID, flobbidinous_floop::behaviors),
@@ -249,8 +254,10 @@ const IMPLEMENTED: &[Implemented] = &[
     (millhouse_manastorm::ID, millhouse_manastorm::behaviors),
     (millificent_manastorm::ID, millificent_manastorm::behaviors),
     (mister_clocksworth::ID, mister_clocksworth::behaviors),
+    (morchie::ID, morchie::behaviors),
     (mr_bigglesworth::ID, mr_bigglesworth::behaviors),
     (murloc_holmes::ID, murloc_holmes::behaviors),
+    (murozond_unbounded::ID, murozond_unbounded::behaviors),
     (mutanus_the_devourer::ID, mutanus_the_devourer::behaviors),
     (nightmare_lord_xavius::ID, nightmare_lord_xavius::behaviors),
     (nozdormu::ID, nozdormu::behaviors),
@@ -296,6 +303,10 @@ const IMPLEMENTED: &[Implemented] = &[
     (
         trastath_soul_parasite::ID,
         trastath_soul_parasite::behaviors,
+    ),
+    (
+        vanessa_the_ringleader::ID,
+        vanessa_the_ringleader::behaviors,
     ),
     (vanndar_stormpike::ID, vanndar_stormpike::behaviors),
     (varden_dawngrasp::ID, varden_dawngrasp::behaviors),
@@ -402,17 +413,27 @@ pub fn offerable(duos: bool, dark_gifts: bool) -> Vec<HeroId> {
     offerable_for_tribes(duos, dark_gifts, &[])
 }
 
+/// The heroes whose Hero Power opens a Timewarped Tavern of its own (`docs/timewarp.md` §5): a
+/// game without the Timewarped Tavern ([`TavernState::timewarp_enabled`]) does not offer them, as a
+/// game without Dark Gifts does not offer the Dark Gift heroes.
+pub const TIMEWARP_HEROES: [HeroId; 3] = [eternus::ID, morchie::ID, murozond_unbounded::ID];
+
 /// Draw `per_player` distinct heroes for each of `players` players, excluding tribe-locked heroes
-/// whose required tribe is missing from `lobby_tribes` (empty `lobby_tribes` allows all tribes).
+/// whose required tribe is missing from `lobby_tribes` (empty `lobby_tribes` allows all tribes),
+/// and, without `timewarp`, the [`TIMEWARP_HEROES`].
 pub fn draw_offers_for_tribes(
     players: usize,
     per_player: usize,
     duos: bool,
     dark_gifts: bool,
+    timewarp: bool,
     lobby_tribes: &[crate::model::Tribe],
     rng: &mut Rng,
 ) -> Vec<Vec<HeroId>> {
     let mut left = offerable_for_tribes(duos, dark_gifts, lobby_tribes);
+    if !timewarp {
+        left.retain(|id| !TIMEWARP_HEROES.contains(id));
+    }
     (0..players)
         .map(|_| {
             let mut offered = Vec::with_capacity(per_player);
@@ -435,7 +456,7 @@ pub fn draw_offers(
     dark_gifts: bool,
     rng: &mut Rng,
 ) -> Vec<Vec<HeroId>> {
-    draw_offers_for_tribes(players, per_player, duos, dark_gifts, &[], rng)
+    draw_offers_for_tribes(players, per_player, duos, dark_gifts, true, &[], rng)
 }
 
 /// A fresh state for the Hero Power `p` (`docs/heroes.md` §3.2): at its starting cost, with a use
@@ -1550,7 +1571,7 @@ mod tests {
 
     #[test]
     fn the_table_has_the_whole_pool() {
-        assert_eq!(HEROES.len(), 123);
+        assert_eq!(HEROES.len(), 125);
         let patchwerk = by_name("Patchwerk").expect("Patchwerk");
         assert_eq!(
             (patchwerk.health, patchwerk.armor, patchwerk.duos_armor),
@@ -1653,6 +1674,25 @@ mod tests {
         assert_eq!(all.len(), unique.len());
         assert!(offers.iter().all(|o| o.len() == OFFER_COUNT));
         assert!(all.iter().all(|&id| !data(id).unwrap().duos_only));
+    }
+
+    #[test]
+    fn timewarp_heroes_need_the_timewarped_tavern() {
+        let offered = |timewarp: bool| -> Vec<HeroId> {
+            let mut rng = Rng::new(3);
+            let n = offerable(false, false).len();
+            draw_offers_for_tribes(n, 1, false, false, timewarp, &[], &mut rng)
+                .into_iter()
+                .flatten()
+                .collect()
+        };
+        let (with, without) = (offered(true), offered(false));
+        for id in TIMEWARP_HEROES {
+            assert!(is_implemented(id), "{id}");
+            assert!(with.contains(&id), "{id}");
+            assert!(!without.contains(&id), "{id}");
+        }
+        assert_eq!(with.len(), without.len() + TIMEWARP_HEROES.len());
     }
 
     #[test]

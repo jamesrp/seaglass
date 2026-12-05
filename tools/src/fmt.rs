@@ -48,6 +48,7 @@ pub fn format_tribe(t: Tribe) -> &'static str {
         Tribe::DemonNaga => "Demon/Naga",
         Tribe::DragonMurloc => "Dragon/Murloc",
         Tribe::MechDemon => "Mech/Demon",
+        Tribe::DemonAberration => "Demon/Aberration",
     }
 }
 
@@ -56,6 +57,7 @@ pub fn format_deity_kind(k: DeityKind) -> &'static str {
         DeityKind::None => "None",
         DeityKind::CThun => "C'Thun",
         DeityKind::YShaarj => "Y'Shaarj",
+        DeityKind::NZoth => "N'Zoth",
     }
 }
 
@@ -81,6 +83,9 @@ pub fn format_keywords(u: &Unit) -> String {
     }
     if u.magnetic {
         kws.push("Magnetic");
+    }
+    if u.resilient {
+        kws.push("Resilient");
     }
     if kws.is_empty() {
         String::new()
@@ -480,6 +485,13 @@ pub fn describe_action(state: &TavernState, action: &TavernAction) -> String {
             }
         }
         TavernAction::DarkDiscovery => "Dark Discovery for 3g".to_string(),
+        TavernAction::BuyTimewarp { option_index } => {
+            match state.timewarp_options.get(option_index) {
+                Some(o) => format!("Buy Timewarp {} for {}c", o.unit.name, o.chronum_cost),
+                None => format!("Buy Timewarp {option_index}"),
+            }
+        }
+        TavernAction::ExitTimewarp => "Exit Timewarped Tavern".to_string(),
     }
 }
 

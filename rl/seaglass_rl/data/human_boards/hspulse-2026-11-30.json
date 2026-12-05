@@ -10,7 +10,8 @@
   "They are showcase winners, which overstates a typical top-four board.",
   "A null card is a minion the engine's catalog does not have (its name is kept): it is built as a plain minion of the given type and Tavern Tier.",
   "The pages were read by an automated reader and not checked by hand against the site.",
-  "The 13 boards of hspulse-2026-11 are other boards of 13 of these comps, read three days earlier; that set stays the yardstick's default so that earlier results compare."
+  "The 13 boards of hspulse-2026-11 are other boards of 13 of these comps, read three days earlier; that set stays the yardstick's default so that earlier results compare.",
+  "Patch 37.2 merge (2026-12-05): 89 minions whose cards left the game in Patch 37.2 carry \"left_in\": \"37.2\" with their Season 14 type and Tavern Tier, and are built as plain minions of that type and Tier (yardstick.unit); a two-type minion keeps its first type. On Patch 37.2 this set is a Season 14 stat bar, not a current human board set."
  ],
  "boards": [
   {
@@ -32,12 +33,18 @@
     {
      "card": "Auto Reveille",
      "attack": 2000,
-     "health": 3000
+     "health": 3000,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 6
     },
     {
      "card": "Auto Reveille",
      "attack": 4000,
-     "health": 4000
+     "health": 4000,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 6
     },
     {
      "card": "Polarizing Beatboxer",
@@ -53,18 +60,27 @@
      "card": "Spark Snapper",
      "attack": 2000,
      "health": 3000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 5
     },
     {
      "card": "Drone Duplicator",
      "attack": 2000,
      "health": 3000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 4
     },
     {
      "card": "Blue Volumizer",
      "attack": 1000,
-     "health": 928
+     "health": 928,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 2
     }
    ]
   },
@@ -210,30 +226,45 @@
      "card": "Tasty Lobster",
      "attack": 82000,
      "health": 41000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 3
     },
     {
      "card": "Deathstrider",
      "attack": 82000,
      "health": 41000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Lurking Lionfish",
      "attack": 7000,
-     "health": 3000
+     "health": 3000,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 2
     },
     {
      "card": "Deathstrider",
      "attack": 70000,
      "health": 35000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Deathstrider",
      "attack": 55000,
      "health": 27000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Titus Rivendare",
@@ -269,18 +300,27 @@
      "card": "Felboar",
      "attack": 21000,
      "health": 13000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "demon",
+     "tier": 5
     },
     {
      "card": "Felboar",
      "attack": 7000,
-     "health": 5000
+     "health": 5000,
+     "left_in": "37.2",
+     "tribe": "demon",
+     "tier": 5
     },
     {
      "card": "Enterprising Escapee",
      "attack": 2000,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "pirate",
+     "tier": 5
     },
     {
      "card": "Proud Privateer",
@@ -322,7 +362,10 @@
      "card": "Crimson Vindicator",
      "attack": 1000,
      "health": 959,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Kalecgos, Arcane Aspect",
@@ -333,22 +376,34 @@
     {
      "card": "Heroic Broodmother",
      "attack": 712,
-     "health": 677
+     "health": 677,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Heroic Broodmother",
      "attack": 49,
-     "health": 61
+     "health": 61,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Nadina the Red",
      "attack": 20,
-     "health": 16
+     "health": 16,
+     "left_in": "37.2",
+     "tribe": "none",
+     "tier": 6
     },
     {
      "card": "Deathstrider",
      "attack": 107,
-     "health": 120
+     "health": 120,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Brann Bronzebeard",
@@ -377,12 +432,18 @@
     {
      "card": "Bile Spitter",
      "attack": 1000,
-     "health": 1000
+     "health": 1000,
+     "left_in": "37.2",
+     "tribe": "murloc",
+     "tier": 5
     },
     {
      "card": "Bile Spitter",
      "attack": 391,
-     "health": 352
+     "health": 352,
+     "left_in": "37.2",
+     "tribe": "murloc",
+     "tier": 5
     },
     {
      "card": "Diremuck Forager",
@@ -399,7 +460,10 @@
     {
      "card": "Sewer Escapee",
      "attack": 169,
-     "health": 208
+     "health": 208,
+     "left_in": "37.2",
+     "tribe": "murloc",
+     "tier": 5
     },
     {
      "card": "Leeroy the Reckless",
@@ -523,19 +587,28 @@
      "card": "Dead Bellringer",
      "attack": 2000,
      "health": 25000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 4
     },
     {
      "card": "Hot-Air Surveyor",
      "attack": 2000,
      "health": 25000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 5
     },
     {
      "card": "Deathstrider",
      "attack": 2000,
      "health": 25000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     }
    ]
   },
@@ -559,37 +632,46 @@
      "card": "Enterprising Escapee",
      "attack": 12000,
      "health": 12000,
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "pirate",
+     "tier": 5
+    },
+    {
+     "card": "Enterprising Escapee",
+     "attack": 13000,
+     "health": 13000,
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "pirate",
+     "tier": 5
+    },
+    {
+     "card": "Hooktusk, Master Marauder",
+     "attack": 13000,
+     "health": 13000,
+     "golden": true
+    },
+    {
+     "card": "Hooktusk, Master Marauder",
+     "attack": 13000,
+     "health": 13000,
+     "golden": true
+    },
+    {
+     "card": "Hooktusk, Master Marauder",
+     "attack": 13000,
+     "health": 13000,
      "golden": true
     },
     {
      "card": "Enterprising Escapee",
      "attack": 13000,
      "health": 13000,
-     "golden": true
-    },
-    {
-     "card": "Hooktusk, Master Marauder",
-     "attack": 13000,
-     "health": 13000,
-     "golden": true
-    },
-    {
-     "card": "Hooktusk, Master Marauder",
-     "attack": 13000,
-     "health": 13000,
-     "golden": true
-    },
-    {
-     "card": "Hooktusk, Master Marauder",
-     "attack": 13000,
-     "health": 13000,
-     "golden": true
-    },
-    {
-     "card": "Enterprising Escapee",
-     "attack": 13000,
-     "health": 13000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "pirate",
+     "tier": 5
     }
    ]
   },
@@ -614,22 +696,34 @@
     {
      "card": "Crater Miner",
      "attack": 164,
-     "health": 189
+     "health": 189,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 2
     },
     {
      "card": "Bramble Tunneler",
      "attack": 3000,
-     "health": 3000
+     "health": 3000,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 4
     },
     {
      "card": "Felboar",
      "attack": 3000,
-     "health": 4000
+     "health": 4000,
+     "left_in": "37.2",
+     "tribe": "demon",
+     "tier": 5
     },
     {
      "card": "Felboar",
      "attack": 3000,
-     "health": 4000
+     "health": 4000,
+     "left_in": "37.2",
+     "tribe": "demon",
+     "tier": 5
     },
     {
      "card": "Gatekeeper Amalgam",
@@ -639,7 +733,10 @@
     {
      "card": "Hot-Air Surveyor",
      "attack": 372,
-     "health": 431
+     "health": 431,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 5
     },
     {
      "card": "Balinda Stonehearth",
@@ -669,7 +766,10 @@
     {
      "card": "Bile Spitter",
      "attack": 1,
-     "health": 10
+     "health": 10,
+     "left_in": "37.2",
+     "tribe": "murloc",
+     "tier": 5
     },
     {
      "card": "Wildfire Elemental",
@@ -739,25 +839,37 @@
     {
      "card": "Eternal Summoner",
      "attack": 510,
-     "health": 369
+     "health": 369,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 5
     },
     {
      "card": "Dead Bellringer",
      "attack": 516,
      "health": 388,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 4
     },
     {
      "card": "Snazzy Phantom",
      "attack": 15000,
      "health": 15000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 6
     },
     {
      "card": "Drustfallen Butcher",
      "attack": 16000,
      "health": 16000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 5
     },
     {
      "card": "Deathly Striker",
@@ -798,7 +910,10 @@
      "card": "Glambot",
      "attack": 4000,
      "health": 6000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 4
     },
     {
      "card": "Rescue Bot",
@@ -810,13 +925,19 @@
      "card": "Resourceful Robot",
      "attack": 637,
      "health": 739,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 5
     },
     {
      "card": "Utility Drone",
      "attack": 244,
      "health": 300,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 6
     },
     {
      "card": "Polarizing Beatboxer",
@@ -871,7 +992,10 @@
      "card": "Eredar Escapist",
      "attack": 3000,
      "health": 7000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "demon",
+     "tier": 6
     },
     {
      "card": "Ashen Corruptor",
@@ -906,7 +1030,10 @@
     {
      "card": "Turquoise Skitterer",
      "attack": 361,
-     "health": 10
+     "health": 10,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 5
     },
     {
      "card": "Sewer Lord",
@@ -917,18 +1044,27 @@
      "card": "Turquoise Skitterer",
      "attack": 751,
      "health": 22,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 5
     },
     {
      "card": "Forest Rover",
      "attack": 6,
      "health": 5,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 2
     },
     {
      "card": "Ravaging Scorpid",
      "attack": 206,
-     "health": 11
+     "health": 11,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Banana Slamma",
@@ -971,25 +1107,37 @@
     {
      "card": "Turquoise Skitterer",
      "attack": 50,
-     "health": 54
+     "health": 54,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 5
     },
     {
      "card": "Ravaging Scorpid",
      "attack": 12,
      "health": 18,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Ravaging Scorpid",
      "attack": 13,
      "health": 15,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Ravaging Scorpid",
      "attack": 14,
      "health": 15,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Banana Slamma",
@@ -1025,30 +1173,45 @@
      "card": "Bramble Tunneler",
      "attack": 4000,
      "health": 4000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 4
     },
     {
      "card": "Bramble Tunneler",
      "attack": 4000,
      "health": 4000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 4
     },
     {
      "card": "Bramble Tunneler",
      "attack": 2000,
      "health": 2000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 4
     },
     {
      "card": "Thorned Trailblazer",
      "attack": 1000,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 3
     },
     {
      "card": "Turbo Hogrider",
      "attack": 1000,
-     "health": 1000
+     "health": 1000,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 6
     },
     {
      "card": "Leeroy the Reckless",
@@ -1059,7 +1222,10 @@
      "card": "Turbo Hogrider",
      "attack": 11000,
      "health": 11000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 6
     }
    ]
   },
@@ -1082,33 +1248,51 @@
     {
      "card": "Heroic Broodmother",
      "attack": 11,
-     "health": 11
+     "health": 11,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Faceless Converter",
      "attack": 29,
      "health": 29,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 5
     },
     {
      "card": "Deathstrider",
      "attack": 19,
-     "health": 20
+     "health": 20,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "N'raqi Sapper",
      "attack": 6,
-     "health": 3
+     "health": 3,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 5
     },
     {
      "card": "Mysterious K'Thir",
      "attack": 28,
-     "health": 28
+     "health": 28,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 5
     },
     {
      "card": "Deathstrider",
      "attack": 10,
-     "health": 11
+     "health": 11,
+     "left_in": "37.2",
+     "tribe": "beast",
+     "tier": 6
     },
     {
      "card": "Titus Rivendare",
@@ -1140,12 +1324,18 @@
      "card": "Bile Spitter",
      "attack": 288,
      "health": 388,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "murloc",
+     "tier": 5
     },
     {
      "card": "Bile Spitter",
      "attack": 13,
-     "health": 25
+     "health": 25,
+     "left_in": "37.2",
+     "tribe": "murloc",
+     "tier": 5
     },
     {
      "card": "Shamanic Tidecaller",
@@ -1194,13 +1384,19 @@
      "card": "Crimson Vindicator",
      "attack": 614,
      "health": 790,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Bronze Timewalker",
      "attack": 1000,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 4
     },
     {
      "card": "Persistent Poet",
@@ -1224,7 +1420,10 @@
      "card": "Sky-hatch Runaway",
      "attack": 903,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 4
     },
     {
      "card": "Drakkari Enchanter",
@@ -1310,13 +1509,19 @@
      "card": "De-volition-ist",
      "attack": 2000,
      "health": 2000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 5
     },
     {
      "card": "De-volition-ist",
      "attack": 192,
      "health": 358,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 5
     },
     {
      "card": "Brann Bronzebeard",
@@ -1328,13 +1533,19 @@
      "card": "Mysterious K'Thir",
      "attack": 897,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 5
     },
     {
      "card": "Parasitic Fleshling",
      "attack": 452,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "aberration",
+     "tier": 4
     },
     {
      "card": "Drakkari Enchanter",
@@ -1345,7 +1556,10 @@
     {
      "card": "Elite Navigator",
      "attack": 185,
-     "health": 329
+     "health": 329,
+     "left_in": "37.2",
+     "tribe": "pirate",
+     "tier": 5
     }
    ]
   },
@@ -1370,30 +1584,45 @@
      "card": "Drone Duplicator",
      "attack": 3000,
      "health": 3000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 4
     },
     {
      "card": "Resourceful Robot",
      "attack": 3000,
      "health": 3000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 5
     },
     {
      "card": "Spark Snapper",
      "attack": 701,
      "health": 746,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 5
     },
     {
      "card": "Utility Drone",
      "attack": 530,
      "health": 618,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 6
     },
     {
      "card": "Falling Sky Golem",
      "attack": 180,
-     "health": 146
+     "health": 146,
+     "left_in": "37.2",
+     "tribe": "mech",
+     "tier": 6
     },
     {
      "card": "Gatekeeper Amalgam",
@@ -1427,7 +1656,10 @@
     {
      "card": "Barrier Banshee",
      "attack": 16000,
-     "health": 15000
+     "health": 15000,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 5
     },
     {
      "card": "Mummifier",
@@ -1444,23 +1676,35 @@
     {
      "card": "Snazzy Phantom",
      "attack": 1000,
-     "health": 12
+     "health": 12,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 6
     },
     {
      "card": "Dead Bellringer",
      "attack": 1000,
-     "health": 13
+     "health": 13,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 4
     },
     {
      "card": "Snazzy Phantom",
      "attack": 1000,
-     "health": 28
+     "health": 28,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 6
     },
     {
      "card": "Snazzy Phantom",
      "attack": 29000,
      "health": 28000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "undead",
+     "tier": 6
     }
    ]
   },
@@ -1483,19 +1727,28 @@
     {
      "card": "Crimson Vindicator",
      "attack": 1000,
-     "health": 1000
+     "health": 1000,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Heroic Broodmother",
      "attack": 3000,
      "health": 3000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 6
     },
     {
      "card": "Bronze Timewalker",
      "attack": 2000,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 4
     },
     {
      "card": "Kalecgos, Arcane Aspect",
@@ -1507,7 +1760,10 @@
      "card": "Sky-hatch Runaway",
      "attack": 1000,
      "health": 1000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "dragon",
+     "tier": 4
     },
     {
      "card": "Leeroy the Reckless",
@@ -1550,7 +1806,10 @@
      "card": "Felboar",
      "attack": 18000,
      "health": 18000,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "demon",
+     "tier": 5
     },
     {
      "card": "Razorfen Vineweaver",
@@ -1565,19 +1824,28 @@
     {
      "card": "Victorious Geomant",
      "attack": 10,
-     "health": 10
+     "health": 10,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 6
     },
     {
      "card": "Hot-Air Surveyor",
      "attack": 10,
      "health": 18,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 5
     },
     {
      "card": "Trench Fighter",
      "attack": 18,
      "health": 19,
-     "golden": true
+     "golden": true,
+     "left_in": "37.2",
+     "tribe": "quilboar",
+     "tier": 3
     }
    ]
   }

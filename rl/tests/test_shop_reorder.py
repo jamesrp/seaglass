@@ -132,8 +132,10 @@ def _holding_state(seed: int, max_actions: int = 5000):
 def test_search_opens_repositions_only_with_the_flag_and_budget() -> None:
     from seaglass_rl.search import SearchSpec, _REPOSITION, search_decision
 
-    found = _holding_state(1)
-    assert found is not None  # deterministic: seed 1 reaches one
+    # Deterministic: seed 2 reaches one (seed 1 did until Patch 37.2 took Snarky Shark and Lurking
+    # Lionfish out of the game).
+    found = _holding_state(2)
+    assert found is not None
     game, p = found
     budget = game.order_card_moves(p)
     assert budget >= 1

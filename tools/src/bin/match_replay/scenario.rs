@@ -71,7 +71,7 @@ const VALUE_OPTIONS: [&str; 10] = [
 ];
 
 /// Every keyword, in the order the scenario view lists them.
-const KEYWORDS: [Keyword; 7] = [
+const KEYWORDS: [Keyword; 8] = [
     Keyword::Taunt,
     Keyword::DivineShield,
     Keyword::Windfury,
@@ -79,6 +79,7 @@ const KEYWORDS: [Keyword; 7] = [
     Keyword::Venomous,
     Keyword::Stealth,
     Keyword::Magnetic,
+    Keyword::Resilient,
 ];
 
 /// The fields `expect:` always checks (other fields only if the actions change them).
@@ -1489,6 +1490,8 @@ fn action_step(before: &TavernState, action: TavernAction) -> Value {
             single("choose_trinket", index(option_index))
         }
         TavernAction::DarkDiscovery => "dark_discovery".into(),
+        TavernAction::BuyTimewarp { option_index } => single("buy_timewarp", index(option_index)),
+        TavernAction::ExitTimewarp => "exit_timewarp".into(),
     }
 }
 
@@ -1529,6 +1532,15 @@ fn describe(action: TavernAction, card: Option<CardId>) -> (String, String) {
         }
         TavernAction::DarkDiscovery => {
             return ("use Dark Discovery".into(), "dark_discovery".into())
+        }
+        TavernAction::BuyTimewarp { option_index } => {
+            return (
+                format!("buy timewarp option {option_index}"),
+                format!("buy_timewarp_{option_index}"),
+            )
+        }
+        TavernAction::ExitTimewarp => {
+            return ("exit the Timewarped Tavern".into(), "exit_timewarp".into())
         }
     };
     let phrase = match card {
