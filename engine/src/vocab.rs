@@ -9,6 +9,25 @@ use crate::cards::minions;
 use crate::model::CardId;
 use crate::trinkets;
 
+/// The vocabulary's frozen order (`vocab_order.txt`): every card id that has had an index, in index
+/// order. `python::all_card_ids` starts with it, so no index moves when a patch adds cards with ids
+/// in the middle of the range or takes a card out of the game (Patch 37.2 did both). The cards not
+/// listed follow, in the order the rules below give them.
+const FROZEN_ORDER: &str = include_str!("vocab_order.txt");
+
+/// [`FROZEN_ORDER`]'s ids.
+pub fn frozen_order() -> Vec<CardId> {
+    FROZEN_ORDER
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| {
+            l.parse()
+                .unwrap_or_else(|_| panic!("vocab_order.txt: not a card id: {l:?}"))
+        })
+        .collect()
+}
+
 /// The cards added since, in the order they were added.
 pub const APPENDED: &[CardId] = &[
     // The trinkets' Spellcraft spells (`docs/trinkets.md` §11.6).

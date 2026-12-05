@@ -2240,8 +2240,19 @@ fn simulate_duos_batch(
     )))
 }
 
+/// The RL card vocabulary, in index order: the frozen order (`vocab::frozen_order`, so no index
+/// ever moves), then any card it does not list yet, in [`unfrozen_card_ids`]'s order.
 #[pyfunction]
 fn all_card_ids() -> Vec<u32> {
+    let mut ids = crate::vocab::frozen_order();
+    let mut seen: std::collections::HashSet<u32> = ids.iter().copied().collect();
+    ids.extend(unfrozen_card_ids().into_iter().filter(|id| seen.insert(*id)));
+    ids
+}
+
+/// Every card the engine knows, in the order the vocabulary gave them before it was frozen: the
+/// cards sorted by id, the Hero Powers, the trinkets, the Dark Gifts, then `vocab::APPENDED`.
+fn unfrozen_card_ids() -> Vec<u32> {
     let mut ids: Vec<u32> = crate::scenario::card_index()
         .cards()
         .iter()
