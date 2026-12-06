@@ -20,7 +20,7 @@ echo "== clone"
 git clone --quiet "$MAIN" "$TOY"
 git -C "$TOY" remote set-url origin "$(git -C "$MAIN" remote get-url origin)"
 git -C "$TOY" fetch --quiet origin $BRANCH
-git -C "$TOY" checkout --quiet -b $BRANCH --track origin/$BRANCH
+git -C "$TOY" checkout --quiet -B $BRANCH --track origin/$BRANCH
 echo "clone at $(git -C "$TOY" rev-parse --short HEAD) on $BRANCH"
 
 echo "== venv (the main venv's packages, minus the engine)"
