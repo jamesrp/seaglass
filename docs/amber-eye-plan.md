@@ -456,6 +456,25 @@ takes `ppo_big`'s strength from imitation alone, so the size test starts from tw
 strength. Side by side on the Mac, the small one's PPO iteration takes about 55 s and the big one's
 about 90 s (play 35 s, update 54 s), so in 6.5 hours the big one makes about 0.6 times the updates.
 
+**PPO at both sizes (2026-12-05, 11:18 AM to 5:50 PM Pacific).** `size_small` (from `ppo_big`) made 407
+iterations, `size_big` (from the student) 248, each with the rate annealed over the hours. Races on seed
+7900000, plain play, 2,000 lobbies (± 0.04); snapshots against `ppo_big` over 600 (± 0.07):
+
+| Network | Against L2 | Against `ppo_big` | Snapshots against `ppo_big` (100, 200, 300, 400) |
+|---|---|---|---|
+| `size_small` last | 4.26 against 4.74 | 4.46 against 4.54 | 4.52, 4.51, 4.48, 4.45 |
+| `size_big` last | 4.26 against 4.74 | 4.41 against 4.59 | 4.58, 4.43 |
+| Head to head | `size_big` 4.49 against `size_small` 4.51 | | |
+
+- **Level at equal hours.** The 4x network, with six tenths of the updates, ends level with the small
+  one (0.01, inside the noise), and both are 0.24 ahead of L2: 0.05 more than `ppo_big`.
+- The big one gained more per update: 0.09 on `ppo_big` in 248 iterations against the small one's 0.04
+  in 407. Its 100th snapshot is behind (0.08), its 200th ahead (0.07): it lost a little at first, as a
+  fresh distilled network meeting PPO's own data, then climbed faster.
+- So at today's speed the larger network neither wins nor loses at equal time; per update it learns
+  faster. Each step of the speed plan (playing during the update, the update's data on the GPU) helps
+  the big network more, since its iteration is longer.
+
 ## Step 6: a tier list from the critic
 
 `scripts/review/tierlist.py`. Eight seats of a network play lobbies; at every shopping decision the
@@ -551,4 +570,6 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
 - 2026-12-04. Queue 3: PPO plus the search (`c_scale` 0.5) ends 0.25 behind L2 and 0.20 behind L3;
   the same PPO without the search is 0.19 ahead of L2. Entropy 0.53 to 0.70. loop_a's iteration 50 is
   0.06 ahead of L3.
-- Pending: queue 4, the size test.
+- 2026-12-05. Size test, PPO at both sizes for 6.5 hours: the 4x network (distilled from `ppo_big`,
+  level with it) ends level with the small one head to head, both 0.24 ahead of L2.
+- Pending: queue 4's gated loop from `ppo_big` (stage G) and its races.
