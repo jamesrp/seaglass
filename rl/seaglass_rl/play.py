@@ -64,7 +64,7 @@ from .bots import HeuristicBot, RandomBot
 from .device import max_lobbies
 from .gamerbot import NineKGamerBot
 from .env import FORCED, compute_board_power
-from . import features, packing
+from . import features, games, packing
 from .features import NUM_SLOTS, PLAYER_DIM, SLOT_NUM_DIM, encode_observation, fast_encode, fast_mask
 from .model import BattlegroundsMLP
 
@@ -158,10 +158,10 @@ class LobbyConfig:
     # Solo: 2..8 players. Duos: 4, 6 or 8 (2..4 teams).
     players: int = 8
     max_turns: int = 30
-    heroes: bool = True
+    heroes: bool = field(default_factory=lambda: games.default("heroes", True))
     hero_offers: int = 2
-    trinkets: bool = True
-    dark_gifts: bool = True
+    trinkets: bool = field(default_factory=lambda: games.default("trinkets", True))
+    dark_gifts: bool = field(default_factory=lambda: games.default("dark_gifts", True))
     catalog: str | None = None
     first_fighter_switch_chance: float = 0.75
     avoid_recent: int = 3
@@ -176,6 +176,17 @@ class LobbyConfig:
     action_ms: int = 250
     # The minion types in each lobby, drawn at random (0: every type).
     tribes: int = 5
+    # The game's own rules for the toys (`games.py`): the defaults come from `$SEAGLASS_GAME`, and an
+    # argument wins. These minion types, in place of the random draw of `tribes` (empty: the draw).
+    lobby_tribes: tuple[str, ...] = field(default_factory=lambda: tuple(games.default("lobby_tribes", ())))
+    # The Armor of a player with no hero.
+    armor: int = field(default_factory=lambda: games.default("armor", 5))
+    # One hero for every player, by name or id, from turn 1 (None: the usual heroes setting).
+    hero: str | int | None = field(default_factory=lambda: games.default("hero", None))
+    # Bob's shop also offers a Tavern spell.
+    shop_spells: bool = field(default_factory=lambda: games.default("shop_spells", True))
+    # The game these rules belong to (`games.py`); recorded in the replays of a toy.
+    game: str = field(default_factory=games.current)
 
     def __post_init__(self) -> None:
         if self.duos and (self.players % 2 or not 4 <= self.players <= 8):
@@ -190,6 +201,8 @@ class LobbyConfig:
 
     def make(self, seed: int, meta: dict[str, str] | None = None) -> seaglass.LobbyGame:
         """A new lobby with these rules."""
+        if self.game != "full":
+            meta = {**(meta or {}), "game": self.game}
         return seaglass.LobbyGame(
             players=self.players,
             duos=self.duos,
@@ -207,6 +220,10 @@ class LobbyConfig:
             turn_timer=self.turn_timer,
             action_ms=self.action_ms,
             tribes=self.tribes,
+            lobby_tribes=list(self.lobby_tribes) or None,
+            armor=self.armor,
+            hero=self.hero,
+            shop_spells=self.shop_spells,
             meta=meta,
         )
 

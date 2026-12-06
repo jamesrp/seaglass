@@ -39,6 +39,10 @@ action at a time and enforces the rules.
 | `turn_timer` | on | Give each turn a simulated clock (§2). |
 | `action_ms` | 250 | The simulated time one action takes (§2): 250 ms is 240 actions a minute. |
 | `tribes` | 5 | The minion types in the lobby, drawn at random from the 10 (`LOBBY_TRIBES`); 0: every type. |
+| `lobby_tribes` | none | Exactly these minion types, in place of the random draw (`tribes` is then ignored). |
+| `armor` | 5 | The Armor of a player with no hero. |
+| `hero` | none | Every player plays this hero from turn 1. |
+| `shop_spells` | on | Bob's shop also offers a Tavern spell. |
 | `seed` | 0 | Seeds the shared pool and RNG, the hero offers and the pairings. |
 | `names`, `meta` | `p0`, `p1`, ... | The replay's player names and labels. |
 
@@ -53,6 +57,20 @@ that asks whether the lobby has a type reads the pool (`CardPool::lobby_has`: th
 filters, "a random lobby type"), and trinket offers gate typed trinkets and named types by the
 lobby's active types (`LobbyView::tribes`, `trinkets.md` §3.2). Every player sees the types from
 the start (`context(p).tribes`). Tavern spells and heroes are offered whatever the types.
+
+**Fixed minion types.** With `lobby_tribes` set, the lobby has exactly those types and the draw is
+skipped. Each must be one of the 10 (`LOBBY_TRIBES`) and appear once; `None`, `All`, `Naga` and
+dual types are refused. The types are sorted into `LOBBY_TRIBES` order, so the header and the
+replay are the same whatever the order given.
+
+**Armor.** `armor` is what each player starts with when they have no hero: heroes off and no
+fixed `hero`. It must not be negative. In Duos a team has its two players' Armor together.
+
+**One hero.** With `hero` set, every player plays that hero from turn 1. There is no hero phase and
+no offers, so the lobby starts in a turn and `heroes` and `hero_offers` are ignored. The id must be
+a known hero.
+
+**Shop spells.** With `shop_spells` off, Bob's shop offers minions only.
 
 ---
 
@@ -196,8 +214,10 @@ After a turn's combats, every living unit at 0 Health or less is out:
 `seaglass.LobbyGame(players=8, duos=False, seed=0, max_turns=30, heroes=True, hero_offers=2,
 trinkets=True, dark_gifts=True, catalog=None, deity=None, first_fighter_switch_chance=0.75,
 avoid_recent=3, damage_caps=True, tribes=5, names=None, meta=None, turn_timer=True,
-action_ms=250, flat_damage_cap=None)`:
+action_ms=250, flat_damage_cap=None, lobby_tribes=None, armor=5, hero=None, shop_spells=True)`:
 
+- **The toy options:** `lobby_tribes` is a list of type names (case-insensitive, such as
+  `["mech"]`; an unknown name raises `ValueError`). `hero` is a hero's name or id. See §1.
 - **Properties:** `phase` (`"hero"`, `"turn"`, `"over"`), `turn`, `done`, `placements` (per unit,
   `None` while in), `alive` (per unit), `pairs` (the pairs, the ghost's fighter), `damage_cap`
   (this turn's, or `None`), `tribes` (the lobby's minion types), `num_players`, `num_units`,

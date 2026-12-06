@@ -23,6 +23,7 @@ from typing import Any
 import torch
 
 from .actions import ACTION_SPACE_SIZE
+from . import games
 from .card_features import STATIC_DIM
 from .device import cpu_state_dict, to_cpu
 from .features import NUM_SLOTS, PLAYER_DIM, SLOT_NUM_DIM, VOCAB_SIZE
@@ -97,6 +98,7 @@ def load(path: str | os.PathLike[str]) -> tuple[BattlegroundsMLP, dict[str, Any]
         diff = {k: (spec.get(k) if spec else None, v) for k, v in expected.items()}
         diff = {k: d for k, d in diff.items() if d[0] != d[1]}
         raise ValueError(f"{path}: trained on other features (checkpoint, now): {diff}")
+    games.note_checkpoint(path, ckpt.get("args"))
     cls = MODELS[ckpt["model_class"]]
     model = cls(**ckpt["model_config"])
     model.load_state_dict(ckpt["model_state"])

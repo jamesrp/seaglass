@@ -24,6 +24,7 @@ from typing import Any
 import numpy as np
 
 from .device import default_workers
+from . import games
 from .play import LobbyConfig, BOTS, GameSpec, Player, PlayOptions
 
 AGENT = "agent"
@@ -118,6 +119,7 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=default_workers(), help="default: $SEAGLASS_WORKERS, else half the cores")
     parser.add_argument("--seed", type=int, default=1_000_000)
     parser.add_argument("--max-turns", type=int, default=30)
+    games.add_argument(parser)
     parser.add_argument("--no-heroes", action="store_true")
     parser.add_argument("--no-damage-caps", action="store_true")
     parser.add_argument("--tribes", type=int, default=5)
@@ -125,14 +127,15 @@ def main() -> None:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--replays", default=None, metavar="DIR", help="save a few games as replays in DIR")
     args = parser.parse_args()
+    games.use(args.game)  # first: the game sets the config's defaults
 
     config = LobbyConfig(
         duos=args.duos,
         players=args.players,
         max_turns=args.max_turns,
-        heroes=not args.no_heroes,
         damage_caps=not args.no_damage_caps,
         tribes=args.tribes,
+        **({"heroes": False} if args.no_heroes else {}),
     )
     opts = PlayOptions(deterministic=args.deterministic)
     player = Player(args.workers)

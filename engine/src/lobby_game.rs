@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 
 use crate::game::{CombatResult, Match, MatchSetup, PlayerSetup, PoolMode};
 use crate::heroes;
-use crate::model::{BattleOutcome, DeityKind, Tribe, Unit, LOBBY_TRIBES};
+use crate::model::{BattleOutcome, DeityKind, HeroId, Tribe, Unit, LOBBY_TRIBES};
 use crate::replay::pb;
 use crate::rng::Rng;
 use crate::tavern::{TavernAction, TavernState};
@@ -91,6 +91,17 @@ pub struct LobbyConfig {
     /// The number of minion types in the lobby, drawn at random from `LOBBY_TRIBES` (§1 of
     /// `docs/lobby_game.md`); 0 or 10: every type.
     pub tribes: usize,
+    /// Exactly these minion types, in place of the random draw of [`LobbyConfig::tribes`] (which
+    /// is then ignored). Empty: draw them. Each must be one of `LOBBY_TRIBES`, once; they are
+    /// sorted into that order.
+    pub lobby_tribes: Vec<Tribe>,
+    /// The Armor each player starts with when they have no hero (heroes off and no fixed hero).
+    pub armor: i32,
+    /// Every player plays this hero from turn 1: no hero phase, no offers (`heroes` and
+    /// `hero_offers` are then ignored).
+    pub hero: Option<HeroId>,
+    /// Bob's shop also offers a Tavern spell.
+    pub shop_spells: bool,
     /// Seeds the shared card pool and RNG, the hero offers and the pairings.
     pub seed: u64,
     /// The players' names (default `p0`, `p1`, ...) and the replay's labels.
@@ -117,6 +128,10 @@ impl Default for LobbyConfig {
             turn_timer: true,
             action_ms: DEFAULT_ACTION_MS,
             tribes: 5,
+            lobby_tribes: Vec::new(),
+            armor: 5,
+            hero: None,
+            shop_spells: true,
             seed: 0,
             names: Vec::new(),
             meta: BTreeMap::new(),
@@ -155,6 +170,26 @@ impl LobbyConfig {
         }
         if self.turn_timer && self.action_ms == 0 {
             return Err("action_ms must be at least 1 with the turn timer".to_string());
+        }
+        if self.armor < 0 {
+            return Err(format!("armor must not be negative, got {}", self.armor));
+        }
+        if let Some(id) = self.hero {
+            if heroes::data(id).is_none() {
+                return Err(format!("unknown hero {id}"));
+            }
+        }
+        for (i, t) in self.lobby_tribes.iter().enumerate() {
+            if !LOBBY_TRIBES.contains(t) {
+                return Err(format!(
+                    "{} is not a lobby minion type (one of {})",
+                    t.as_str(),
+                    LOBBY_TRIBES.map(|t| t.as_str()).join(", ")
+                ));
+            }
+            if self.lobby_tribes[..i].contains(t) {
+                return Err(format!("duplicate lobby minion type {}", t.as_str()));
+            }
         }
         Ok(())
     }
@@ -256,8 +291,16 @@ impl LobbyGame {
     pub fn new(config: LobbyConfig) -> Result<Self, String> {
         config.check()?;
         let n = config.players;
-        let lobby_tribes = draw_tribes(config.tribes, &mut Rng::new(config.seed ^ TRIBE_SALT));
-        let offers = if config.heroes {
+        let lobby_tribes = if config.lobby_tribes.is_empty() {
+            draw_tribes(config.tribes, &mut Rng::new(config.seed ^ TRIBE_SALT))
+        } else {
+            LOBBY_TRIBES
+                .into_iter()
+                .filter(|t| config.lobby_tribes.contains(t))
+                .collect()
+        };
+        let offer_heroes = config.hero.is_none() && config.heroes;
+        let offers = if offer_heroes {
             heroes::draw_offers_for_tribes(
                 n,
                 config.hero_offers,
@@ -280,8 +323,10 @@ impl LobbyGame {
                 deity: config.deity,
                 trinkets: config.trinkets,
                 dark_gifts: config.dark_gifts,
+                armor: config.armor,
+                shop_spells: config.shop_spells,
+                hero: config.hero,
                 hero_options: offers[p].clone(),
-                ..Default::default()
             })
             .collect();
         let mut meta = config.meta.clone();
@@ -303,7 +348,7 @@ impl LobbyGame {
         let units = config.units();
         let mut lobby = Self {
             rng: Rng::new(config.seed ^ PAIRING_SALT),
-            phase: if config.heroes {
+            phase: if offer_heroes {
                 Phase::Hero
             } else {
                 Phase::Turn
@@ -898,6 +943,129 @@ mod tests {
             game.end_phase().unwrap();
         }
         game
+    }
+
+    /// Every shop minion (and spell) of every player over the first `turns` turns.
+    fn shops_seen(config: LobbyConfig, turns: usize) -> Vec<Unit> {
+        let mut game = LobbyGame::new(config).unwrap();
+        let mut seen = Vec::new();
+        for _ in 0..turns {
+            game.begin_phase().unwrap();
+            for p in 0..game.num_players() {
+                seen.extend(game.player(p).shop.iter().cloned());
+            }
+            game.end_phase().unwrap();
+        }
+        seen
+    }
+
+    #[test]
+    fn the_toy_options_default_to_the_game() {
+        let c = LobbyConfig::default();
+        assert!(c.lobby_tribes.is_empty());
+        assert_eq!(c.armor, 5);
+        assert_eq!(c.hero, None);
+        assert!(c.shop_spells);
+    }
+
+    #[test]
+    fn fixed_lobby_types_are_sorted_and_checked() {
+        let game = LobbyGame::new(LobbyConfig {
+            heroes: false,
+            lobby_tribes: vec![Tribe::Murloc, Tribe::Dragon],
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(game.context(0).tribes, vec![Tribe::Dragon, Tribe::Murloc]);
+        for bad in [
+            vec![Tribe::Mech, Tribe::Mech],
+            vec![Tribe::Naga],
+            vec![Tribe::All],
+            vec![Tribe::None],
+        ] {
+            let config = LobbyConfig {
+                lobby_tribes: bad.clone(),
+                ..Default::default()
+            };
+            assert!(LobbyGame::new(config).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_mech_lobby_sells_only_mechs_and_neutrals() {
+        let seen = shops_seen(
+            LobbyConfig {
+                heroes: false,
+                lobby_tribes: vec![Tribe::Mech],
+                seed: 5,
+                ..Default::default()
+            },
+            8,
+        );
+        let minions: Vec<&Unit> = seen.iter().filter(|u| !u.is_spell).collect();
+        assert!(minions.iter().any(|u| u.tribe.matches(Tribe::Mech)));
+        for u in minions {
+            assert!(
+                u.tribe == Tribe::None || u.tribe.matches(Tribe::Mech),
+                "{} is a {:?}",
+                u.name,
+                u.tribe
+            );
+        }
+    }
+
+    #[test]
+    fn heroless_players_start_with_the_configured_armor() {
+        let mut game = LobbyGame::new(LobbyConfig {
+            heroes: false,
+            armor: 15,
+            seed: 2,
+            ..Default::default()
+        })
+        .unwrap();
+        game.begin_phase().unwrap();
+        for p in 0..game.num_players() {
+            assert_eq!(game.player(p).armor, 15, "player {p}");
+        }
+    }
+
+    #[test]
+    fn a_fixed_hero_skips_the_hero_phase() {
+        let nozdormu = heroes::by_name("Nozdormu").unwrap().id;
+        let game = LobbyGame::new(LobbyConfig {
+            heroes: true,
+            hero: Some(nozdormu),
+            seed: 3,
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(game.phase(), Phase::Turn);
+        for p in 0..game.num_players() {
+            let hero = game.player(p).auras.hero.as_ref().unwrap();
+            assert_eq!(hero.hero_id, nozdormu);
+        }
+        assert!(LobbyGame::new(LobbyConfig {
+            hero: Some(u32::MAX),
+            ..Default::default()
+        })
+        .is_err());
+        assert!(LobbyGame::new(LobbyConfig {
+            armor: -1,
+            ..Default::default()
+        })
+        .is_err());
+    }
+
+    #[test]
+    fn shop_spells_can_be_turned_off() {
+        let config = |shop_spells| LobbyConfig {
+            heroes: false,
+            shop_spells,
+            seed: 4,
+            ..Default::default()
+        };
+        assert!(shops_seen(config(false), 6).iter().all(|u| !u.is_spell));
+        assert!(shops_seen(config(true), 6).iter().any(|u| u.is_spell));
     }
 
     fn timer_game(turn_timer: bool, action_ms: u32) -> LobbyGame {
