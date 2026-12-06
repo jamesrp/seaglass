@@ -41,7 +41,8 @@ mod tests {
         use seaglass::cards::{spells, tokens};
         assert_eq!(
             card_text(tokens::CHOICE_BOTANIST_HP),
-            Some("Your Tavern spells give an extra +1 (+2 if Golden) Health this game.")
+            // Patch 37.2 doubled Intrepid Botanist's Giant Dewdrop (+1 before).
+            Some("Your Tavern spells give an extra +2 (+4 if Golden) Health this game.")
         );
         assert_eq!(stat_buffs(tokens::CHOICE_ALLIANCE_HP), &[(1, 3)]);
         assert_eq!(stat_buffs(spells::SPELL_ALLIANCE_FLAG), &[(3, 1), (1, 3)]);
