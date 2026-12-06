@@ -1,6 +1,7 @@
 #!/bin/bash
-# Toy Battlegrounds queue (plan doc "Toy Battlegrounds: plan"). Runs in the toy clone (~/seaglass-toy, made by
-# setup_clone.sh), never in ~/seaglass: the clone has its own venv and engine build, pinned to the old patch.
+# Toy Battlegrounds queue (plan doc "Toy Battlegrounds: plan"). Runs from the toy clone (~/seaglass/runs/toyclone, made
+# by setup_clone.sh), never from the ~/seaglass checkout itself: the clone has its own venv and engine build, pinned to
+# the old patch, and sits in the checkout's ignored runs/ folder. Results go to ~/seaglass/runs/toy.
 #   H   the hypothesis runs: four from-scratch runs (--pure), one per game in H_GAMES (full vanilla five mech), today's
 #       size (the transformer 64 wide, 3 layers), H_ITERS iterations of H_LOBBIES lobbies, one epoch, the same seed:
 #       runs/toy/hyp_<game>.
@@ -18,11 +19,12 @@
 # Each run uses a frozen copy of rl/ and bots/ in <run dir>/code. A restart skips finished parts: a run marked _done is
 # skipped, an unfinished one resumes from its latest.pt. Stop between parts with runs/toy/queue_stop.
 # Files in runs/toy: queue_progress.txt, queue_failures.txt, queue_done.txt, queue_COMMIT, stage_<name>.log.
-# Launch (Mac): cp rl/scripts/toy/queue_toy.sh runs/toy/ && nohup caffeinate -i bash runs/toy/queue_toy.sh > runs/toy/queue.log 2>&1 &
-TOY=${TOY:-/Users/jamespfeiffer/seaglass-toy}
+# Launch (Mac), from ~/seaglass:
+#   cp runs/toyclone/rl/scripts/toy/queue_toy.sh runs/toy/ && nohup caffeinate -i bash runs/toy/queue_toy.sh > runs/toy/queue.log 2>&1 &
 MAIN=${MAIN:-/Users/jamespfeiffer/seaglass}
+TOY=${TOY:-$MAIN/runs/toyclone}
+R=${R:-$MAIN/runs/toy}
 cd $TOY || exit 1
-R=$TOY/runs/toy
 BRANCH=claude/project-thread-dcxfao
 STAGES="H HC W"
 H_GAMES="full vanilla five mech"

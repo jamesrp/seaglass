@@ -1,14 +1,16 @@
 #!/bin/bash
-# Make the toy clone on the Mac (plan doc "Toy Battlegrounds: plan"): ~/seaglass-toy on branch
-# claude/project-thread-dcxfao (the old patch plus the toy options), with its own venv and engine build. It only reads
-# ~/seaglass (its git objects, its remote's URL, its venv's package list, ppo_big's checkpoint) and never changes that
-# checkout or its venv, so the main checkout can move to the new patch while the toy runs.
+# Make the toy clone on the Mac (plan doc "Toy Battlegrounds: plan"): ~/seaglass/runs/toyclone (inside the checkout's
+# ignored runs/ folder) on branch claude/project-thread-dcxfao (the old patch plus the toy options), with its own venv
+# and engine build. It only reads the ~/seaglass checkout (its git objects, its remote's URL, its venv's package list,
+# ppo_big's checkpoint) and never changes its files or its venv, so the checkout can move to the new patch while the toy
+# runs. Results of the toy queue go to ~/seaglass/runs/toy.
 # Run it once, after queue 4 has ended (the engine build uses every core for a few minutes), from anywhere:
 #   git -C ~/seaglass fetch origin claude/project-thread-dcxfao
 #   git -C ~/seaglass show origin/claude/project-thread-dcxfao:rl/scripts/toy/setup_clone.sh > /tmp/setup_clone.sh && bash /tmp/setup_clone.sh
 set -e
 MAIN=${MAIN:-/Users/jamespfeiffer/seaglass}
-TOY=${TOY:-/Users/jamespfeiffer/seaglass-toy}
+TOY=${TOY:-$MAIN/runs/toyclone}
+R=${R:-$MAIN/runs/toy}
 BRANCH=claude/project-thread-dcxfao
 PY=${PY:-/opt/homebrew/opt/python@3.12/bin/python3.12}
 export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
@@ -37,6 +39,6 @@ PYTHONPATH=rl:bots python -c "import seaglass; g = seaglass.LobbyGame(seed=1, lo
 PYTHONPATH=rl:bots python -m pytest -q rl/tests/test_games.py
 
 echo "== ppo_big for the week's checks"
-mkdir -p "$TOY/runs/toy/nets"
-cp "$MAIN/runs/amber/ppo_big/latest.pt" "$TOY/runs/toy/nets/ppo_big.pt"
+mkdir -p "$R/nets"
+cp "$MAIN/runs/amber/ppo_big/latest.pt" "$R/nets/ppo_big.pt"
 echo "setup done: $TOY"
