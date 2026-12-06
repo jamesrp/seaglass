@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pytest
 import torch
 
-from seaglass_rl import ladder, search
+from seaglass_rl import features, ladder, search
 from seaglass_rl.actions import ACTION_SPACE_SIZE, END_TURN_INDEX, action_from_index, action_mask
 from seaglass_rl.play import GameSpec, LobbyConfig, PlayOptions, Seat, play_games
 from seaglass_rl.model import BattlegroundsMLP
@@ -82,10 +84,12 @@ def test_accept_makes_only_the_search_picks_of_one_kind() -> None:
         first = int(logits[0].argmax())
         res = {
             accept: search_decision(model, game, p, opts, SearchSpec(top_m=4, sims=8, temperature=0.0, accept=accept), np.random.default_rng(0), 5)
-            for accept in ("all", "place", "other", "none")
+            for accept in ("all", "place", "other", "power", "none")
         }
         pick = res["all"].action
         assert res["none"].action == first
+        power = action_from_index(pick).kind in ("hero_power", "hero_power_2")
+        assert res["power"].action == (pick if power else first)
         assert all(np.array_equal(r.policy_target, res["all"].policy_target) and r.q == res["all"].q for r in res.values())
         place = action_from_index(pick).kind == "play" and action_from_index(first).kind == "play"
         if pick == first:
@@ -455,3 +459,175 @@ def test_ladder_search_flags_reach_the_spec() -> None:
     assert (spec.horizon, spec.ahead, spec.value) == ("end", 1, "critic") and spec == SearchSpec()
     assert "strength at 3 turn(s) on" in ladder._search_label({"top_m": 8, "sims": 16, "temperature": 0.0, "gumbel_noise": False, "horizon": "next_end", "ahead": 3, "value": "strength"})
     assert "scored" not in ladder._search_label({"top_m": 8, "sims": 16, "temperature": 1.0, "gumbel_noise": False})
+
+
+# -- No lines: the critic scores the state after each root action (`SearchSpec.lines = False`) ------
+
+
+def test_no_lines_scores_the_state_after_each_action_with_the_critic() -> None:
+    """Q(s, a) is the critic's value of the state `a` leaves, read as a shopping decision; End Turn's is
+    the value of the end-of-turn state. An action with no luck in it has that value whatever the sample."""
+    from seaglass_rl import features
+
+    model, opts = _model(4), PlayOptions()
+    spec = SearchSpec(top_m=8, sims=16, lines=False)
+    rust = features.rust_encoder()
+    checked = ended = 0
+    for seed in range(3, 8):
+        game = _shopping_game(seed=seed, turn=4)
+        p = game.active_players()[0]
+        ctx = game.context(p)
+        res = search_decision(model, game, p, opts, spec, np.random.default_rng(0), 23)
+        only_end = np.zeros(ACTION_SPACE_SIZE, dtype=np.bool_)
+        only_end[END_TURN_INDEX] = True
+        for a, q in res.q.items():
+            kind = action_from_index(a).kind
+            if kind not in ("end_turn", "sell", "upgrade_tavern"):
+                continue  # these have no luck in them, whatever the cards
+            t = game.belief_tavern(p, seed=1)
+            if a != END_TURN_INDEX:
+                t.step(action_from_index(a))
+            enc = features.fast_encode_tavern(rust, t, ctx, a == END_TURN_INDEX)
+            _, v = search._forward(model, [enc], [only_end])
+            assert abs(float(v[0]) - q) < 1e-5, (kind, float(v[0]), q)
+            checked += 1
+            ended += a == END_TURN_INDEX
+    assert checked >= 5 and ended >= 1
+
+
+def test_no_lines_is_legal_deterministic_and_cheap() -> None:
+    model, game = _model(1), _shopping_game()
+    opts = PlayOptions()
+    for p in game.active_players()[:3]:
+        legal = {int(i) for i in np.flatnonzero(action_mask(Seat(game, p)))}
+        before = _snapshot(game, p)
+        for spec in (SearchSpec(top_m=8, sims=16, lines=False), SearchSpec(top_m=4, sims=24, lines=False, gumbel_noise=True)):
+            a, b = (search_decision(model, game, p, opts, spec, np.random.default_rng(9), 17) for _ in range(2))
+            assert a.action == b.action and a.q == b.q and a.visits == b.visits and a.lines == b.lines
+            assert np.array_equal(a.policy_target, b.policy_target)
+            assert a.action in legal and _snapshot(game, p) == before
+            m = min(spec.top_m, len(legal))
+            budget = line_budget(spec, m)
+            # Every candidate is counted as the budget says; the samples played are no more than that
+            # (a settled candidate's are not played), and a phase makes two forwards at most: one for
+            # the samples that tell whether an action has luck in it, one for the rest.
+            assert sum(a.visits.values()) == sum(left * per for left, per in budget)
+            assert a.lines <= sum(left * per for left, per in budget)
+            assert a.forwards <= 1 + 2 * len(budget)
+            assert abs(float(a.policy_target.sum()) - 1.0) < 1e-5
+
+
+def test_no_lines_counts_a_settled_action_without_playing_it() -> None:
+    """A root action whose first two samples leave the same state is not played again."""
+    model, opts = _model(3), PlayOptions()
+    spec = SearchSpec(top_m=2, sims=40, lines=False)
+    fewer = 0
+    for seed in range(3, 9):
+        game = _shopping_game(seed=seed, turn=4)
+        p = game.active_players()[0]
+        res = search_decision(model, game, p, opts, spec, np.random.default_rng(0), 5)
+        assert sum(res.visits.values()) == 40
+        fewer += res.lines < 40
+    assert fewer >= 1
+
+
+def test_no_lines_needs_the_critic_at_the_turns_end() -> None:
+    for bad in (dict(value="strength"), dict(value="judge"), dict(horizon="next_start"), dict(horizon="next_end")):
+        with pytest.raises(ValueError):
+            SearchSpec(lines=False, **bad)
+
+
+def test_play_games_with_a_search_without_lines() -> None:
+    spec = SearchSpec(top_m=4, sims=8, lines=False, gumbel_noise=True)
+    (a,), (b,) = _play(spec), _play(spec)
+    assert a.placements == b.placements
+    for x, y in zip(a.trajectories, b.trajectories):
+        assert np.array_equal(x["actions"], y["actions"])
+        searched = x["search_policy"].astype(np.float32).sum(axis=1) > 0.5
+        assert searched.any() and not searched.all()
+        assert np.allclose(x["search_policy"][searched].astype(np.float32).sum(axis=1), 1.0, atol=2e-2)
+
+
+def test_ladder_flags_for_a_search_without_lines() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    ladder._search_args(parser)
+    spec = ladder._search_spec(parser.parse_args(["--search-no-lines", "--search-accept", "other"]))
+    assert spec.lines is False and spec.accept == "other" and spec.value == "critic" and spec.horizon == "end"
+    assert ladder._search_spec(parser.parse_args([])) == SearchSpec()
+    assert ladder.spec_with(SearchSpec(), "lines=false").lines is False
+
+
+# -- kept cards ------------------------------------------------------------------------------------
+
+
+def _a_buy_the_policy_leaves_out(model, top_m: int = 2):
+    """A decision with a legal Buy that is not among the policy's `top_m` first choices:
+    `(game, player, the Buy's action, its card's index)`."""
+    from seaglass_rl.search import _BUY
+    from seaglass_rl.transformer import SHOP_OFFSET
+
+    for seed in range(3, 12):
+        game = _shopping_game(seed=seed, turn=3)
+        for p in game.active_players():
+            enc = features.fast_encode(features.rust_encoder(), game, p, False, True)
+            mask = action_mask(Seat(game, p))
+            plain = search_decision(model, game, p, PlayOptions(), SearchSpec(top_m=top_m, sims=8, lines=False), np.random.default_rng(0), 5)
+            for s, a in enumerate(_BUY):
+                if mask[a] and a not in plain.q:
+                    return game, p, a, int(enc[1][SHOP_OFFSET + s])
+    raise AssertionError("no such decision")
+
+
+def test_a_kept_card_is_a_candidate_and_is_rated_with_the_first_choice() -> None:
+    model = _model(2)
+    game, p, buy, card = _a_buy_the_policy_leaves_out(model)
+    opts = PlayOptions()
+    plain = search_decision(model, game, p, opts, SearchSpec(top_m=2, sims=8, lines=False), np.random.default_rng(0), 5)
+    kept = search_decision(
+        model, game, p, opts, SearchSpec(top_m=2, sims=8, lines=False, keep_cards=(card,)), np.random.default_rng(0), 5
+    )
+    # Left out by its own logit, tried once it is kept.
+    assert buy not in plain.q and buy in kept.q
+    # Its share of the improved policy is the first choice's, moved by the two values: above the share
+    # its own logit gives it.
+    assert kept.policy_target[buy] > 2 * plain.policy_target[buy]
+    assert abs(float(kept.policy_target.sum()) - 1.0) < 1e-5
+    # A card that is not in the shop changes nothing.
+    other = search_decision(
+        model, game, p, opts, SearchSpec(top_m=2, sims=8, lines=False, keep_cards=(0,)), np.random.default_rng(0), 5
+    )
+    assert other.q == plain.q and np.array_equal(other.policy_target, plain.policy_target)
+    # The policy's own log-probability of the pick is reported, not the rated one.
+    assert kept.log_prob <= 0.0
+
+
+def test_play_keeps_the_candidates_values_and_always_searches_a_kept_card() -> None:
+    spec = SearchSpec(top_m=4, sims=8, lines=False, gumbel_noise=True)
+    (res,) = _play(spec, search_q=True)
+    for tr in res.trajectories:
+        q = tr["search_q"].astype(np.float32)
+        searched = tr["search_policy"].astype(np.float32).sum(axis=1) > 0.5
+        assert q.shape == (len(tr["actions"]), ACTION_SPACE_SIZE) and tr["search_q"].dtype == np.float16
+        tried = ~np.isnan(q)
+        assert not tried[~searched].any() and (tried[searched].sum(axis=1) >= 1).all()
+        assert tried[searched].sum(axis=1).max() <= 4 and not (tried & ~tr["action_mask"]).any()
+        assert (np.abs(q[tried]) <= 1.0 + 1e-3).all()
+    assert all("search_q" not in tr for tr in _play(spec)[0].trajectories)
+    # With a share of 0 nothing is searched, but for the decisions with a kept card to buy.
+    from seaglass_rl.search import _BUY, kept_buys
+
+    every = tuple(range(1, features.VOCAB_SIZE))
+    (none,) = _play(spec, search_share=0.0)
+    (kept,) = _play(dataclasses.replace(spec, keep_cards=every), search_share=0.0)
+    assert not any((tr["search_policy"].astype(np.float32).sum(axis=1) > 0.5).any() for tr in none.trajectories)
+    n = 0
+    for tr in kept.trajectories:
+        searched = tr["search_policy"].astype(np.float32).sum(axis=1) > 0.5
+        for i in range(len(searched)):
+            shopping = tr["player_vec"][i, 0] > 0 and tr["player_vec"][i, features.PHASE_OFFSET] < 0.5
+            has = bool(kept_buys(tr["slot_card_ids"][i], tr["action_mask"][i], set(every)))
+            assert searched[i] == (shopping and has and tr["action_mask"][i].sum() >= 2)
+        n += int(searched.sum())
+    assert n > 0

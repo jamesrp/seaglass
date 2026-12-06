@@ -61,6 +61,23 @@ def model_from_config(config: dict[str, Any]) -> torch.nn.Module:
     return ARCHS[config.get("arch", "mlp")](**config)
 
 
+def with_aux_heads(model: torch.nn.Module, n: int) -> torch.nn.Module:
+    """A copy of `model` with `n` auxiliary heads: every weight of `model`, and a fresh `aux` layer
+    (as the constructor makes it). Raises `ValueError` for a model that has heads, or a `PhaseNets`."""
+    if isinstance(model, PhaseNets):
+        raise ValueError("a PhaseNets has no aux heads of its own")
+    if model.config.get("aux_heads", 0) > 0:
+        raise ValueError(f"the model already has {model.config['aux_heads']} aux heads")
+    grown = model_from_config({**model.config, "aux_heads": n})
+    grown.to(next(model.parameters()).device)
+    missing, unexpected = grown.load_state_dict(model.state_dict(), strict=False)
+    assert set(missing) == {"aux.weight", "aux.bias"} and not unexpected, (missing, unexpected)
+    grown.eval()
+    if hasattr(model, "judge"):
+        object.__setattr__(grown, "judge", model.judge)
+    return grown
+
+
 def save(
     path: str | os.PathLike[str],
     model: BattlegroundsMLP,
