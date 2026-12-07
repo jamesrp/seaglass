@@ -46,7 +46,7 @@ turn 18. More Armor turned it round: 4.82 against 4.18 at 30, 4.14 against 4.86 
   extra stats. So the costly complexity looked like the variety between lobbies, not the mechanics.
 - The Mech toy collapsed by iteration 20 to staying on Tier 2 all game; lobbies ran to the 30-turn limit.
 
-**The Mech week (Mac, 4x net 0.70M, `--pure` from scratch, 45 Armor, 600 iterations in 9 hours, then stopped).**
+**The Mech week (Mac, 4x net 0.70M, `--pure` from scratch, 45 Armor, 600 iterations in 9 hours at about 55 s each, then stopped on December 6).**
 It settled on Tier 2 to 3 (2.1 to 2.5 on turn 10), with Patient Scout on 83% of turn-8 boards, sold to Discover
 Tier 6 Mechs: Utility Drone and Auto Reveille were on 26 to 32% of its turn-12 boards with no Tier 5+ purchase.
 
