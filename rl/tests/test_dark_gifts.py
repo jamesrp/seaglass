@@ -11,7 +11,8 @@ from seaglass_rl.features import BASE_SLOT_NUM_DIM, DARK_GIFT_IDS, TAVERN_PLAYER
 
 
 def test_the_dark_discovery_action_is_appended_last() -> None:
-    assert DARK_DISCOVERY_INDEX == ACTION_SPACE_SIZE - 1
+    # Only the 6 Timewarped Tavern actions (Season 15) come after it (`engine/docs/timewarp.md`).
+    assert DARK_DISCOVERY_INDEX == ACTION_SPACE_SIZE - 1 - 6
     act = seaglass.TavernAction.dark_discovery()
     assert act.kind == "dark_discovery" and act.args == (None, None)
     assert index_from_action(act) == DARK_DISCOVERY_INDEX
@@ -26,7 +27,7 @@ def test_the_gift_table_and_vocabulary() -> None:
     start = ids.index(DARK_GIFT_IDS[0])
     assert ids[start : start + len(DARK_GIFT_IDS)] == DARK_GIFT_IDS
     # Then the 10 trinket type features (`engine/docs/trinkets.md` §3.4).
-    assert SLOT_NUM_DIM == BASE_SLOT_NUM_DIM + 47 + 10 + 1 + 11 + 1 + 15
+    assert SLOT_NUM_DIM == BASE_SLOT_NUM_DIM + 47 + 10 + 1 + 11 + 1 + 16  # the last: Resilient (Season 15)
 
 
 def _play_to_turn(game: seaglass.TavernGame, turn: int) -> None:

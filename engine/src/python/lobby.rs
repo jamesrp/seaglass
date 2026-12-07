@@ -92,7 +92,7 @@ impl PyLobbyGame {
     #[new]
     #[pyo3(signature = (
         players=8, duos=false, seed=0, max_turns=30, heroes=true, hero_offers=2, trinkets=true,
-        dark_gifts=true, catalog=None, deity=None, first_fighter_switch_chance=0.75,
+        dark_gifts=true, timewarp=false, catalog=None, deity=None, first_fighter_switch_chance=0.75,
         avoid_recent=3, damage_caps=true, tribes=5, names=None, meta=None,
         // 250 matches `lobby_game::DEFAULT_ACTION_MS`.
         turn_timer=true, action_ms=250, flat_damage_cap=None
@@ -107,6 +107,7 @@ impl PyLobbyGame {
         hero_offers: usize,
         trinkets: bool,
         dark_gifts: bool,
+        timewarp: bool,
         catalog: Option<String>,
         deity: Option<&str>,
         first_fighter_switch_chance: f64,
@@ -132,7 +133,7 @@ impl PyLobbyGame {
             hero_offers,
             trinkets,
             dark_gifts,
-            timewarp: false,
+            timewarp,
             catalog,
             deity: parse_deity_kind(deity)?,
             first_fighter_switch_chance,

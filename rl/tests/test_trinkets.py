@@ -22,9 +22,10 @@ from seaglass_rl.actions import (
 
 def test_trinket_actions_are_appended_last() -> None:
     n = len(CHOOSE_TRINKET_INDICES)
-    # The trinket picks come last but for the Dark Discovery button (`engine/docs/dark_gifts.md`).
+    # The trinket picks come right before the Dark Discovery button (`engine/docs/dark_gifts.md`), and
+    # only the 6 Timewarped Tavern actions (Season 15) come after it.
     end = DARK_DISCOVERY_INDEX
-    assert CHOOSE_TRINKET_INDICES == list(range(end - n, end)) and end == ACTION_SPACE_SIZE - 1
+    assert CHOOSE_TRINKET_INDICES == list(range(end - n, end)) and end == ACTION_SPACE_SIZE - 1 - 6
     act = seaglass.TavernAction.choose_trinket(2)
     assert act.kind == "choose_trinket" and act.args == (2, None)
     assert index_from_action(act) == CHOOSE_TRINKET_INDICES[2]

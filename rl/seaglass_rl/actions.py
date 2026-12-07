@@ -11,6 +11,7 @@ MAX_SHOP = 7
 MAX_DISCOVER = 4
 MAX_HERO_OPTIONS = 4
 MAX_TRINKET_OPTIONS = 4
+MAX_TIMEWARP_OPTIONS = 5  # the engine's `timewarp::OFFER_SIZE`
 
 
 def _build_action_table() -> tuple[list[seaglass.TavernAction], dict[tuple[str, int | None, int | None], int]]:
@@ -100,6 +101,15 @@ def _build_action_table() -> tuple[list[seaglass.TavernAction], dict[tuple[str, 
     #     Gifts never lists it as legal.
     register(seaglass.TavernAction.dark_discovery())
 
+    # 16. Buy an offered Timewarped minion with Chronum: option_index in 0..5
+    #     (`engine/docs/timewarp.md` §3). Last; a game without Timewarp visits never lists them as
+    #     legal.
+    for opt_idx in range(MAX_TIMEWARP_OPTIONS):
+        register(seaglass.TavernAction.buy_timewarp(opt_idx))
+
+    # 17. Leave the Timewarped Tavern early (`engine/docs/timewarp.md` §3). Last, like the rest.
+    register(seaglass.TavernAction.exit_timewarp())
+
     return actions, lookup
 
 
@@ -121,6 +131,10 @@ CHOOSE_TRINKET_INDICES = [
     ACTION_TO_INDEX[("choose_trinket", i, None)] for i in range(MAX_TRINKET_OPTIONS)
 ]
 DARK_DISCOVERY_INDEX = ACTION_TO_INDEX[("dark_discovery", None, None)]
+BUY_TIMEWARP_INDICES = [
+    ACTION_TO_INDEX[("buy_timewarp", i, None)] for i in range(MAX_TIMEWARP_OPTIONS)
+]
+EXIT_TIMEWARP_INDEX = ACTION_TO_INDEX[("exit_timewarp", None, None)]
 
 # Each action's kind (`TavernAction.kind`), as an index: the model's kind prior (`model.py`) spreads
 # probability evenly over the legal kinds rather than the legal actions, so the 42 Repositions

@@ -19,6 +19,7 @@ from seaglass_rl.play import BOTS, GameSpec, LobbyConfig, PlayOptions, Seat, _bo
 
 pytestmark = pytest.mark.skipif(not features.HAS_RUST_ENCODER, reason="the extension has no seaglass.Encoder")
 
+SEASON_14 = LobbyConfig(trinkets=True, dark_gifts=True, timewarp=False)
 FLAGS = list(itertools.product([False, True], repeat=3))
 
 # Decisions compared, by kind of lobby (read with `pytest -s`).
@@ -128,7 +129,8 @@ def test_the_parity_test_covers_the_rarer_features() -> None:
     the parity test going vacuous)."""
     seen = set()
     for seed in range(4):
-        game = LobbyConfig().make(500 + seed)
+        # Season 14's rules: trinkets and Dark Gifts are what this test looks for.
+        game = SEASON_14.make(500 + seed)
         bot = _bot("9kgamerbot", seed)
         while not game.done:
             game.begin_phase()
