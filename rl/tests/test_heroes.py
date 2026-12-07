@@ -100,7 +100,7 @@ def test_a_duos_team_gets_both_heroes_duos_armor() -> None:
 
 def test_the_hero_table() -> None:
     table = seaglass.heroes_table()
-    assert len(table) == 123
+    assert len(table) == 125  # Patch 37.2 added Eternus and Vanessa the Ringleader
     implemented = {name for _, name, done in table if done}
     assert {"Al'Akir", "Y'Shaarj", "Teron Gorefiend"} <= implemented
 

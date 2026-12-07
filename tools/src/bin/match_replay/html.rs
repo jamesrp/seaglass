@@ -388,6 +388,11 @@ enum ActionView {
         option: usize,
     },
     DarkDiscovery,
+    /// A Timewarped Tavern card bought with Chronum (`engine/docs/timewarp.md` §3).
+    BuyTimewarp {
+        option: usize,
+    },
+    ExitTimewarp,
 }
 
 #[derive(Serialize, Clone, PartialEq)]
@@ -989,6 +994,10 @@ impl ActionView {
                 option: option_index,
             },
             TavernAction::DarkDiscovery => Self::DarkDiscovery,
+            TavernAction::BuyTimewarp { option_index } => Self::BuyTimewarp {
+                option: option_index,
+            },
+            TavernAction::ExitTimewarp => Self::ExitTimewarp,
         }
     }
 }
@@ -1027,6 +1036,7 @@ impl UnitView {
             (u.venomous, "Venomous"),
             (u.stealth, "Stealth"),
             (u.magnetic, "Magnetic"),
+            (u.resilient, "Resilient"),
         ]
         .into_iter()
         .filter_map(|(has, keyword)| has.then_some(keyword))
@@ -1266,6 +1276,8 @@ fn index_action(action: &TavernAction) -> String {
         TavernAction::ChooseHero { option_index } => format!("Choose hero {option_index}"),
         TavernAction::ChooseTrinket { option_index } => format!("Choose trinket {option_index}"),
         TavernAction::DarkDiscovery => "Dark Discovery".to_string(),
+        TavernAction::BuyTimewarp { option_index } => format!("Buy Timewarp option {option_index}"),
+        TavernAction::ExitTimewarp => "Exit Timewarped Tavern".to_string(),
     }
 }
 
@@ -1381,6 +1393,13 @@ fn short_action(state: &TavernState, action: &TavernAction) -> String {
             }
         }
         TavernAction::DarkDiscovery => "Dark Discovery".to_string(),
+        TavernAction::BuyTimewarp { option_index } => {
+            match state.timewarp_options.get(option_index) {
+                Some(o) => format!("Buy Timewarp {}", o.unit.name),
+                None => format!("Buy Timewarp {option_index}"),
+            }
+        }
+        TavernAction::ExitTimewarp => "Exit Timewarped Tavern".to_string(),
     }
 }
 
@@ -1803,6 +1822,10 @@ mod tests {
                     assert_eq!((ty, idx("option")), ("choose_trinket", Some(option_index)));
                 }
                 TavernAction::DarkDiscovery => assert_eq!(ty, "dark_discovery"),
+                TavernAction::BuyTimewarp { option_index } => {
+                    assert_eq!((ty, idx("option")), ("buy_timewarp", Some(option_index)));
+                }
+                TavernAction::ExitTimewarp => assert_eq!(ty, "exit_timewarp"),
             }
         }
         assert!(acts > 0);

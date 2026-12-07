@@ -46,8 +46,6 @@ pub static TOKEN_HS_IDS: &[(&str, CardId)] = &[
     ("BG31_171_Gt", tokens::TOKEN_SATELLITE),
     ("BG34_Giant_610t", tokens::TOKEN_SATELLITE),
     ("BG34_Giant_610_Gt", tokens::TOKEN_SATELLITE),
-    ("BG19_010", tokens::TOKEN_SEWER_RAT),
-    ("TB_BaconUps_259", tokens::TOKEN_SEWER_RAT),
     ("BG19_010t", tokens::TOKEN_HALF_SHELL),
     ("TB_BaconUps_259t", tokens::TOKEN_HALF_SHELL),
     ("BG33_891t", tokens::TOKEN_MAGICFIN_APPRENTICE),
@@ -65,12 +63,18 @@ pub static TOKEN_HS_IDS: &[(&str, CardId)] = &[
     ("BG21_HERO_030t", tokens::TOKEN_SNEEDS_SHREDDER),
     ("TB_BaconShop_HP_033t", tokens::TOKEN_AMALGAM),
     ("BG29_864t", tokens::TOKEN_DESERTED_GOLEM),
+    ("BG_CFM_315t", tokens::TOKEN_TABBYCAT),
+    ("TB_BaconUps_093t", tokens::TOKEN_TABBYCAT),
+    ("BG26_800t", tokens::TOKEN_CUBLING),
+    ("BG37_330t", tokens::TOKEN_MONKEY),
+    ("BG36_305", tokens::TOKEN_GROWING_OOZE),
 ];
 
-/// Card IDs of the Deities (`C'Thun`, `Y'Shaarj`) once awakened.
+/// Card IDs of the Deities (`C'Thun`, `Y'Shaarj`, `N'Zoth`) once awakened.
 pub static DEITY_HS_IDS: &[(&str, CardId)] = &[
     ("BGFYM_000", seaglass::cards::deities::CARD_CTHUN),
     ("BGFYM_011", seaglass::cards::deities::CARD_YSHAARJ),
+    ("BGFYM_009", seaglass::cards::deities::CARD_NZOTH),
 ];
 
 /// What kind of engine card a Hearthstone card maps to.
@@ -162,6 +166,18 @@ fn tables() -> &'static Tables {
         for &(hs_id, name) in ENGINE_SPELL_HS_IDS {
             if let Some(&(card_id, kind, _)) = by_name.get(&name.to_ascii_lowercase()) {
                 by_hs_id.entry(hs_id.to_string()).or_insert((card_id, kind));
+            }
+        }
+        for tw in seaglass::timewarp::TIMEWARP_CARDS {
+            if seaglass::timewarp::is_implemented(tw.id) {
+                let kind = if tw.is_spell {
+                    CardKind::Spell
+                } else {
+                    CardKind::Minion
+                };
+                by_hs_id
+                    .entry(tw.card_id.to_string())
+                    .or_insert((tw.id, kind));
             }
         }
 

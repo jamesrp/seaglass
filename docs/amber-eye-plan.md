@@ -307,6 +307,45 @@ So the run of PPO plus the search on the Mac uses `--search-c-scale 0.5`. The ga
 loop_a: its targets come from the fixed generator, so the push does not compound, and the gate judges
 the result.
 
+### PPO plus the search on the Mac (queue 3, 2026-12-04): 0.25 places behind L2
+
+`runs/amber/ppo_search`: PPO from L2 with `ppo_big`'s batch (`--games 256 --epochs 1`) and the search
+on a quarter of the learner's decisions (`--search-share 0.25 --search-coef 1.0 --search-c-scale 0.5`),
+for 6.5 hours: 340 iterations at 60 s (`ppo_big` made 740 at 33 s in the same hours). Races on seed
+7900000, plain play; the snapshots over 600 lobbies (± 0.07), the last network over 2,000 (± 0.04):
+
+| Network | Against L2 | Against L3 |
+|---|---|---|
+| Iteration 100 | 4.50 against 4.50 | |
+| Iteration 200 | 4.60 against 4.40 | |
+| Iteration 300 | 4.70 against 4.30 | |
+| Last (340) | 4.75 against 4.25 | 4.70 against 4.30 |
+
+| | Entropy, iteration 1 | 121 | 211 | 340 | Tier on turn 7, last check | Turn 13 |
+|---|---|---|---|---|---|---|
+| `ppo_search` | 0.53 | 0.63 | 0.68 | 0.70 | 2.51 | 4.13 |
+| `ppo_big` (same settings, no search) | 0.54 | 0.49 | 0.55 | 0.52 | 2.75 | 4.34 |
+
+- **The search cost about 0.44 places**: the same PPO without it ends 0.19 ahead of L2, with it 0.25
+  behind. The snapshots fall steadily from iteration 100.
+- The search's target stayed close to the network the whole run (KL 0.011 to 0.014, the same first
+  choice on 95% of the searched decisions), yet the policy's entropy rose from 0.53 to 0.70 while
+  `ppo_big`'s held near 0.52, and the network levels later. The push onto rare actions is seven times
+  smaller at `c_scale` 0.5, not gone, and a small push in the same direction at every iteration adds
+  up: the 12-iteration trial was too short to see it. PPO's trust region does not pull it back, since
+  the searched rows have no surrogate and the KL stop measures each update, not the sum.
+- The fast ladder checks against the rule bots did not see it (1.62 to 1.69 all run): they are too
+  easy to separate networks this close.
+- loop_a's iteration-50 network, raced against L3 over 2,000 lobbies: 4.44 against 4.56, 0.06 ahead
+  (0.05 ahead of L2). The loop's early gain is real; its later drift and this run's are the same
+  flattening.
+
+So the critic's search, used as a target at every iteration, makes the network worse here, whether it
+plays its own games (loop_a) or is mixed into PPO (this run). The gated loop is the remaining form of
+it: its targets come from a fixed generator, so the flattening cannot compound, and a flatter network
+is never promoted; the gate shows whether the search's target is ever better than the network that
+made it.
+
 ## Step 3: three PPO tests
 
 Each is run L3's command with one change, from L2, for the same hours, and is rated against L3's last
@@ -336,7 +375,7 @@ seed 7900000, four seats a side, plain play (± 0.04):
 |---|---|---|
 | (b) `ppo_vlam`, `--value-lam 0.9` | 4.39 against 4.61 | 4.41 against 4.59 |
 | (c) `ppo_big`, `--games 256 --epochs 1` | 4.24 against 4.76 | 4.31 against 4.69 |
-| (a) `ppo_aux` | pending | pending |
+| (a) `ppo_aux`, the auxiliary heads | 4.47 against 4.53 | 4.47 against 4.53 |
 
 - **Four times the lobbies, each decision used once, is 0.19 ahead of L2** and 0.26 ahead of L3, the
   largest step since L2 itself. PPO from L2 had stopped gaining with L2's settings (L3 is 0.05 behind
@@ -344,6 +383,7 @@ seed 7900000, four seats a side, plain play (± 0.04):
   over four epochs, was holding it.
 - **The mixed value target is 0.09 ahead of L2** and 0.11 ahead of L3: a smaller gain from the same
   hours, from the critic's target alone.
+- **The auxiliary heads are 0.03 ahead of both**, inside the noise: no gain worth their cost.
 - `ppo_big`'s last network is the strongest network so far. The two changes do not exclude each other;
   they have not been tried together.
 
@@ -379,6 +419,164 @@ seats, with the search, and the new network learns from those games: the search'
 searched decisions, the teacher's own action on the others, and the value target built on the
 teacher's predictions. Then the new network plays its own games and the loop goes on as in step 2. The
 league holds no snapshot of the new network until then.
+
+### The size test (queue 4, from 2026-12-04 evening)
+
+James's call (2026-12-04): a network four times the size now, against today's size at equal training
+time. The sprint's test of a 0.70M network (Stage 4, 2026-11-24) came out level, but with 64 lobbies an
+update and four epochs, the setting step 3 has since shown to be what held PPO back, so it does not
+settle the question.
+
+- *The 4x network.* `distill generate` from `ppo_big`, 2,500 lobbies with the search (no lines) on
+  four seats, about 2.2M decisions; `distill train --student 128,4,4,256 --value-target teacher
+  --anchor-coef 1.0 --epochs 6 --lr 1e-3`: a fresh 0.70M network fitted to `ppo_big`'s policy on every
+  decision, the search's policy on the searched ones, and `ppo_big`'s place distribution as its
+  critic's target. In a cloud test on 171k decisions, three epochs at 1e-3 reached 73% agreement with
+  the search and a KL to the teacher of 0.32 (0.52 at 3e-4). Then a race of the student against
+  `ppo_big`.
+- *Both sizes side by side.* The gated loop (`--gate-every 20 --gate-games 800 --gate-margin 0.025`)
+  from `ppo_big` (`runs/amber/gate_small`) and from the student (`runs/amber/gate_big`), the same flags,
+  seeds and hours (6.5), on the Mac at once, so each has the same share of it.
+- *What is compared.* The training curves (losses, the search's distance, entropy, the gates and
+  promotions), the two last generators head to head, each against `ppo_big` and L2, the ladder checks
+  against the rule bots, levelling (Tier by turn), the types and high-Tier minions the boards end
+  with, and the board's stats by turn.
+- The search-in-PPO run (queue 3, F) runs first; queue 3's own gated loop from L2 is dropped.
+- After F's result (0.25 behind L2, above), `queue4.sh` takes `P_MODE`: `gate` (the gated loop at both
+  sizes, as above), `ppo` (PPO with `ppo_big`'s settings at both sizes: `runs/amber/size_small`,
+  `size_big`), or `ppo_then_gate` (PPO at both sizes, then the gated loop from `ppo_big` alone).
+- James chose `ppo_then_gate` (2026-12-05), with `--anneal-time` on every run (the rate falls over the 6.5
+  hours, not over `--iterations`, so the slower network anneals alike). Queue 4 started 10:16 AM Pacific.
+
+**The 4x student (2026-12-05).** 2,500 lobbies of `ppo_big` with the search on four seats gave 2.17M
+decisions in 14 minutes. Six epochs on MPS (7 minutes each) reached 87.6% agreement with the search's
+first choice on held-out decisions (`ppo_big` itself: 93.2%), value cross-entropy 1.52. Raced against
+`ppo_big` over 2,000 lobbies: 4.49 against 4.51 (± 0.04), level. A fresh network four times the size
+takes `ppo_big`'s strength from imitation alone, so the size test starts from two networks of equal
+strength. Side by side on the Mac, the small one's PPO iteration takes about 55 s and the big one's
+about 90 s (play 35 s, update 54 s), so in 6.5 hours the big one makes about 0.6 times the updates.
+
+**PPO at both sizes (2026-12-05, 11:18 AM to 5:50 PM Pacific).** `size_small` (from `ppo_big`) made 407
+iterations, `size_big` (from the student) 248, each with the rate annealed over the hours. Races on seed
+7900000, plain play, 2,000 lobbies (± 0.04); snapshots against `ppo_big` over 600 (± 0.07):
+
+| Network | Against L2 | Against `ppo_big` | Snapshots against `ppo_big` (100, 200, 300, 400) |
+|---|---|---|---|
+| `size_small` last | 4.26 against 4.74 | 4.46 against 4.54 | 4.52, 4.51, 4.48, 4.45 |
+| `size_big` last | 4.26 against 4.74 | 4.41 against 4.59 | 4.58, 4.43 |
+| Head to head | `size_big` 4.49 against `size_small` 4.51 | | |
+
+- **Level at equal hours.** The 4x network, with six tenths of the updates, ends level with the small
+  one (0.01, inside the noise), and both are 0.24 ahead of L2: 0.05 more than `ppo_big`.
+- The big one gained more per update: 0.09 on `ppo_big` in 248 iterations against the small one's 0.04
+  in 407. Its 100th snapshot is behind (0.08), its 200th ahead (0.07): it lost a little at first, as a
+  fresh distilled network meeting PPO's own data, then climbed faster.
+- So at today's speed the larger network neither wins nor loses at equal time; per update it learns
+  faster. Each step of the speed plan (playing during the update, the update's data on the GPU) helps
+  the big network more, since its iteration is longer.
+
+**The gated loop from `ppo_big` (stage G, 2026-12-05 6 PM to 2026-12-06 12:31 AM).** 1,032 iterations,
+51 gates, 11 promotions (iterations 20, 60, 80, 160, 180, 220, 320, 360, 400, 460, 580; none in the last
+450). Races (± 0.04; snapshots ± 0.07):
+
+| Network | Against `ppo_big` | Against L2 |
+|---|---|---|
+| Last generator (iteration 580) | 4.51 against 4.49 | 4.30 against 4.70 |
+| Last trainee (1,032) | 4.52 against 4.48 | 4.33 against 4.67 |
+| Trainee snapshots 100 to 1,000 | 4.51, 4.40, 4.47, 4.48, 4.56, 4.55, 4.52, 4.49, 4.47, 4.46 | |
+
+- **Safe, and no gain.** The gate did what it was built for: no collapse (loop_a lost a full place in the
+  same hours), every snapshot within 0.1 of `ppo_big`. But the last generator is level with the network
+  it started from. The gate's race has σ 0.03 and the bar is 0.025 below level, so an equal trainee
+  passes about one gate in five; 11 of 51 is that rate. The promotions were noise, not progress.
+- The trainee's entropy still rose (0.56 to 0.65, search KL 0.032 to 0.037, same first choice 92%), and
+  its play moved: it levels latest of all four networks and keeps the largest late board (below), at
+  no cost and no gain in places.
+- So the critic's one-step search, as a training target, has now been tried three ways (its own games,
+  inside PPO, and from a gated generator) and never beats the network that made it. Step 1's 0.27 is a
+  gain at play time, from the search itself; it does not distil into the network with this critic.
+
+### The size test's report (2026-12-06)
+
+The question (James, 2026-12-04): a network four times the size against today's size at equal training
+time, by the training curves, head to head, against the bots, levelling, direction in the midgame, and
+board size by turn.
+
+**Head to head and the ladder of networks** (2,000 lobbies, seed 7900000, four seats a side, ± 0.04):
+
+| | Against L2 | Against `ppo_big` | Against each other |
+|---|---|---|---|
+| 4x student (distilled, before PPO) | | 4.49 against 4.51 | |
+| `size_small`, PPO 6.5 h (407 updates) | 4.26 against 4.74 | 4.46 against 4.54 | |
+| `size_big`, PPO 6.5 h (248 updates) | 4.26 against 4.74 | 4.41 against 4.59 | 4.49 against 4.51 |
+| `gate_small` generator, 6.5 h | 4.30 against 4.70 | 4.51 against 4.49 | |
+
+**Training curves** (means over fifths of each run; `ppo_big` for reference, 740 updates alone on the Mac):
+
+| Run | Fifth | Entropy | Value loss | Explained variance | KL per update | Place in its training lobbies | s per iteration |
+|---|---|---|---|---|---|---|---|
+| `ppo_big` | 1st / last | 0.515 / 0.540 | 1.526 / 1.513 | 0.525 / 0.537 | 0.0027 / 0.0004 | 4.22 / 4.16 | 31 / 34 |
+| `size_small` | 1st / last | 0.505 / 0.499 | 1.506 / 1.499 | 0.538 / 0.542 | 0.0026 / 0.0004 | 4.23 / 4.19 | 55 / 56 |
+| `size_big` | 1st / last | 0.562 / 0.541 | 1.516 / 1.505 | 0.519 / 0.536 | 0.0017 / 0.0002 | 4.22 / 4.18 | 90 / 95 |
+| `gate_small` | 1st / last | 0.558 / 0.646 | 1.476 / 1.504 | | 0.029 / 0.033 | 4.18 / 4.22 | 29 / 31 |
+
+- The objective (place in the training lobbies, whose opponents are the run's own league) moves little
+  in every run, as expected against a league that improves with the learner; the races above are the
+  measure. Both PPO runs annealed to a KL near zero by the end (`--anneal-time` worked).
+- The big network's critic started a little behind the small one's (explained variance 0.519 against
+  0.538: it was fitted to `ppo_big`'s predictions, not to results) and caught up by the fourth fifth
+  (0.541). Its policy started flatter (entropy 0.56, the distillation's softness) and sharpened steadily;
+  the small one's held. Nothing in the curves says the big network was near its limit.
+
+**Against the rule bots** (the fast ladder: two seats of the network against 9kgamerbot, its tempo
+variant and HeuristicBot, 500 lobbies): every network places 1.56 to 1.60 and wins 48 to 49% of
+lobbies, at the first check and the last. The ladder has been saturated since L2 and does not separate
+these networks.
+
+**Levelling** (average Tavern Tier by turn, last check of each run):
+
+| Turn | 5 | 7 | 9 | 11 | 13 | 15 | 17 |
+|---|---|---|---|---|---|---|---|
+| `ppo_big` | 2.25 | 2.75 | 3.10 | 3.48 | 4.34 | 5.38 | 5.83 |
+| `size_small` | 2.23 | 2.63 | 2.95 | 3.39 | 4.17 | 5.08 | 5.74 |
+| `size_big` | 2.19 | 2.59 | 2.91 | 3.31 | 4.11 | 5.03 | 5.62 |
+| `gate_small` | 2.03 | 2.38 | 2.60 | 3.15 | 3.93 | 4.75 | 5.48 |
+
+All three runs level a little later than `ppo_big` by turn 15 (0.3 of a Tier), the two sizes alike;
+the gated loop latest of all, the critic's search's known lean. None is the forced human curve, and none
+levels earlier than its start.
+
+**Direction in the midgame.** No new direction at either size. The types the last boards are built
+around are the same in every network, within 0.03: Mech 34 to 39%, Dragon 23 to 26%, Pirate 20 to 24%,
+no clear type 9 to 14%, Undead 2 to 3%. The big network holds a little more Mech (39%). The actions per
+turn on turn 9, the midgame, are alike (about 3.7 buys, 2.5 sells, 3.3 refreshes, 9 plays); the big one
+plays and sells a little more. High-Tier minions on board (Tier 5 and 6): turn 13, 1.56 for the small
+one and 1.67 for the big; turn 17, 1.81 and 1.97; the gated loop 1.95 and 2.23.
+
+**Board size by turn** (total stats on board, last check; not to be over-read):
+
+| Turn | 9 | 11 | 13 | 15 | 17 |
+|---|---|---|---|---|---|
+| `ppo_big` | 447 | 1,035 | 1,752 | 2,526 | 3,653 |
+| `size_small` | 451 | 1,016 | 1,742 | 2,551 | 3,557 |
+| `size_big` | 464 | 1,053 | 1,775 | 2,646 | 3,660 |
+| `gate_small` | 434 | 1,063 | 1,888 | 2,883 | 4,118 |
+
+The big network's board is 2 to 4% larger than the small one's from turn 9 on; the gated loop's is 8 to
+16% larger from turn 13, with later levelling and the same places, the trade the board schools showed.
+
+**What it says.**
+- At today's speed, four times the parameters for the same hours is level: the big network makes 0.6
+  times the updates and gains more from each (0.09 on `ppo_big` against 0.04), which evens out. Size is
+  not the limit at 6.5 hours, and it is not a loss either. The speed plan's steps (playing during the
+  update, the update's data on the GPU, mixed precision) shorten the big network's iteration more than
+  the small one's, so they decide whether the bigger network pulls ahead; longer runs would too.
+- Distillation is a cheap way to start a bigger network: a fresh 0.70M network reached `ppo_big`'s
+  strength in an hour (14 minutes of data, 41 minutes of training), so no size test has to start from
+  nothing.
+- Neither size found a new comp or an earlier curve; the game the networks play is the same one,
+  slightly better. The late game remains the open question, as in Stage 6.
+- The critic's search does not improve the network as a training target, gated or not (above).
 
 ## Step 6: a tier list from the critic
 
@@ -471,4 +669,13 @@ lobbies. Progress is in `runs/amber/queue2_progress.txt`, failures in `queue2_fa
   `c_scale` 1); at 0.5 the push is seven times smaller and the policy's entropy stays flat in a trial.
 - 2026-12-04. Step 3: `ppo_big` (256 lobbies an update, one epoch) is 0.19 ahead of L2 and the
   strongest network so far; `ppo_vlam` (mixed value target) 0.09 ahead.
-- Pending: `ppo_aux`; queue 3 on the Mac with both repairs.
+- 2026-12-04. Step 3's last run: `ppo_aux` (auxiliary heads) 0.03 ahead of L2 and L3, within the noise.
+- 2026-12-04. Queue 3: PPO plus the search (`c_scale` 0.5) ends 0.25 behind L2 and 0.20 behind L3;
+  the same PPO without the search is 0.19 ahead of L2. Entropy 0.53 to 0.70. loop_a's iteration 50 is
+  0.06 ahead of L3.
+- 2026-12-05. Size test, PPO at both sizes for 6.5 hours: the 4x network (distilled from `ppo_big`,
+  level with it) ends level with the small one head to head, both 0.24 ahead of L2.
+- 2026-12-06. The gated loop from `ppo_big`: 11 promotions in 51 gates (the rate noise gives), last
+  generator level with `ppo_big`; safe, no gain. The size test's report is written (step 5, "The size
+  test's report"): the 4x network is level with today's size at equal hours, learns more per update,
+  and plays the same game.

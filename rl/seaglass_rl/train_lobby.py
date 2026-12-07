@@ -277,6 +277,12 @@ def build_parser() -> argparse.ArgumentParser:
     # PPO
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--anneal-lr", action="store_true")
+    p.add_argument(
+        "--anneal-time",
+        action="store_true",
+        help="with --anneal-lr and --time-limit: lower the rate with the share of the time limit used, not the share "
+        "of --iterations done, so runs of different speeds anneal alike in the same hours",
+    )
     p.add_argument("--epochs", type=int, default=4)
     p.add_argument("--minibatch", type=int, default=4096)
     p.add_argument("--gamma", type=float, default=1.0, help="discount per turn")
@@ -639,6 +645,14 @@ def board_school(args: argparse.Namespace) -> tuple[int, int, tuple[int | None, 
     return (*turns, board_caps(args.school_boards_cap), args.school_boards_share)
 
 
+def anneal_frac(args: argparse.Namespace, it: int, start: int, t_start: float) -> float:
+    """The share of each starting learning rate for iteration `it` under --anneal-lr: one minus the share of
+    --iterations done before it, or with --anneal-time one minus the share of --time-limit used."""
+    if args.anneal_time:
+        return max(0.0, 1.0 - (time.time() - t_start) / (args.time_limit * 3600))
+    return 1.0 - (it - start - 1) / args.iterations
+
+
 def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], TypeMix]:
     """The lobby, the learner's units, the rule bots and the type mix that `args` name. Fills in the
     defaults that depend on the lobby (`eval_ladder`) and on the deprecated aliases (`p_bot`, `bots`, the
@@ -659,6 +673,8 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
     unknown = [b for b in bots if b not in BOTS]
     if unknown:
         raise SystemExit(f"--bots: unknown bots {unknown} (choose from {', '.join(BOTS)})")
+    if args.anneal_time and not (args.anneal_lr and args.time_limit):
+        raise SystemExit("--anneal-time anneals over the time limit: it needs --anneal-lr and --time-limit")
     if args.pure and (args.init or args.p_bot > 0):
         raise SystemExit("--pure learns from scratch: no --init and no rule bots in training")
     if args.pure and (args.auto_position or args.aux_coef > 0):
@@ -888,7 +904,7 @@ def main(argv: list[str] | None = None) -> None:
         for it in range(start + 1, last_it + 1):
             t0 = time.time()
             if args.anneal_lr:
-                frac = 1.0 - (it - start - 1) / args.iterations
+                frac = anneal_frac(args, it, start, t_start)
                 for g, rate in zip(optimizer.param_groups, rates):
                     g["lr"] = rate * frac
             attempt = 0

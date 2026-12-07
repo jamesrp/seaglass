@@ -520,14 +520,18 @@ def test_no_lines_is_legal_deterministic_and_cheap() -> None:
 def test_no_lines_counts_a_settled_action_without_playing_it() -> None:
     """A root action whose first two samples leave the same state is not played again."""
     model, opts = _model(3), PlayOptions()
-    spec = SearchSpec(top_m=2, sims=40, lines=False)
+    # Four candidates, so that one of them is settled (End Turn, Tavern Up): since Patch 37.2's
+    # bigger vocabulary this untrained net's top two are Dark Discovery and Refresh, both random.
+    spec = SearchSpec(top_m=4, sims=40, lines=False)
     fewer = 0
     for seed in range(3, 9):
         game = _shopping_game(seed=seed, turn=4)
         p = game.active_players()[0]
         res = search_decision(model, game, p, opts, spec, np.random.default_rng(0), 5)
-        assert sum(res.visits.values()) == 40
-        fewer += res.lines < 40
+        m = min(spec.top_m, int(action_mask(Seat(game, p)).sum()))
+        budget = sum(left * per for left, per in line_budget(spec, m))
+        assert sum(res.visits.values()) == budget
+        fewer += res.lines < budget
     assert fewer >= 1
 
 

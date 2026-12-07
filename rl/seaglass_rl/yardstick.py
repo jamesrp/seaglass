@@ -10,6 +10,10 @@ The boards are data (`data/human_boards/NAME.json`): one entry per board, with t
 on and each minion's card, Attack, Health and whether it is golden. They are written by hand from a
 published source or taken from parsed game logs. Nothing here is on the training path.
 
+Both sets were taken on Patch 37.0.2 (Season 14). Patch 37.2 took about half of their minions' cards
+out of the game: those carry `"left_in": "37.2"` and fight as plain minions of their type and Tier,
+so on Patch 37.2 the sets are a Season 14 stat bar until a Season 15 set is taken.
+
 As in the probe, the fights are board-only (`seaglass.simulate_batch`): Hero Powers, trinkets and
 other effects outside the board are not included.
 
@@ -63,9 +67,13 @@ def unit(minion: dict[str, Any], scale: float = 1.0) -> Any:
     """One human minion as a `seaglass.Unit`, its stats multiplied by `scale` (at least 1 each)."""
     attack = max(1, int(minion["attack"] * scale))
     health = max(1, int(minion["health"] * scale))
-    if minion.get("card") is None:
-        # Not in the engine's catalog: a plain minion of its type and Tavern Tier.
-        return seaglass.parse_unit(f"{attack}/{health} {minion.get('tribe', 'none')} t{minion.get('tier', 1)}")
+    if minion.get("card") is None or minion.get("left_in") is not None:
+        # Not in the engine's catalog, or a card that left the game in the patch `left_in` names: a
+        # plain minion of its type (none: no type) and Tavern Tier.
+        tribe = minion.get("tribe")
+        kind = f" {tribe}" if tribe and tribe != "none" else ""
+        golden = " golden" if minion.get("golden") else ""
+        return seaglass.parse_unit(f"{attack}/{health}{kind} t{minion.get('tier', 1)}{golden}")
     spec = f"{attack}/{health} card:{_slug(minion['card'])}"
     return seaglass.parse_unit(spec + (" golden" if minion.get("golden") else ""))
 
