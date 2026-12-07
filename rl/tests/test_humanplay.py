@@ -492,7 +492,8 @@ def test_live_text_numbers() -> None:
     unit = lambda card_id, name="", **kw: SimpleNamespace(**{"card_id": card_id, "name": name, "is_golden": False, "locked_turns": 0, **kw})
     flag = 986 + 1  # CHOICE_ALLIANCE_HP: "Alliance Flag (+1/+3)"
     pc = {"spell_bonus_atk": 0, "spell_bonus_hp": 1}
-    assert tx.text(985) == "Your Tavern spells give an extra +1 (+2 if Golden) Health this game."  # Giant Dewdrop
+    # Giant Dewdrop (Patch 37.2 doubled it: +1 before)
+    assert tx.text(985) == "Your Tavern spells give an extra +2 (+4 if Golden) Health this game."
     assert live_text(unit(flag), tx.text(flag), tx.stat_buffs(flag), pc) == "Give the target +1/+4."
     assert live_name(unit(flag, "Alliance Flag (+1/+3)"), tx.stat_buffs(flag), pc) == "Alliance Flag (+1/+4)"
     assert live_text(unit(flag), tx.text(flag), tx.stat_buffs(flag), {}) == "Give the target +1/+3."

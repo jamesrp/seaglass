@@ -109,6 +109,8 @@ pub fn action_to_pb(action: &TavernAction) -> pb::Action {
         }),
         TavernAction::ChooseTrinket { option_index } => Kind::ChooseTrinket(option_index as u32),
         TavernAction::DarkDiscovery => Kind::DarkDiscovery(pb::Empty {}),
+        TavernAction::BuyTimewarp { option_index } => Kind::BuyTimewarp(option_index as u32),
+        TavernAction::ExitTimewarp => Kind::ExitTimewarp(pb::Empty {}),
     };
     pb::Action { kind: Some(kind) }
 }
@@ -163,6 +165,10 @@ pub fn action_from_pb(action: &pb::Action) -> Result<TavernAction, String> {
             option_index: *i as usize,
         },
         Kind::DarkDiscovery(_) => TavernAction::DarkDiscovery,
+        Kind::BuyTimewarp(i) => TavernAction::BuyTimewarp {
+            option_index: *i as usize,
+        },
+        Kind::ExitTimewarp(_) => TavernAction::ExitTimewarp,
     })
 }
 
@@ -172,6 +178,7 @@ pub fn deity_to_pb(kind: DeityKind) -> pb::Deity {
         DeityKind::None => pb::Deity::None,
         DeityKind::CThun => pb::Deity::Cthun,
         DeityKind::YShaarj => pb::Deity::Yshaarj,
+        DeityKind::NZoth => pb::Deity::Nzoth,
     }
 }
 
@@ -181,6 +188,7 @@ pub fn deity_from_pb(deity: pb::Deity) -> DeityKind {
         pb::Deity::None => DeityKind::None,
         pb::Deity::Cthun => DeityKind::CThun,
         pb::Deity::Yshaarj => DeityKind::YShaarj,
+        pb::Deity::Nzoth => DeityKind::NZoth,
     }
 }
 
@@ -210,6 +218,10 @@ pub fn action_card(state: &TavernState, action: &TavernAction) -> Option<CardId>
             .discover_pending
             .as_ref()
             .and_then(|options| options.get(option_index)),
+        TavernAction::BuyTimewarp { option_index } => state
+            .timewarp_options
+            .get(option_index)
+            .map(|o| &o.unit),
         TavernAction::Refresh
         | TavernAction::UpgradeTavern
         | TavernAction::ToggleFreeze
@@ -218,7 +230,8 @@ pub fn action_card(state: &TavernState, action: &TavernAction) -> Option<CardId>
         | TavernAction::HeroPower2 { .. }
         | TavernAction::ChooseHero { .. }
         | TavernAction::ChooseTrinket { .. }
-        | TavernAction::DarkDiscovery => None,
+        | TavernAction::DarkDiscovery
+        | TavernAction::ExitTimewarp => None,
     };
     unit.map(|u| u.card_id)
 }
@@ -233,7 +246,7 @@ pub fn checkpoint(state: &TavernState) -> pb::Checkpoint {
     }
 }
 
-const KEYWORDS: [Keyword; 7] = [
+const KEYWORDS: [Keyword; 8] = [
     Keyword::Taunt,
     Keyword::DivineShield,
     Keyword::Windfury,
@@ -241,6 +254,7 @@ const KEYWORDS: [Keyword; 7] = [
     Keyword::Venomous,
     Keyword::Stealth,
     Keyword::Magnetic,
+    Keyword::Resilient,
 ];
 
 /// A 64-bit FNV-1a hash of a player's board and hand: each unit's card, Attack, Health, keywords

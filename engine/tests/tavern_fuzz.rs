@@ -299,16 +299,22 @@ enum Kind {
     ChooseTrinket,
     /// Using the Dark Discovery button (`docs/dark_gifts.md` §3).
     DarkDiscovery,
+    /// Buying a card in the Timewarped Tavern (`docs/timewarp.md` §3).
+    BuyTimewarp,
+    /// Leaving the Timewarped Tavern early (`docs/timewarp.md` §3).
+    ExitTimewarp,
 }
 
-const KINDS: usize = 18;
+const KINDS: usize = 20;
 
 /// The kinds there were before heroes: only their weights vary per game, so that adding heroes
 /// left every seed's configuration as it was.
 const PRE_HERO_KINDS: usize = 14;
 
 /// Base weights, indexed by `Kind as usize`: mostly buying and playing, so games develop.
-const BASE_WEIGHTS: [u32; KINDS] = [30, 15, 40, 30, 12, 8, 2, 15, 6, 8, 2, 3, 1, 0, 12, 1, 1, 6];
+const BASE_WEIGHTS: [u32; KINDS] = [
+    30, 15, 40, 30, 12, 8, 2, 15, 6, 8, 2, 3, 1, 0, 12, 1, 1, 6, 8, 1,
+];
 
 fn kind_of(s: &TavernState, action: &TavernAction) -> Kind {
     match *action {
@@ -340,6 +346,8 @@ fn kind_of(s: &TavernState, action: &TavernAction) -> Kind {
         TavernAction::ChooseHero { .. } => Kind::ChooseHero,
         TavernAction::ChooseTrinket { .. } => Kind::ChooseTrinket,
         TavernAction::DarkDiscovery => Kind::DarkDiscovery,
+        TavernAction::BuyTimewarp { .. } => Kind::BuyTimewarp,
+        TavernAction::ExitTimewarp => Kind::ExitTimewarp,
     }
 }
 
@@ -1409,7 +1417,11 @@ fn candidate_actions(s: &TavernState) -> Vec<TavernAction> {
     for option_index in (0..=s.trinket_options.len() + 1).chain([far]) {
         out.push(TavernAction::ChooseTrinket { option_index });
     }
+    for option_index in (0..=s.timewarp_options.len() + 1).chain([far]) {
+        out.push(TavernAction::BuyTimewarp { option_index });
+    }
     out.extend([
+        TavernAction::ExitTimewarp,
         TavernAction::DarkDiscovery,
         TavernAction::Refresh,
         TavernAction::UpgradeTavern,
@@ -1441,7 +1453,19 @@ fn check_legality(s: &TavernState, valid: &[TavernAction]) -> Result<Vec<TavernA
             ));
         }
     }
-    if s.hero_options.is_empty() && !s.trinket_options.is_empty() {
+    if s.hero_options.is_empty() && !s.timewarp_options.is_empty() {
+        let mut expected: Vec<TavernAction> = (0..s.timewarp_options.len())
+            .filter(|&i| seaglass::timewarp::can_buy(s, i))
+            .map(|option_index| TavernAction::BuyTimewarp { option_index })
+            .collect();
+        expected.push(TavernAction::ExitTimewarp);
+        if valid != expected.as_slice() {
+            return Err(broken(
+                "a pending Timewarp visit allows other actions",
+                format!("{valid:?}"),
+            ));
+        }
+    } else if s.hero_options.is_empty() && !s.trinket_options.is_empty() {
         // Only the pick (`docs/trinkets.md` §4).
         let expected: Vec<TavernAction> = (0..s.trinket_options.len())
             .filter(|&i| trinkets::option_price(s, i).is_some())
@@ -2146,13 +2170,14 @@ impl Expect {
                     .map(|u| u.card_id);
             }
             TavernAction::ChooseDiscover { option_index } => {
-                // (An option the Hero Power keeps goes to its `stored` cards: Thorim's champion.)
+                // (An option the Hero Power keeps goes to its `stored` cards: Thorim's champion;
+                // an option with a `discover_callback` resolves via the callback instead of hand.)
                 expect.to_hand = s
                     .discover_pending
                     .as_ref()
                     .and_then(|o| o.get(option_index))
                     .filter(|u| !u.is_spell && !is_wildcard(u) && !cards::is_option_card(u.card_id))
-                    .filter(|u| !u.to_hero_power)
+                    .filter(|u| !u.to_hero_power && u.discover_callback.is_none())
                     .map(|u| u.card_id)
                     .filter(|_| room)
                     // (`Token of the Old Gods`' Discover transforms a minion into the card.)
@@ -2388,6 +2413,8 @@ enum Act {
     ChooseHero(usize),
     ChooseTrinket(usize),
     DarkDiscovery,
+    BuyTimewarp(usize),
+    ExitTimewarp,
 }
 
 impl From<TavernAction> for Act {
@@ -2419,6 +2446,8 @@ impl From<TavernAction> for Act {
             TavernAction::ChooseHero { option_index } => Act::ChooseHero(option_index),
             TavernAction::ChooseTrinket { option_index } => Act::ChooseTrinket(option_index),
             TavernAction::DarkDiscovery => Act::DarkDiscovery,
+            TavernAction::BuyTimewarp { option_index } => Act::BuyTimewarp(option_index),
+            TavernAction::ExitTimewarp => Act::ExitTimewarp,
         }
     }
 }
@@ -2452,6 +2481,8 @@ impl From<Act> for TavernAction {
             Act::ChooseHero(option_index) => TavernAction::ChooseHero { option_index },
             Act::ChooseTrinket(option_index) => TavernAction::ChooseTrinket { option_index },
             Act::DarkDiscovery => TavernAction::DarkDiscovery,
+            Act::BuyTimewarp(option_index) => TavernAction::BuyTimewarp { option_index },
+            Act::ExitTimewarp => TavernAction::ExitTimewarp,
         }
     }
 }

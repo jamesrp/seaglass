@@ -9,6 +9,7 @@ use crate::model::{
     Side, TeammateGift, Tribe, TrinketOption, Unit, HAT_CARD,
 };
 use crate::rng::Rng;
+use crate::timewarp::{self, TimewarpOption};
 use crate::trinkets;
 
 /// Maximum number of minions allowed on a player's board.
@@ -563,6 +564,12 @@ pub enum TavernAction {
     },
     /// Use the Dark Discovery button (`docs/dark_gifts.md` §3).
     DarkDiscovery,
+    /// Buy `timewarp_options[option_index]` with Chronum (`docs/timewarp.md` §3).
+    BuyTimewarp {
+        option_index: usize,
+    },
+    /// Leave the Timewarped Tavern early, saving unspent Chronum (`docs/timewarp.md` §3).
+    ExitTimewarp,
 }
 
 /// What buying a card costs (`TavernState::buy_price`): `cost` Gold, or `cost` Health if `health`.
@@ -664,6 +671,22 @@ pub struct TavernState {
     pub dark_discoveries_used: u32,
     #[serde(default, skip_serializing_if = "is_false")]
     pub dark_discovery_used_this_turn: bool,
+    /// The player visits the Timewarped Tavern on turns 6 and 9 (`docs/timewarp.md`). Off by default.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub timewarp_enabled: bool,
+    /// Chronum available to spend inside the Timewarped Tavern (carries over on Exit).
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub chronum: u32,
+    /// Cards currently offered inside the Timewarped Tavern. While non-empty, only `BuyTimewarp`
+    /// and `ExitTimewarp` are legal.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timewarp_options: Vec<TimewarpOption>,
+    /// Queued Timewarp offers waiting behind `timewarp_options`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timewarp_offer_queue: Vec<Vec<TimewarpOption>>,
+    /// When `true` (`Eternus`), cards bought during this Timewarp visit enter hand locked.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub timewarp_lock_bought: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -739,7 +762,18 @@ impl TavernState {
             dark_gifts_enabled: false,
             dark_discoveries_used: 0,
             dark_discovery_used_this_turn: false,
+            timewarp_enabled: false,
+            chronum: 0,
+            timewarp_options: Vec::new(),
+            timewarp_offer_queue: Vec::new(),
+            timewarp_lock_bought: false,
         }
+    }
+
+    /// Enable or disable the Timewarped Tavern offers of turns 6 and 9 (`docs/timewarp.md`).
+    pub fn with_timewarp(mut self, enabled: bool) -> Self {
+        self.timewarp_enabled = enabled;
+        self
     }
 
     /// Set the caller-supplied lobby snapshot (`docs/tavern.md` §3.1).
@@ -869,6 +903,14 @@ impl TavernState {
         if self.auras.tavern_all_atk != 0 || self.auras.tavern_all_hp != 0 {
             unit.add_stats(self.auras.tavern_all_atk, self.auras.tavern_all_hp);
         }
+        if unit.tavern_tier <= 3
+            && (self.auras.tavern_t3_below_atk != 0 || self.auras.tavern_t3_below_hp != 0)
+        {
+            unit.add_stats(
+                self.auras.tavern_t3_below_atk,
+                self.auras.tavern_t3_below_hp,
+            );
+        }
         if self.auras.tavern_turn_atk != 0 || self.auras.tavern_turn_hp != 0 {
             unit.add_stats(self.auras.tavern_turn_atk, self.auras.tavern_turn_hp);
         }
@@ -944,6 +986,8 @@ impl TavernState {
             pending_attacks: &mut pending_attacks,
             destroys: Vec::new(),
             waiting: Vec::new(),
+            deity_return_to_sleep: false,
+            highest_hp_enemy_damage: Vec::new(),
             next_id: &mut next_id,
             rng,
             events: &mut events,
@@ -1137,6 +1181,8 @@ impl TavernState {
             pool.return_unit(&card);
         } else {
             cards::on_first_play_or_magnetize(self, &mut card);
+            let pre_play_atk = card.attack;
+            let pre_play_hp = card.health;
             let spellcraft = cards::spellcraft_spell(&card);
             self.combine_choose_one = card.combine_choose_one;
             self.defer_combined_choose_one = true;
@@ -1152,6 +1198,7 @@ impl TavernState {
             // The Battlecry may have changed the auras (a Deathrattle it triggered).
             self.apply_global_unit_auras(&mut card);
             self.board.insert(insert_idx, card);
+            cards::register_tavern_board_unit(self, insert_idx, pre_play_atk, pre_play_hp);
             self.flush_combined_choices(pool, rng);
             let played = Played {
                 card_id: played_card_id,
@@ -1191,11 +1238,26 @@ impl TavernState {
     /// ([`effective_spell_buy_cost`](Self::effective_spell_buy_cost)), in Health if the card
     /// `costs_health`, then the trinkets' price changes (`trinket_buy_price`).
     pub fn buy_price(&self, card: &Unit) -> BuyPrice {
-        let cost = if card.is_spell {
+        let mut cost = if card.is_spell {
             self.effective_spell_buy_cost(card)
         } else {
-            self.minion_buy_cost()
+            let mut c = if cards::hooks(card.card_id).has(CardFlags::COSTS_TWO) {
+                2u32.saturating_sub(self.auras.next_minion_discount.max(0) as u32)
+            } else {
+                self.minion_buy_cost()
+            };
+            if self.auras.next_battlecry_discounts > 0 && cards::is_battlecry_minion(card.card_id) {
+                c = c.saturating_sub(1);
+            }
+            c
         };
+        if card.shop_cost_discount > 0 {
+            cost = cost.saturating_sub(card.shop_cost_discount as u32);
+        }
+        let board_disc = cards::board_buy_discount(self, card);
+        if board_disc > 0 {
+            cost = cost.saturating_sub(board_disc);
+        }
         let base = BuyPrice {
             cost,
             health: card.costs_health,
@@ -1337,10 +1399,10 @@ impl TavernState {
     /// Whether a Choose One (an option card prompt) is still to be chosen, pending or queued: one
     /// that may need `pending_choice_target`.
     fn choice_prompt_left(&self) -> bool {
-        self.discover_pending
-            .iter()
-            .chain(&self.discover_queue)
-            .any(|opts| opts.iter().any(|o| cards::is_option_card(o.card_id)))
+        self.discover_pending.iter().chain(&self.discover_queue).any(|opts| {
+            opts.iter()
+                .any(|o| cards::is_option_card(o.card_id) || o.discover_callback.is_some())
+        })
     }
 
     /// The board slot targeted by the Choose One being resolved (`pending_choice_target`), if it
@@ -1398,6 +1460,7 @@ impl TavernState {
         }
         let taken = !cards::on_hero_damage(self, amount);
         if taken {
+            self.auras.hero_damage_taken += amount as u32;
             let absorbed = amount.min(self.armor.max(0));
             self.armor -= absorbed;
             self.health -= amount - absorbed;
@@ -1673,6 +1736,8 @@ impl TavernState {
         self.last_combat_won = false;
         self.gold_spent_this_turn = 0;
         self.elementals_played_this_turn = 0;
+        self.auras.tavern_spells_cast_this_turn = 0;
+        self.auras.minions_bought_this_turn = 0;
         self.dark_discovery_used_this_turn = false;
         self.auras.expire_turn_effects();
         heroes::turn_reset(self, pool);
@@ -1693,19 +1758,22 @@ impl TavernState {
             }
         }
 
-        for u in &mut self.board {
-            u.activated_this_turn = false;
-            cards::on_start_turn(u);
-            if won_last && u.winners_bread_stacks > 0 {
-                let stacks = u.winners_bread_stacks;
-                u.winners_bread_stacks = 0;
-                u.play_blood_gems(stacks, &self.auras);
-            } else {
-                u.winners_bread_stacks = 0;
+        cards::with_tavern_stat_observer(self, |state| {
+            for u in &mut state.board {
+                u.activated_this_turn = false;
+                cards::on_start_turn(u);
+                if won_last && u.winners_bread_stacks > 0 {
+                    let stacks = u.winners_bread_stacks as i32;
+                    u.winners_bread_stacks = 0;
+                    let (atk, hp) = state.auras.spell_stat_buff(4, 6);
+                    u.add_stats(atk * stacks, hp * stacks);
+                } else {
+                    u.winners_bread_stacks = 0;
+                }
             }
-        }
-        cards::resolve_pending_effects(&mut self.board, &self.auras, rng);
-        cards::on_player_turn_start(self);
+            cards::resolve_pending_effects(&mut state.board, &state.auras, rng);
+            cards::on_player_turn_start(state);
+        });
 
         for idx in 0..self.hand.len() {
             self.hand[idx].dies_on_play_this_turn = false;
@@ -1720,7 +1788,6 @@ impl TavernState {
         self.max_gold = base_cap;
         self.gold = self.max_gold + self.bonus_gold_next_turn;
         self.bonus_gold_next_turn = 0;
-        cards::on_start_turn_board(self, pool, rng);
 
         if self.turn > 1 && self.tavern_tier < 6 {
             self.upgrade_cost = self.upgrade_cost.saturating_sub(1);
@@ -1767,13 +1834,16 @@ impl TavernState {
             trinkets::after_refresh(self, RefreshKind::TurnStart, pool, rng);
             cards::after_shop_refresh(self, rng);
         }
+        cards::on_start_turn_board(self, pool, rng);
         heroes::on_turn_start(self, pool, rng);
         trinkets::on_turn_start(self, pool, rng);
         dark_gifts::on_turn_start(self, pool, rng);
+        timewarp::on_turn_start(self, pool, rng);
         cards::on_start_turn_spellcrafts(self);
         self.sync_all_auras();
         self.resolve_triples();
         trinkets::offer_at_turn_start(self, rng);
+        timewarp::offer_at_turn_start(self, rng);
     }
 
     /// Build the player's board snapshot for Combat (including Start-of-Combat hand summons).
@@ -1840,6 +1910,7 @@ impl TavernState {
             // A trinket may prevent fatal damage (`docs/trinkets.md` §6).
             let fatal = self.health - (dmg - absorbed) <= 0;
             if !(fatal && trinkets::prevent_fatal(&mut self.auras)) {
+                self.auras.hero_damage_taken += dmg as u32;
                 self.armor -= absorbed;
                 self.health -= dmg - absorbed;
             }
@@ -1895,6 +1966,17 @@ impl TavernState {
         post_units.extend_from_slice(dead_units);
         for (idx, tavern_unit) in self.board.iter_mut().enumerate() {
             cards::on_post_combat_unit(pre_combat_snapshot, idx, &post_units, tavern_unit);
+        }
+        let survived_indices: Vec<usize> = pre_combat_snapshot
+            .iter()
+            .enumerate()
+            .filter(|(idx, pre)| {
+                *idx < self.board.len() && survivors.iter().any(|s| s.id == pre.id)
+            })
+            .map(|(idx, _)| idx)
+            .collect();
+        for idx in survived_indices {
+            cards::on_after_combat_survived(self, idx);
         }
 
         // Triples from combat-generated hand cards resolve at `start_turn`, so knockouts and the
@@ -1983,6 +2065,16 @@ impl TavernState {
                 action,
                 TavernAction::ChooseHero { option_index } if *option_index < self.hero_options.len()
             );
+        }
+        // A Timewarped Tavern visit: only BuyTimewarp and ExitTimewarp (`docs/timewarp.md` §3).
+        if !self.timewarp_options.is_empty() {
+            return match action {
+                TavernAction::BuyTimewarp { option_index } => {
+                    timewarp::can_buy(self, *option_index)
+                }
+                TavernAction::ExitTimewarp => true,
+                _ => false,
+            };
         }
         // A trinket offer: only the pick (`docs/trinkets.md` §4).
         if !self.trinket_options.is_empty() {
@@ -2143,6 +2235,7 @@ impl TavernState {
             TavernAction::HeroPower2 { target } => heroes::can_use_2(self, target),
             TavernAction::ChooseTrinket { .. } => false,
             TavernAction::DarkDiscovery => dark_gifts::can_use_button(self),
+            TavernAction::BuyTimewarp { .. } | TavernAction::ExitTimewarp => false,
         }
     }
 
@@ -2153,6 +2246,14 @@ impl TavernState {
             return (0..self.hero_options.len())
                 .map(|option_index| TavernAction::ChooseHero { option_index })
                 .collect();
+        }
+        if !self.timewarp_options.is_empty() {
+            let mut out: Vec<TavernAction> = (0..self.timewarp_options.len())
+                .filter(|&i| timewarp::can_buy(self, i))
+                .map(|option_index| TavernAction::BuyTimewarp { option_index })
+                .collect();
+            out.push(TavernAction::ExitTimewarp);
+            return out;
         }
         if !self.trinket_options.is_empty() {
             return (0..self.trinket_options.len())
@@ -2373,10 +2474,13 @@ impl TavernState {
             return Err(format!("illegal tavern action: {action:?}"));
         }
         self.sold_this_step.clear();
-        let ended = self.apply_action(action, pool, rng)?;
-        self.deliver_waiting_for_hand();
-        cards::after_action(self, pool, rng);
-        trinkets::after_action(self, pool, rng);
+        let ended = cards::with_tavern_stat_observer(self, |state| {
+            let ended = state.apply_action(action, pool, rng)?;
+            state.deliver_waiting_for_hand();
+            cards::after_action(state, pool, rng);
+            trinkets::after_action(state, pool, rng);
+            Ok::<bool, String>(ended)
+        })?;
         // Only a card in the shop is frozen on its own (`docs/tavern.md` §3.1).
         for card in self.board.iter_mut().chain(&mut self.hand) {
             card.frozen = false;
@@ -2401,8 +2505,10 @@ impl TavernState {
                 // of the payment see it there (`docs/tavern.md` §6).
                 let mut unit = self.shop.remove(shop_index);
                 unit.frozen = false;
-                let bought_snapshot = unit.clone();
                 let price = self.buy_price(&unit);
+                unit.shop_cost_discount = 0;
+                let mut bought_snapshot = unit.clone();
+                bought_snapshot.spell_cost = price.cost;
                 let obtained;
                 if unit.is_spell {
                     let cost = price.cost;
@@ -2421,6 +2527,12 @@ impl TavernState {
                 } else {
                     let cost = price.cost;
                     self.auras.next_minion_discount = 0;
+                    if self.auras.next_battlecry_discounts > 0
+                        && cards::is_battlecry_minion(unit.card_id)
+                    {
+                        self.auras.next_battlecry_discounts -= 1;
+                    }
+                    self.auras.minions_bought_this_turn += 1;
                     cards::on_minion_bought(self, &mut unit);
                     trinkets::minion_bought(self, &mut unit);
                     let cid = unit.card_id;
@@ -2550,6 +2662,24 @@ impl TavernState {
                     return Ok(false);
                 }
 
+                if let Some(cb) = chosen.discover_callback.take() {
+                    if !chosen.not_from_pool {
+                        pool.return_unit(&chosen);
+                    }
+                    for opt in opts {
+                        if !opt.not_from_pool {
+                            pool.return_unit(&opt);
+                        }
+                    }
+                    if let Some(choose_fn) = cards::hooks(cb).choose {
+                        choose_fn(self, &chosen, pool, rng);
+                    }
+                    if !self.choice_prompt_left() {
+                        self.pending_choice_target = None;
+                    }
+                    return Ok(false);
+                }
+
                 if cards::is_option_card(chosen.card_id) {
                     // A Choose One spell cast several times was chosen once: once per cast.
                     let mut repeats = 0;
@@ -2639,6 +2769,14 @@ impl TavernState {
             }
             TavernAction::DarkDiscovery => {
                 dark_gifts::use_button(self, pool, rng);
+                Ok(false)
+            }
+            TavernAction::BuyTimewarp { option_index } => {
+                timewarp::buy_option(self, option_index, pool, rng);
+                Ok(false)
+            }
+            TavernAction::ExitTimewarp => {
+                timewarp::exit_timewarp(self);
                 Ok(false)
             }
         }
@@ -2865,6 +3003,7 @@ impl TavernState {
         golden.base_attack = 2 * base_atk;
         golden.base_health = 2 * base_hp;
         golden.taunt = copies.iter().any(|u| u.taunt);
+        golden.temp_taunt = golden.taunt && copies.iter().all(|u| !u.taunt || u.temp_taunt);
         golden.granted_taunt = copies.iter().any(|u| u.granted_taunt);
         golden.divine_shield = copies.iter().any(|u| u.divine_shield);
         // A Divine Shield the copies only have until next turn stays temporary.
@@ -2874,12 +3013,19 @@ impl TavernState {
                 .all(|u| !u.divine_shield || u.temp_divine_shield);
         golden.inherent_divine_shield = copies.iter().any(|u| u.inherent_divine_shield);
         golden.windfury = copies.iter().any(|u| u.windfury);
+        golden.temp_windfury =
+            golden.windfury && copies.iter().all(|u| !u.windfury || u.temp_windfury);
         golden.reborn = copies.iter().any(|u| u.reborn);
         // So does a Reborn they only have until next turn (`docs/heroes.md` §11.2).
         golden.temp_reborn = golden.reborn && copies.iter().all(|u| !u.reborn || u.temp_reborn);
         golden.venomous = copies.iter().any(|u| u.venomous);
+        golden.temp_venomous =
+            golden.venomous && copies.iter().all(|u| !u.venomous || u.temp_venomous);
         golden.stealth = copies.iter().any(|u| u.stealth);
         golden.magnetic = copies.iter().any(|u| u.magnetic);
+        golden.resilient = copies.iter().any(|u| u.resilient);
+        golden.temp_resilient =
+            golden.resilient && copies.iter().all(|u| !u.resilient || u.temp_resilient);
         golden.threshold_triggered = copies.iter().any(|u| u.threshold_triggered);
         golden.counter = copies.iter().map(|u| u.counter).max().unwrap_or(0);
         golden.stacks = copies.iter().map(|u| u.stacks).sum();
@@ -3028,6 +3174,7 @@ mod order_card_moves_tests {
 
     #[test]
     fn card_flag_count_unchanged() {
-        assert_eq!(CardFlags::COUNT, 26);
+        // 28 since Patch 37.2 (`mission`, `costs_two`: neither reads board order).
+        assert_eq!(CardFlags::COUNT, 28);
     }
 }

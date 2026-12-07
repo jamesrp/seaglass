@@ -92,16 +92,18 @@ def test_last_one_standing(texts):
 
 
 def test_pc_rules(texts):
-    assert run(texts, 615, unit(), {"golden_minions_played": 2}).count("+3/+3") == 1
-    assert "+6/+6" in run(texts, 615, unit(is_golden=True), {"golden_minions_played": 2})
+    # Patch 37.2: Hooktusk starts at +2/+2, so two Golden minions make it +4/+4.
+    assert run(texts, 615, unit(), {"golden_minions_played": 2}).count("+4/+4") == 1
+    assert "+8/+8" in run(texts, 615, unit(is_golden=True), {"golden_minions_played": 2})
     assert "+5/+5." in run(texts, 444, unit(), {"cards_discarded": 3})
     assert "+10/+10." in run(texts, 444, unit(is_golden=True), {"cards_discarded": 3})
     assert "+8/+4." in run(texts, 518, unit(is_golden=True), {"tavern_spells_cast": 1})
 
 
 def test_leviathan(texts):
-    assert "+9 Attack" in run(texts, 532, unit(stacks=2))
-    assert "+18 Attack" in run(texts, 532, unit(stacks=2, is_golden=True))
+    # Patch 37.2: +2 (+4 if Golden) Attack, +3 before.
+    assert "+6 Attack" in run(texts, 532, unit(stacks=2))
+    assert "+12 Attack" in run(texts, 532, unit(stacks=2, is_golden=True))
 
 
 # Every rule: unchanged at the printed state, changed (and mentioning its number) otherwise.

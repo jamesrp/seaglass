@@ -132,6 +132,7 @@ impl PyLobbyGame {
             hero_offers,
             trinkets,
             dark_gifts,
+            timewarp: false,
             catalog,
             deity: parse_deity_kind(deity)?,
             first_fighter_switch_chance,

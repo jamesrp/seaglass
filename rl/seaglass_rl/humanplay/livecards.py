@@ -84,12 +84,12 @@ def wrathguard(unit: Any, text: str, pc: Mapping[str, int]) -> str:
 
 
 def leviathan(unit: Any, text: str, pc: Mapping[str, int]) -> str:
-    """+3 (+6 if Golden) Attack, times (1 + stacks)."""
+    """+2 (+4 if Golden) Attack, times (1 + stacks) (Patch 37.2; +3 before)."""
     stacks = _n(unit, "stacks")
     if stacks <= 0:
         return text
-    value = 3 * _golden_mult(unit) * (1 + stacks)
-    return re.sub(r"\+3 \(\+6 if Golden\)", f"+{value}", text, count=1)
+    value = 2 * _golden_mult(unit) * (1 + stacks)
+    return re.sub(r"\+2 \(\+4 if Golden\)", f"+{value}", text, count=1)
 
 
 def last_one_standing(unit: Any, text: str, pc: Mapping[str, int]) -> str:
@@ -149,14 +149,14 @@ RULES: dict[int, Rule] = {
     526: _scaled(4, 3),  # Hopebringer
     549: _scaled(2, 2, plus=False),  # Spark Snapper
     627: _scaled(4, 4),  # Ultraviolet Ascendant
-    613: _scaled(2, 1),  # Harbinger Aphlass
+    613: _scaled(1, 1),  # Harbinger Aphlass (Patch 37.2: +1/+1, was +2/+1)
     532: leviathan,  # Lurking Leviathan
     450: wrathguard,  # Sacrificial Wrathguard
     712: last_one_standing,  # The Last One Standing
     10203: gathering_stormer,  # Gathering Stormer
     221: patient_scout,  # Patient Scout
     # Improve with a player counter.
-    615: _pc_scaled(1, 1, "golden_minions_played", 1),  # Hooktusk, Master Marauder
+    615: _pc_scaled(2, 2, "golden_minions_played", 2),  # Hooktusk, Master Marauder (Patch 37.2: +2/+2, was +1/+1)
     444: _pc_scaled(2, 2, "cards_discarded", 2),  # Parasitic Fleshling
     518: _pc_scaled(2, 1, "tavern_spells_cast", 1),  # Faceless Converter
     # Counting toward a trigger.
