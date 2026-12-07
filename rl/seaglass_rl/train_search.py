@@ -173,6 +173,8 @@ def refuse(args: argparse.Namespace) -> None:
         raise SystemExit("--explore-cards: the exploration bonus is PPO's; the loop's exploration is Gumbel noise at the root")
     if args.aux_coef > 0:
         raise SystemExit("--aux-coef: the loop has no auxiliary loss")
+    if args.amp != "off":
+        raise SystemExit("--amp: the loop's update has no mixed precision yet (train_lobby's PPO update has)")
     if args.shaping != 0.0 or args.health_shaping != 0.0:
         raise SystemExit("--shaping and --health-shaping: the loop's value target is the final place, with no shaping")
     if not 0.0 < args.search_share <= 1.0:

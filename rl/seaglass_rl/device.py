@@ -11,6 +11,7 @@ another job shares it:
     export SEAGLASS_WORKERS=4       # self-play worker processes
     export SEAGLASS_THREADS=2       # torch threads in the trainer process
     export SEAGLASS_MAX_LOBBIES=16  # lobbies one worker plays at once (default: its whole share)
+    export SEAGLASS_AMP=bf16        # off, bf16 or fp16: mixed precision for the update (default: off)
 
 Without them, workers and threads default to half the CPU cores (threads at most 8). A flag on the
 command line wins over both.
@@ -28,6 +29,7 @@ DEVICE_ENV = "SEAGLASS_DEVICE"
 WORKERS_ENV = "SEAGLASS_WORKERS"
 THREADS_ENV = "SEAGLASS_THREADS"
 MAX_LOBBIES_ENV = "SEAGLASS_MAX_LOBBIES"
+AMP_ENV = "SEAGLASS_AMP"
 
 DEVICE_HELP = (
     "where the updates run: auto (CUDA, then MPS, then CPU), cpu, mps, cuda or cuda:N "
@@ -69,6 +71,44 @@ def pick_device(name: str | None = None) -> torch.device:
 def add_device_arg(p: argparse.ArgumentParser) -> None:
     """`--device` (`pick_device(args.device)` resolves it)."""
     p.add_argument("--device", default=None, help=DEVICE_HELP)
+
+
+AMP_MODES = ("off", "bf16", "fp16")
+
+AMP_HELP = (
+    "mixed precision (autocast) for the PPO update: off (float32, the default), bf16 (bfloat16; suits "
+    "CUDA) or fp16 (float16 with a loss scaler; suits MPS). Only the update uses it: self-play stays "
+    f"float32, and the losses are always computed in float32 (default: ${AMP_ENV}, else off)"
+)
+
+
+def add_amp_arg(p: argparse.ArgumentParser) -> None:
+    """`--amp` (`pick_amp(args.amp, device)` validates it)."""
+    p.add_argument("--amp", choices=AMP_MODES, default=os.environ.get(AMP_ENV) or "off", help=AMP_HELP)
+
+
+def _cpu_autocast_ok(dtype: torch.dtype) -> bool:
+    try:
+        with torch.autocast("cpu", dtype=dtype, enabled=True):
+            torch.zeros(2, 2) @ torch.zeros(2, 2)
+        return True
+    except Exception:
+        return False
+
+
+def pick_amp(name: str | None, device: torch.device) -> str:
+    """The mixed-precision mode `name` names (`off`, `bf16` or `fp16`) for `device`. With `None`,
+    `$SEAGLASS_AMP`, else `off`. Raises `ValueError` for an unknown name or one `device` can't run:
+    bf16 runs on CUDA, MPS and CPU; fp16 on CUDA and MPS, and on the CPU only where autocast
+    supports it."""
+    if name is None:
+        name = os.environ.get(AMP_ENV) or "off"
+    name = name.strip().lower()
+    if name not in AMP_MODES:
+        raise ValueError(f"unknown amp mode {name!r} (off, bf16 or fp16)")
+    if name == "fp16" and device.type == "cpu" and not _cpu_autocast_ok(torch.float16):
+        raise ValueError("fp16 autocast is not supported on the CPU here: use bf16")
+    return name
 
 
 def _env_count(name: str) -> int | None:

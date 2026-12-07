@@ -1,0 +1,78 @@
+Mac mini verification of --overlap, --amp fp16 and step 2b (rl/scripts/speed/run_mac_verify.sh at d357950,
+own clone runs/speedclone, Season 14 engine, start net ppo_big). Run 2026-12-06 5:02 to 6:07 PM Pacific,
+Mac otherwise idle. Arms: train_lobby from ppo_big with ppo_big's settings (--lr 5e-5 --anneal-lr --games 256
+--epochs 1 --workers 5 --threads 2 --device mps --seed 21), same seed in each arm.
+
+== progress.txt
+17:02:20 verify started, commit d3579509439a280d7c2b1f639f4fb95cf72ac63f
+17:02:20 venv from python3.12 (Homebrew) with the main venv's packages (minus the engine)
+17:02:33 building the engine
+17:03:03 smoke test
+17:03:08 2b
+17:06:12 arm off (60 iterations)
+17:38:00 arm off done
+17:38:01 arm on (60 iterations) --overlap
+18:00:19 arm on done
+18:00:19 arm fp16 (15 iterations) --overlap --amp fp16
+18:05:44 arm fp16 done
+18:05:45 race on_vs_off (1000 lobbies)
+18:06:26 race on_vs_start (600 lobbies)
+18:06:51 race off_vs_start (600 lobbies)
+18:07:16 done
+
+== summary.txt
+arm    iters  s/iter (2..n-1)  play  update  wait   final place  kl
+off       60            31.7   14.4    17.3    0.0         4.22  0.0015
+on        60            22.1   18.2    21.9    0.2         4.19  0.0069
+fp16      15            20.7   16.6    20.7    0.0         4.19  0.0038
+
+== on_vs_off
+versus | 1000 lobbies, 4 seats each | seed 7900000 | commit d3579509 | engine 3890c4c8bbd2 | 41s
+  a: avg place 4.50 ± 0.05 (2σ) | top 4 50% | 1st 12% | 4000 seat-games  <- on/latest.pt
+  b: avg place 4.50 ± 0.05 (2σ) | top 4 50% | 1st 13% | 4000 seat-games  <- off/latest.pt
+a - 4.5: -0.00 ± 0.05 (2σ); negative: a is better
+
+== on_vs_start
+versus | 600 lobbies, 4 seats each | seed 7900000 | commit d3579509 | engine 3890c4c8bbd2 | 24s
+  a: avg place 4.52 ± 0.07 (2σ) | top 4 50% | 1st 12% | 2400 seat-games  <- on/latest.pt
+  b: avg place 4.48 ± 0.07 (2σ) | top 4 50% | 1st 13% | 2400 seat-games  <- start.pt
+a - 4.5: +0.02 ± 0.07 (2σ); negative: a is better
+
+== off_vs_start
+versus | 600 lobbies, 4 seats each | seed 7900000 | commit d3579509 | engine 3890c4c8bbd2 | 24s
+  a: avg place 4.49 ± 0.07 (2σ) | top 4 50% | 1st 13% | 2400 seat-games  <- off/latest.pt
+  b: avg place 4.51 ± 0.07 (2σ) | top 4 50% | 1st 12% | 2400 seat-games  <- start.pt
+a - 4.5: -0.01 ± 0.07 (2σ); negative: a is better
+
+== last iteration of each arm (train.log)
+off  iter 60 | place 4.23 | steps 226840 | turns 16.8 | pi -0.000 v 1.535 ent 0.53 kl 0.000 ev 0.53 | play 15.1s upd 17.0s | 1905s
+on   iter 60 | place 4.18 | steps 230489 | turns 17.0 | pi +0.002 v 1.515 ent 0.53 kl 0.003 ev 0.55 | play 19.0s wait 0.0s upd 17.1s | 1336s
+fp16 iter 15 | place 4.23 | steps 223872 | turns 16.7 | pi +0.002 v 1.516 ent 0.53 kl 0.003 ev 0.54 | play 16.5s wait 0.0s upd 15.6s | 323s
+
+== on/log.jsonl rows 2 and 30
+{"iter": 2, "steps": 223377, "learner_place": 4.19921875, "turns": 16.7421875, "play_s": 16.3, "update_s": 20.9, "policy_loss": 0.0027, "value_loss": 1.4856, "entropy": 0.5357, "kl": 0.0042, "clip_frac": 0.0431, "aux_loss": 0.0, "epochs": 1.0, "explained_var": 0.5587, "wait_s": 0.0, "school_games": 135, "iter_s": 20.9}
+{"iter": 30, "steps": 228064, "learner_place": 4.30078125, "turns": 16.80078125, "play_s": 17.9, "update_s": 21.6, "policy_loss": 0.0039, "value_loss": 1.5124, "entropy": 0.5341, "kl": 0.0065, "clip_frac": 0.0535, "aux_loss": 0.0, "epochs": 1.0, "explained_var": 0.5562, "wait_s": 0.0, "school_games": 128, "iter_s": 21.7}
+
+== mps_2b.txt (step 2b; torch's compile log lines left out: the full file is on the Mac in runs/speed/verify-20261206-1702/)
+macOS-27.2.1-arm64-arm-64bit | torch 2.15.0 | machdep.cpu.brand_string=Apple M4 | hw.perflevel0.physicalcpu=4 | hw.perflevel1.physicalcpu=6 | hw.memsize=17179869184
+16384 rows, device mps, minibatch 4096
+
+1x 64x3 (L2): 0.18M params
+  floor      60.8 us/row  (  16443 rows/s)  ppo/floor nanx
+  buckets  1   101.8 us/row  (   9822 rows/s)  vs floor 0.60x
+  buckets  2    99.5 us/row  (  10055 rows/s)  vs floor 0.61x
+  buckets  4    72.4 us/row  (  13809 rows/s)  vs floor 0.84x
+  buckets 16    70.5 us/row  (  14182 rows/s)  vs floor 0.86x
+  compile    89.3 us/row  (  11196 rows/s)  vs floor 0.68x
+
+4x 128x4: 0.70M params
+  floor     150.7 us/row  (   6635 rows/s)  ppo/floor nanx
+  buckets  1   253.1 us/row  (   3951 rows/s)  vs floor 0.60x
+  buckets  2   205.0 us/row  (   4879 rows/s)  vs floor 0.74x
+  buckets  4   166.5 us/row  (   6006 rows/s)  vs floor 0.91x
+  buckets 16   155.1 us/row  (   6446 rows/s)  vs floor 0.97x
+  compile failed: InductorError: TypeError: unsupported operand type(s) for &: 'Symbol' and 'Add'
+
+The floor uses the default 8 buckets. "vs floor" is the floor's time over this one's (under 1 is slower).
+compile on the 4x net fails inside torch's MPS code generator (torch/_inductor/codegen/mps.py:86, on a
+symbolic size); dynamo also breaks the graph at transformer.py:465 (`if bool(has_tgt.any())`).

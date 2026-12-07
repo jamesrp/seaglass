@@ -447,9 +447,9 @@ class EntityTransformer(nn.Module):
         slots, lengths, token_of_slot = self._pack(slot_card_ids, slot_num_feats)
         h, start = self._encode(player_vec, slot_card_ids, slot_num_feats, slots, lengths)
         h_player = h[start]
-        out = self.critic(h_player)
+        out = self.critic(h_player).float()  # float32 under autocast too
         if self.value_places > 0:
-            value = torch.softmax(out, dim=-1) @ self.value_atoms
+            value = (torch.softmax(out, dim=-1) @ self.value_atoms).float()  # the matmul is bf16 under autocast
             value_logits = out
         else:
             value = out.squeeze(-1)
@@ -471,15 +471,15 @@ class EntityTransformer(nn.Module):
             with_tgt = has_tgt.nonzero(as_tuple=True)[0]
             r = rows[with_tgt]
             tgt_tok = start[r] + token_of_slot[r, tgt[with_tgt]]
-            pre = pre.index_add(0, with_tgt, self.w_tgt(h[tgt_tok]))
+            pre = pre.index_add(0, with_tgt, self.w_tgt(h[tgt_tok]).to(pre.dtype))
         if self.play_target:
             for table, w in ((self.act_at, self.w_at), (self.act_left, self.w_left)):
                 slot = table[acts]
                 with_slot = (slot >= 0).nonzero(as_tuple=True)[0]
                 if len(with_slot):
                     r = rows[with_slot]
-                    pre = pre.index_add(0, with_slot, w(h[start[r] + token_of_slot[r, slot[with_slot]]]))
-        scores = self.actor_out(torch.relu(pre)).squeeze(-1)
+                    pre = pre.index_add(0, with_slot, w(h[start[r] + token_of_slot[r, slot[with_slot]]]).to(pre.dtype))
+        scores = self.actor_out(torch.relu(pre)).squeeze(-1).float()  # logits stay float32 under autocast
         if self.has_card_bonus:
             # The card in the action's own slot: the shop slot of a Buy, the hand slot of a Play,
             # the board slot of a Sell.
@@ -489,7 +489,7 @@ class EntityTransformer(nn.Module):
             push = sign * wanted[card] - (sign < 0).to(sign.dtype) * self.card_keep[card]
             scores = scores + push.to(scores.dtype)
 
-        aux = self.aux(h_player) if return_aux and self.aux_heads > 0 else None
+        aux = self.aux(h_player).float() if return_aux and self.aux_heads > 0 else None
 
         def pack(lg: torch.Tensor) -> tuple[torch.Tensor, ...]:
             if return_aux:
