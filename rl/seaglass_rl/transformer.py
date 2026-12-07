@@ -72,6 +72,7 @@ from .actions import (
     MAX_HAND,
     MAX_HERO_OPTIONS,
     MAX_SHOP,
+    MAX_TIMEWARP_OPTIONS,
     MAX_TRINKET_OPTIONS,
     NUM_ACTION_KINDS,
 )
@@ -92,6 +93,7 @@ from .features import (
     PLAYER_DIM,
     SLOT_NUM_DIM,
     TAVERN_SLOTS,
+    TIMEWARP_OPTION_OFFSET,
     TEAMMATE_OFFSET,
     TEAMMATE_SHOP_OFFSET,
     TEAMMATE_SHOP_SLOTS,
@@ -130,6 +132,7 @@ ZONES: list[tuple[str, int, int, bool]] = [
     ("opponent_heroes", OPPONENT_HERO_OFFSET, MAX_OPPONENTS_SLOTS, False),
     ("card_counters", CARD_COUNTER_OFFSET, MAX_CARD_COUNTERS, False),
     ("effects", EFFECT_OFFSET, MAX_EFFECTS, False),
+    ("timewarp_options", TIMEWARP_OPTION_OFFSET, MAX_TIMEWARP_OPTIONS, False),
 ]
 ZONE_NAMES: list[str] = ["player", "other"] + [z[0] for z in ZONES]
 MAX_ZONE_POSITIONS: int = max(n for _, _, n, ordered in ZONES if ordered)
@@ -198,8 +201,10 @@ def _action_table() -> dict[str, np.ndarray]:
             src[i] = HERO_OPTION_OFFSET + x
         elif kind == "choose_trinket":
             src[i] = TRINKET_OPTION_OFFSET + x
-        # Everything else (End Turn, Refresh, Upgrade, Freeze, Dark Discovery, and any kind added
-        # since) is about the player as a whole: the player token.
+        elif kind == "buy_timewarp":
+            src[i] = TIMEWARP_OPTION_OFFSET + x
+        # Everything else (End Turn, Refresh, Upgrade, Freeze, Dark Discovery, Exit Timewarp, and
+        # any kind added since) is about the player as a whole: the player token.
     return {"src": src, "tgt": tgt, "pos": pos, "target": target, "at": at, "left": left}
 
 

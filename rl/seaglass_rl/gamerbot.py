@@ -27,6 +27,7 @@ from typing import Any
 import seaglass
 
 from .actions import DARK_DISCOVERY_INDEX, END_TURN_INDEX, index_from_action
+from .bots import timewarp_choice
 
 # -- Directions ----------------------------------------------------------------------------------
 
@@ -204,6 +205,10 @@ class NineKGamerBot:
         return len(obs.board) >= 7 and health >= self.strong_health and (won or health >= 2 * self.strong_health)
 
     def act(self, game: Any) -> int:
+        # A Timewarped Tavern visit: only buy / exit are legal in it.
+        visit = timewarp_choice(game)
+        if visit is not None:
+            return visit
         obs = game.observe()
         legal = game.legal_actions()
         if obs.turn != self._t.turn:

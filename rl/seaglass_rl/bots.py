@@ -11,10 +11,30 @@ from .actions import (
     ACTION_TO_INDEX,
     DARK_DISCOVERY_INDEX,
     END_TURN_INDEX,
+    EXIT_TIMEWARP_INDEX,
     action_from_index,
     action_mask,
     index_from_action,
 )
+
+
+def timewarp_choice(game) -> int | None:
+    """While a Timewarped Tavern visit is open (only `buy_timewarp` / `exit_timewarp` are legal), the
+    rule bots' choice: buy the affordable option with the highest Tavern Tier (ties: the higher
+    Chronum cost, then the lower index), else exit. `None` outside a visit."""
+    legal = game.legal_actions()
+    if not any(a.kind == "exit_timewarp" for a in legal):
+        return None
+    buys = [a for a in legal if a.kind == "buy_timewarp"]
+    if not buys:
+        return EXIT_TIMEWARP_INDEX
+    obs = game.observe()
+
+    def key(a) -> tuple[int, int, int]:
+        i = a.args[0]
+        return (obs.timewarp_options[i].tavern_tier, obs.timewarp_option_costs[i], -i)
+
+    return index_from_action(max(buys, key=key))
 
 
 def resolve_prompts(
@@ -104,6 +124,11 @@ class HeuristicBot:
     """
 
     def act(self, game: seaglass.TavernGame) -> int:
+        # A Timewarped Tavern visit comes first (only buy / exit are legal in it)
+        visit = timewarp_choice(game)
+        if visit is not None:
+            return visit
+
         obs = game.observe()
         legal_acts = game.legal_actions()
 

@@ -60,7 +60,7 @@ from .actions import (
     action_from_index,
     action_mask,
 )
-from .bots import HeuristicBot, RandomBot
+from .bots import HeuristicBot, RandomBot, timewarp_choice
 from .device import max_lobbies
 from .gamerbot import NineKGamerBot
 from .env import FORCED, compute_board_power
@@ -160,8 +160,12 @@ class LobbyConfig:
     max_turns: int = 30
     heroes: bool = True
     hero_offers: int = 2
-    trinkets: bool = True
-    dark_gifts: bool = True
+    # Season 15 (Patch 37.2) removed trinkets and Dark Gifts and added the Timewarped Tavern
+    # (`engine/docs/timewarp.md`); pass `trinkets=True, dark_gifts=True, timewarp=False` for Season
+    # 14's rules.
+    trinkets: bool = False
+    dark_gifts: bool = False
+    timewarp: bool = True
     catalog: str | None = None
     first_fighter_switch_chance: float = 0.75
     avoid_recent: int = 3
@@ -199,6 +203,7 @@ class LobbyConfig:
             hero_offers=self.hero_offers,
             trinkets=self.trinkets,
             dark_gifts=self.dark_gifts,
+            timewarp=self.timewarp,
             catalog=self.catalog,
             first_fighter_switch_chance=self.first_fighter_switch_chance,
             avoid_recent=self.avoid_recent,
@@ -542,6 +547,21 @@ class _Seat:
         self.buy_limit: str | None = None
 
 
+class _TimewarpAware:
+    """Max's bots (`seaglass_bots`) know nothing of the Timewarped Tavern: while a visit is open the
+    rule bots' choice (`bots.timewarp_choice`) is played, else the wrapped bot acts."""
+
+    def __init__(self, bot: Any) -> None:
+        self.bot = bot
+
+    def act(self, game: Any) -> int:
+        visit = timewarp_choice(game)
+        return visit if visit is not None else self.bot.act(game)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.bot, name)
+
+
 def _bot(controller: str, seed: int) -> Any | None:
     if controller == "heuristic":
         return HeuristicBot()
@@ -554,11 +574,11 @@ def _bot(controller: str, seed: int) -> Any | None:
     if controller == "apex":
         from seaglass_bots import ApexBot
 
-        return ApexBot(seed=seed)
+        return _TimewarpAware(ApexBot(seed=seed))
     if controller == "sovereign":
         from seaglass_bots import SovereignBot
 
-        return SovereignBot(seed=seed)
+        return _TimewarpAware(SovereignBot(seed=seed))
     return None
 
 

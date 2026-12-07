@@ -13,7 +13,7 @@ This package never reimplements a card, cost, legality check, or combat step—i
 flowchart LR
   L["seaglass.LobbyGame (Rust)<br/>8 Solo players or 4 Duos teams"] -->|"observe + context"| F["features.py<br/>player vector + 73 card slots"]
   F --> M["model.py BattlegroundsMLP"]
-  M -->|"330 masked logits"| A["actions.py"]
+  M -->|"336 masked logits"| A["actions.py"]
   A -->|step| L
   L -->|placement| P["play.py rewards<br/>ppo.py PPO"]
   P --> C["checkpoint.py<br/>runs/NAME/*.pt"]
@@ -37,7 +37,7 @@ flowchart LR
 | `phases.py` | Two networks as one player: one plays the turns before a given turn, the other the turns from it (`python -m seaglass_rl.phases EARLY.pt LATE.pt --turn 10 --out PHASES.pt`). The result is a checkpoint that `ladder versus` and the ladders play as any other. It measures which turns a school's network wins or loses its places on, and it is the network of a late school run (`train_lobby --late-from`), where the late half alone is trained. |
 | `explore.py` | An exploration bonus for the minions a run has stopped buying (`train_lobby --explore-cards`): a bonus on each such card's Buy and Play logits that the trainer sets from how often the learner buys it, and one learned weight a card that keeps what the purchases were worth. `python -m seaglass_rl.explore show CKPT` lists a checkpoint's cards. |
 | `checkpoint.py` | `save` / `load`. A checkpoint stores the model's config and weights, the optimizer state, and the feature spec it was trained on; loading one with another feature spec fails. |
-| `features.py`, `actions.py`, `model.py` | The observation encoding, the 330 flat actions with their legality mask, and the network. |
+| `features.py`, `actions.py`, `model.py` | The observation encoding, the 336 flat actions with their legality mask, and the network. |
 | `seaglass.Encoder` (`engine/src/python/encode.rs`) | The observation encoding and the legality mask, ported to Rust bit for bit (about 10x faster per call; a self-play core plays about 1.8x (transformer) to 2x (MLP) as many games per second). `features.py` and `actions.py` stay the reference and own the layout: `features.encoder_spec()` hands Rust the vocabularies, the action table and every offset, and the Rust code holds only the formulas (`tests/test_rust_encoder.py` checks every decision of whole lobbies for exact equality). `play_games` uses it by default for model and recorded-bot seats when the extension has it; `PlayOptions(rust_encoder=False)` switches back to the Python path. Rebuild the extension after changing the layout in `features.py`: a layout whose blocks do not add up is rejected at construction. |
 | `bots.py` | `RandomBot`, `HeuristicBot` (picks the best stats, plays everything, levels on curve), `PolicyBot`. |
 | `env.py`, `train_ppo.py` | **Legacy**: the earlier head-to-head 2-player env (`BattlegroundsEnv`) and its trainer. |
@@ -279,19 +279,20 @@ Each log line adds the decisions searched (`searched`), how far the search's pol
 
 `encode_observation(obs, context=None)` returns `(player_vec, slot_card_ids, slot_num_feats)`:
 
-- **`player_vec`** (`PLAYER_DIM` = 192):
+- **`player_vec`** (`PLAYER_DIM` = 203):
   - The player's Tavern: 33 features (`TAVERN_PLAYER_DIM`), described in the sections below.
   - The lobby (`LOBBY_DIM` 20, all 0 without a `context`): units, units alive, Health rank, whether the next opponent is a ghost, the next opponent's Health, Armor and Tier, this turn's damage cap (capped, cap / 15), and the lobby's 5 minion types (a multi-hot of the 10).
   - 7 opponents × 10 features (`OPPONENT_DIM`): present, alive, Health, Armor, Tier, win streak, is next, is last, whether this player has seen their board, and how many turns ago. The next opponent comes first (in Duos, the opposing player in this seat, then their teammate), then the rest by Health.
   - The Duos team (`DUOS_DIM` 11, 0 in Solo): the teammate's Tier, Gold, ended, has a hero, fights first, free Passes, both incoming queues, and the team's Pass counters.
   - Whether the player is in the positioning step (`PHASE_OFFSET`).
   - The player's game-long counters (`COUNTERS_OFFSET`, 57): `TavernObservation.player_counters` in `seaglass.player_counter_names()` order (the scaling buffs: Blood Gems, Tavern spell power, Undead Attack, the Tavern buffs per minion type; the tallies card text reads; the deity; the last combat's result), then both Hero Powers' counters and stacks. All are sign-preserving log-scaled (`symlog`).
-- **101 card slots** (`NUM_SLOTS`), each a card id (embedded) plus `SLOT_NUM_DIM` = 99 numeric features. After the keywords, Dark Gifts and trinket types come the minion types the card counts as (`TRIBES_OFFSET`, a multi-hot of the 11 single types), its counter (`COUNTER_OFFSET`), and 15 more (`UNIT_EXTRA_OFFSET`): Stealth, a spell's price and Health cost, unplayable and turns locked, stacks, charges, Avenge progress, permanent stats and Blood Gems gained, Deathrattles given, Attack/Health above base, activated this turn. The slots are:
+  - The Timewarped Tavern (`TIMEWARP_OFFSET`, `TIMEWARP_DIM` 11): enabled, a visit is open, it is the Major one, Chronum `/ 5`, whether a minion was bought this visit, the queued offers `/ 2`, and the 5 option costs `/ 3`.
+- **106 card slots** (`NUM_SLOTS`), each a card id (embedded) plus `SLOT_NUM_DIM` = 100 numeric features. After the keywords, Dark Gifts and trinket types come the minion types the card counts as (`TRIBES_OFFSET`, a multi-hot of the 11 single types), its counter (`COUNTER_OFFSET`), and 16 more (`UNIT_EXTRA_OFFSET`): Stealth, a spell's price and Health cost, unplayable and turns locked, stacks, charges, Avenge progress, permanent stats and Blood Gems gained, Deathrattles given, Attack/Health above base, activated this turn, Resilient. The slots are:
   - The player's Tavern: board 7, hand 10, shop 7, Discover 4, waiting 3, trinkets 2, trinket offers 4 (`TAVERN_SLOTS` = 37).
   - The hero and the offered heroes (`HERO_OFFSET`, 1 + 4). Hero ids are appended to the card vocabulary.
   - The Duos teammate's board and hand (`TEAMMATE_OFFSET`, 7 + 10).
   - The next opponents' boards **as this player last saw them**, in their own last combat against them (`OPPONENT_BOARD_OFFSET`, 2 × 7; empty if never fought).
-  - The Duos teammate's shop (`TEAMMATE_SHOP_OFFSET`, 7), the opponents' heroes (`OPPONENT_HERO_OFFSET`, 7), the "this game" card counters (`CARD_COUNTER_OFFSET`, 8: the card, then its two values where Attack and Health go: Eternal Knight deaths, ...), and the player-level effects (`EFFECT_OFFSET`, 6: the card, its stacks, whether it lasts this turn only).
+  - The Duos teammate's shop (`TEAMMATE_SHOP_OFFSET`, 7), the opponents' heroes (`OPPONENT_HERO_OFFSET`, 7), the "this game" card counters (`CARD_COUNTER_OFFSET`, 8: the card, then its two values where Attack and Health go: Eternal Knight deaths, ...), and the player-level effects (`EFFECT_OFFSET`, 6: the card, its stacks, whether it lasts this turn only), then the Timewarped Tavern's 5 offered minions (`TIMEWARP_OPTION_OFFSET`).
 
 The lobby features hold only what the game shows a player: the leaderboard (each opponent's Health, Armor, Tier and win streak) and the boards *this player* fought. They come from `seaglass.LobbyGame.context`, never from the engine's internal `Lobby` (featured pair, gifts, deaths). Neither observation exposes that `Lobby`.
 
@@ -309,7 +310,7 @@ A learned card embedding has to learn every card's effect from experience, and a
 
 ## Model (`BattlegroundsMLP`)
 
-Each slot's card embedding (`--embed` 16) is concatenated with the slot's numeric features and the player vector. The result goes through a 2-layer MLP (`--hidden` 256, about 1.8M parameters) with an actor head (330 masked logits) and a critic head. It has a NumPy fast path (`act_batch`) for rollouts. A set or attention encoder over the slots, with per-card action heads, is the planned next model.
+Each slot's card embedding (`--embed` 16) is concatenated with the slot's numeric features and the player vector. The result goes through a 2-layer MLP (`--hidden` 256, about 1.8M parameters) with an actor head (336 masked logits) and a critic head. It has a NumPy fast path (`act_batch`) for rollouts. A set or attention encoder over the slots, with per-card action heads, is the planned next model.
 
 ---
 
@@ -352,6 +353,12 @@ After the Duos `Pass` actions, the table appends 11 `HeroPower` actions (`HERO_P
 
 
 ---
+
+## Season 15 rules
+
+Season 15 (Patch 37.2) removed trinkets and Dark Gifts and added the Timewarped Tavern ([`engine/docs/timewarp.md`](../engine/docs/timewarp.md)). `play.LobbyConfig` plays it by default: `trinkets=False, dark_gifts=False, timewarp=True`; pass `trinkets=True, dark_gifts=True, timewarp=False` for Season 14's rules. (`seaglass.LobbyGame` and `seaglass.TavernGame` themselves still default to `trinkets=True, dark_gifts=True, timewarp=False`.) The human-play page has no Timewarped Tavern UI yet, so `HumanLobbyConfig` keeps `timewarp=False`.
+
+`TavernObservation` and `DuosObservation` have `timewarp_enabled`, `chronum`, `timewarp_options` (the visit's offered units), `timewarp_option_costs`, `timewarp_major`, `timewarp_queued` and `timewarp_lock_bought`. While `timewarp_options` is non-empty only `buy_timewarp(option_index)` (affordable options) and `exit_timewarp()` are legal. The tables append, after everything else: 5 `buy_timewarp` actions and `exit_timewarp` (`BUY_TIMEWARP_INDICES`, `EXIT_TIMEWARP_INDEX`; `ACTION_SPACE_SIZE` 336), 5 card slots, 11 player features and a Resilient flag (last numeric feature of every slot). The rule bots (`bots.timewarp_choice`) buy the affordable option of the highest Tavern Tier, else exit.
 
 ## Trinkets
 

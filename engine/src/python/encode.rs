@@ -47,6 +47,10 @@ struct Layout {
     max_trinket_options: usize,
     max_waiting: usize,
     max_trinkets: usize,
+    max_timewarp_options: usize,
+    timewarp_option_offset: usize,
+    timewarp_offset: usize,
+    timewarp_dim: usize,
     hero_offset: usize,
     teammate_offset: usize,
     opponent_board_offset: usize,
@@ -110,6 +114,10 @@ impl Layout {
             max_trinket_options: g("MAX_TRINKET_OPTIONS")?,
             max_waiting: g("MAX_WAITING")?,
             max_trinkets: g("MAX_TRINKETS")?,
+            max_timewarp_options: g("MAX_TIMEWARP_OPTIONS")?,
+            timewarp_option_offset: g("TIMEWARP_OPTION_OFFSET")?,
+            timewarp_offset: g("TIMEWARP_OFFSET")?,
+            timewarp_dim: g("TIMEWARP_DIM")?,
             hero_offset: g("HERO_OFFSET")?,
             teammate_offset: g("TEAMMATE_OFFSET")?,
             opponent_board_offset: g("OPPONENT_BOARD_OFFSET")?,
@@ -147,7 +155,7 @@ impl Layout {
     }
 
     /// The block sizes must add up the way `features.py`'s comments say, and the formulas' fixed
-    /// shapes (33 Tavern features with 4 trinket options, 10 per opponent, 11 Duos, 15 extras)
+    /// shapes (33 Tavern features with 4 trinket options, 10 per opponent, 11 Duos, 16 extras)
     /// must fit.
     fn validate(&self, n_gifts: usize, n_single: usize, n_lobby: usize) -> PyResult<()> {
         let l = self;
@@ -189,7 +197,16 @@ impl Layout {
             l.effect_offset,
             l.card_counter_offset + l.max_card_counters,
         )?;
-        expect("NUM_SLOTS", l.num_slots, l.effect_offset + l.max_effects)?;
+        expect(
+            "TIMEWARP_OPTION_OFFSET",
+            l.timewarp_option_offset,
+            l.effect_offset + l.max_effects,
+        )?;
+        expect(
+            "NUM_SLOTS",
+            l.num_slots,
+            l.timewarp_option_offset + l.max_timewarp_options,
+        )?;
         // The Tavern block: 29 fixed features plus one price per trinket option.
         expect(
             "TAVERN_PLAYER_DIM",
@@ -212,10 +229,17 @@ impl Layout {
         expect("DUOS_DIM", l.duos_dim, 11)?;
         expect("PHASE_OFFSET", l.phase_offset, l.duos_offset + l.duos_dim)?;
         expect("COUNTERS_OFFSET", l.counters_offset, l.phase_offset + 1)?;
+        // The Timewarped Tavern block: 6 fixed features plus one cost per option.
+        expect(
+            "TIMEWARP_OFFSET",
+            l.timewarp_offset,
+            l.counters_offset + l.counters_dim,
+        )?;
+        expect("TIMEWARP_DIM", l.timewarp_dim, 6 + l.max_timewarp_options)?;
         expect(
             "PLAYER_DIM",
             l.player_dim,
-            l.counters_offset + l.counters_dim,
+            l.timewarp_offset + l.timewarp_dim,
         )?;
         if l.counters_dim < 4 {
             return Err(bad("COUNTERS_DIM is below 4".into()));
@@ -247,7 +271,7 @@ impl Layout {
             l.unit_extra_offset,
             l.counter_offset + 1,
         )?;
-        expect("UNIT_EXTRA_DIM", l.unit_extra_dim, 15)?;
+        expect("UNIT_EXTRA_DIM", l.unit_extra_dim, 16)?;
         expect(
             "SLOT_NUM_DIM",
             l.slot_num_dim,
@@ -300,6 +324,13 @@ struct View<'a> {
     trinket_option_tribes: &'a [u32],
     dark_discoveries_left: u32,
     dark_discovery_usable: bool,
+    timewarp_enabled: bool,
+    chronum: u32,
+    timewarp_options: &'a [PyUnit],
+    timewarp_option_costs: &'a [u32],
+    timewarp_major: bool,
+    timewarp_queued: u32,
+    timewarp_lock_bought: bool,
     board: &'a [PyUnit],
     hand: &'a [PyUnit],
     shop: &'a [PyUnit],
@@ -348,6 +379,13 @@ macro_rules! view_of {
             trinket_option_tribes: &$o.trinket_option_tribes,
             dark_discoveries_left: $o.dark_discoveries_left,
             dark_discovery_usable: $o.dark_discovery_usable,
+            timewarp_enabled: $o.timewarp_enabled,
+            chronum: $o.chronum,
+            timewarp_options: &$o.timewarp_options,
+            timewarp_option_costs: &$o.timewarp_option_costs,
+            timewarp_major: $o.timewarp_major,
+            timewarp_queued: $o.timewarp_queued,
+            timewarp_lock_bought: $o.timewarp_lock_bought,
             board: &$o.board,
             hand: &$o.hand,
             shop: &$o.shop,
@@ -451,6 +489,7 @@ impl PyEncoder {
             symlog(u.attack() as i64 - u.base_attack() as i64),
             symlog(u.health() as i64 - u.base_health() as i64),
             flag(u.activated_this_turn()),
+            flag(u.resilient()),
         ];
         for (i, v) in extra.iter().enumerate() {
             out[l.unit_extra_offset + i] = *v as f32;
@@ -602,6 +641,7 @@ impl PyEncoder {
         }
         o.player[l.phase_offset] = flag(arranging) as f32;
         self.encode_counters(obs, &mut o)?;
+        self.encode_timewarp(obs, &mut o);
         Ok(o)
     }
 
@@ -678,6 +718,38 @@ impl PyEncoder {
             row[3] = flag(this_turn) as f32;
         }
         Ok(())
+    }
+
+    /// `features._encode_timewarp`.
+    fn encode_timewarp(&self, obs: &View, o: &mut Out) {
+        let l = &self.layout;
+        let mut v: Vec<f64> = vec![
+            flag(obs.timewarp_enabled),
+            flag(!obs.timewarp_options.is_empty()),
+            flag(obs.timewarp_major),
+            obs.chronum as f64 / 5.0,
+            flag(obs.timewarp_lock_bought),
+            obs.timewarp_queued as f64 / 2.0,
+        ];
+        for i in 0..l.max_timewarp_options {
+            v.push(
+                obs.timewarp_option_costs
+                    .get(i)
+                    .map_or(0.0, |&c| c as f64 / 3.0),
+            );
+        }
+        debug_assert_eq!(v.len(), l.timewarp_dim);
+        for (i, x) in v.iter().enumerate() {
+            o.player[l.timewarp_offset + i] = *x as f32;
+        }
+        for (i, u) in obs
+            .timewarp_options
+            .iter()
+            .take(l.max_timewarp_options)
+            .enumerate()
+        {
+            self.put_unit(o, l.timewarp_option_offset + i, u);
+        }
     }
 
     /// `features._encode_lobby`.

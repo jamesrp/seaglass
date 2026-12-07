@@ -15,6 +15,7 @@ from .actions import (
     MAX_HAND,
     MAX_HERO_OPTIONS,
     MAX_SHOP,
+    MAX_TIMEWARP_OPTIONS,
     MAX_TRINKET_OPTIONS,
 )
 
@@ -59,7 +60,9 @@ TEAMMATE_SHOP_OFFSET: int = OPPONENT_BOARD_OFFSET + OPPONENT_BOARD_SLOTS
 OPPONENT_HERO_OFFSET: int = TEAMMATE_SHOP_OFFSET + TEAMMATE_SHOP_SLOTS
 CARD_COUNTER_OFFSET: int = OPPONENT_HERO_OFFSET + MAX_OPPONENTS_SLOTS
 EFFECT_OFFSET: int = CARD_COUNTER_OFFSET + MAX_CARD_COUNTERS
-NUM_SLOTS: int = EFFECT_OFFSET + MAX_EFFECTS  # 73 + 7 + 7 + 8 + 6 = 101
+# Last: the Timewarped Tavern's offered minions (`engine/docs/timewarp.md`), appended after the effects.
+TIMEWARP_OPTION_OFFSET: int = EFFECT_OFFSET + MAX_EFFECTS
+NUM_SLOTS: int = TIMEWARP_OPTION_OFFSET + MAX_TIMEWARP_OPTIONS  # 73 + 7 + 7 + 8 + 6 + 5 = 106
 # The Dark Gifts (`engine/docs/dark_gifts.md` §8.2), in their append-only vocabulary order: each card
 # slot's last features count the copies of each gift on the card.
 DARK_GIFT_IDS: list[int] = seaglass.dark_gifts_vocabulary()
@@ -86,7 +89,12 @@ PHASE_OFFSET: int = DUOS_OFFSET + DUOS_DIM
 PLAYER_COUNTER_NAMES: list[str] = seaglass.player_counter_names()
 COUNTERS_OFFSET: int = PHASE_OFFSET + 1
 COUNTERS_DIM: int = len(PLAYER_COUNTER_NAMES) + 4
-PLAYER_DIM: int = COUNTERS_OFFSET + COUNTERS_DIM  # 33 + 20 + 70 + 11 + 1 + 53 + 4 = 192
+# Last: the Timewarped Tavern (`engine/docs/timewarp.md`): enabled, a visit is open, it is the Major
+# one, Chronum (/ 5), whether bought cards enter the hand locked (Eternus), the queued offers (/ 2),
+# then each option's cost (/ 3).
+TIMEWARP_OFFSET: int = COUNTERS_OFFSET + COUNTERS_DIM
+TIMEWARP_DIM: int = 6 + MAX_TIMEWARP_OPTIONS
+PLAYER_DIM: int = TIMEWARP_OFFSET + TIMEWARP_DIM  # 33 + 20 + 70 + 11 + 1 + 53 + 4 + 11 = 203
 BASE_SLOT_NUM_DIM: int = 14
 # The minion type a trinket names (`engine/docs/trinkets.md` §3.4): a one-hot of the 10 lobby types,
 # appended after the Dark Gift features, set only in the trinket slots (owned and offered).
@@ -107,10 +115,10 @@ COUNTER_OFFSET: int = TRIBES_OFFSET + len(SINGLE_TRIBES)
 # Last, what else a card carries (`_encode_unit_extra`): Stealth, a spell's price (and whether it
 # costs Health), whether it can't be played yet and for how long, its stacks, charges and Avenge
 # progress, the permanent stats and Blood Gems it gained, the Deathrattles it was given, and how far
-# its Attack and Health are above its base.
+# its Attack and Health are above its base, and (appended last) whether it is Resilient.
 UNIT_EXTRA_OFFSET: int = COUNTER_OFFSET + 1
-UNIT_EXTRA_DIM: int = 15
-SLOT_NUM_DIM: int = UNIT_EXTRA_OFFSET + UNIT_EXTRA_DIM  # 14 + 47 + 10 + 1 + 11 + 1 + 15 = 99
+UNIT_EXTRA_DIM: int = 16
+SLOT_NUM_DIM: int = UNIT_EXTRA_OFFSET + UNIT_EXTRA_DIM  # 14 + 47 + 10 + 1 + 11 + 1 + 16 = 100
 
 
 def symlog(x: float) -> float:
@@ -161,6 +169,7 @@ def _encode_unit_into(u: seaglass.Unit, out_num: np.ndarray) -> int:
         symlog(u.attack - u.base_attack),
         symlog(u.health - u.base_health),
         1.0 if u.activated_this_turn else 0.0,
+        1.0 if u.resilient else 0.0,
     ]
     return CARD_ID_TO_IDX.get(u.card_id, 0)
 
@@ -287,6 +296,7 @@ def encode_observation(
         _encode_lobby(context, obs.turn, player_vec, slot_card_ids, slot_num_feats)
     player_vec[PHASE_OFFSET] = 1.0 if arranging else 0.0
     _encode_counters(obs, player_vec, slot_card_ids, slot_num_feats)
+    _encode_timewarp(obs, player_vec, slot_card_ids, slot_num_feats)
 
     return player_vec, slot_card_ids, slot_num_feats
 
@@ -352,6 +362,30 @@ def _encode_counters(
         slot_num_feats[slot, 3] = 1.0 if this_turn else 0.0
 
 
+def _encode_timewarp(
+    obs: seaglass.TavernObservation | seaglass.DuosObservation,
+    player_vec: np.ndarray,
+    slot_card_ids: np.ndarray,
+    slot_num_feats: np.ndarray,
+) -> None:
+    """The Timewarped Tavern (`engine/docs/timewarp.md`): the player's Chronum and visit, and the
+    offered minions in their own slots."""
+    costs = [c / 3.0 for c in obs.timewarp_option_costs[:MAX_TIMEWARP_OPTIONS]]
+    costs += [0.0] * (MAX_TIMEWARP_OPTIONS - len(costs))
+    player_vec[TIMEWARP_OFFSET : TIMEWARP_OFFSET + TIMEWARP_DIM] = [
+        1.0 if obs.timewarp_enabled else 0.0,
+        1.0 if obs.timewarp_options else 0.0,
+        1.0 if obs.timewarp_major else 0.0,
+        obs.chronum / 5.0,
+        1.0 if obs.timewarp_lock_bought else 0.0,
+        obs.timewarp_queued / 2.0,
+        *costs,
+    ]
+    for i, u in enumerate(obs.timewarp_options[:MAX_TIMEWARP_OPTIONS]):
+        slot = TIMEWARP_OPTION_OFFSET + i
+        slot_card_ids[slot] = _encode_unit_into(u, slot_num_feats[slot])
+
+
 def _encode_lobby(
     context: seaglass.LobbyContext,
     turn: int,
@@ -414,7 +448,8 @@ HAS_RUST_ENCODER: bool = hasattr(seaglass, "Encoder")
 
 _LAYOUT_NAMES = (
     "MAX_BOARD", "MAX_HAND", "MAX_SHOP", "MAX_DISCOVER", "MAX_HERO_OPTIONS", "MAX_TRINKET_OPTIONS",
-    "MAX_WAITING", "MAX_TRINKETS", "HERO_OFFSET", "TEAMMATE_OFFSET", "OPPONENT_BOARD_OFFSET",
+    "MAX_WAITING", "MAX_TRINKETS", "MAX_TIMEWARP_OPTIONS", "TIMEWARP_OPTION_OFFSET", "TIMEWARP_OFFSET",
+    "TIMEWARP_DIM", "HERO_OFFSET", "TEAMMATE_OFFSET", "OPPONENT_BOARD_OFFSET",
     "TEAMMATE_SHOP_OFFSET", "OPPONENT_HERO_OFFSET", "CARD_COUNTER_OFFSET", "EFFECT_OFFSET",
     "MAX_OPPONENTS_SLOTS", "MAX_CARD_COUNTERS", "MAX_EFFECTS", "NUM_SLOTS", "TAVERN_PLAYER_DIM",
     "LOBBY_OFFSET", "LOBBY_DIM", "OPPONENTS_OFFSET", "MAX_OPPONENTS", "OPPONENT_DIM", "DUOS_OFFSET",

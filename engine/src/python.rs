@@ -757,6 +757,27 @@ pub struct PyTavernObservation {
     pub trinket_tribes: Vec<u32>,
     #[pyo3(get)]
     pub trinket_option_tribes: Vec<u32>,
+    /// The Timewarped Tavern (`docs/timewarp.md`): whether the player's offers of turns 6 and 9
+    /// are on, their Chronum, and the open visit's offer. While `timewarp_options` is non-empty
+    /// only `buy_timewarp` (an affordable option) and `exit_timewarp` are legal.
+    #[pyo3(get)]
+    pub timewarp_enabled: bool,
+    #[pyo3(get)]
+    pub chronum: u32,
+    /// The visit's offered minions, in option order, and their Chronum costs.
+    #[pyo3(get)]
+    pub timewarp_options: Vec<PyUnit>,
+    #[pyo3(get)]
+    pub timewarp_option_costs: Vec<u32>,
+    /// `true` for the Major visit (turn 9): the offer is non-empty and its first option is Major.
+    #[pyo3(get)]
+    pub timewarp_major: bool,
+    /// The number of offers queued behind the open visit.
+    #[pyo3(get)]
+    pub timewarp_queued: u32,
+    /// `true` while the cards bought this visit enter the hand locked (`Eternus`).
+    #[pyo3(get)]
+    pub timewarp_lock_bought: bool,
     /// The player's game-long counters and auras, in `player_counter_names()` order (the
     /// scaling buffs, the per-type Tavern buffs, the tallies cards read, the last combat's result).
     #[pyo3(get)]
@@ -830,6 +851,7 @@ impl From<&TavernState> for PyTavernObservation {
             hero_power_usable: s.discover_pending.is_none()
                 && s.hero_options.is_empty()
                 && s.trinket_options.is_empty()
+                && s.timewarp_options.is_empty()
                 && !heroes::valid_targets(s).is_empty(),
             hero_options: s.hero_options.clone(),
             waiting_for_hand: py_units(&s.waiting_for_hand),
@@ -844,6 +866,7 @@ impl From<&TavernState> for PyTavernObservation {
             second_hero_power_usable: s.discover_pending.is_none()
                 && s.hero_options.is_empty()
                 && s.trinket_options.is_empty()
+                && s.timewarp_options.is_empty()
                 && !heroes::valid_targets_2(s).is_empty(),
             trinkets: s.auras.trinkets.iter().map(|t| t.card_id).collect(),
             trinket_counters: s.auras.trinkets.iter().map(|t| t.counter).collect(),
@@ -863,6 +886,19 @@ impl From<&TavernState> for PyTavernObservation {
                 .iter()
                 .map(|o| trinket_tribe_index(o.tribe))
                 .collect(),
+            timewarp_enabled: s.timewarp_enabled,
+            chronum: s.chronum,
+            timewarp_options: s
+                .timewarp_options
+                .iter()
+                .map(|o| PyUnit {
+                    inner: o.unit.clone(),
+                })
+                .collect(),
+            timewarp_option_costs: s.timewarp_options.iter().map(|o| o.chronum_cost).collect(),
+            timewarp_major: s.timewarp_options.first().is_some_and(|o| o.major),
+            timewarp_queued: s.timewarp_offer_queue.len() as u32,
+            timewarp_lock_bought: s.timewarp_lock_bought,
             player_counters: player_counters(s),
             card_counters: s
                 .auras
@@ -1116,9 +1152,10 @@ impl PyTavernGame {
     /// `hero` (a name or id; `docs/heroes.md`) gives the player that hero: its Health, Armor and
     /// Hero Power. Without one (the default) the player has `armor` and no Hero Power. `trinkets`
     /// enables the trinket offers of turns 6 and 9 (`docs/trinkets.md`), `dark_gifts` the Dark
-    /// Discovery button (`docs/dark_gifts.md`); both on by default (RL plays with them).
+    /// Discovery button (`docs/dark_gifts.md`); both on by default. `timewarp` enables the Timewarped
+    /// Tavern visits of turns 6 and 9 (`docs/timewarp.md`); off by default.
     #[new]
-    #[pyo3(signature = (seed=0, catalog="full", deity=None, shop_spells=true, armor=5, hero=None, trinkets=true, dark_gifts=true))]
+    #[pyo3(signature = (seed=0, catalog="full", deity=None, shop_spells=true, armor=5, hero=None, trinkets=true, dark_gifts=true, timewarp=false))]
     #[allow(clippy::too_many_arguments)]
     fn new(
         seed: u64,
@@ -1129,6 +1166,7 @@ impl PyTavernGame {
         hero: Option<&Bound<'_, PyAny>>,
         trinkets: bool,
         dark_gifts: bool,
+        timewarp: bool,
     ) -> PyResult<Self> {
         let templates = cards::catalog_for(catalog).map_err(PyValueError::new_err)?;
         let pool = CardPool::new(templates);
@@ -1136,6 +1174,7 @@ impl PyTavernGame {
         let mut state = TavernState::new().with_shop_spells(shop_spells);
         state.trinkets_enabled = trinkets;
         state.dark_gifts_enabled = dark_gifts;
+        state.timewarp_enabled = timewarp;
         state.auras.deity.kind = parse_deity_kind(deity)?;
         match parse_hero(hero)? {
             Some(id) => state.set_hero(id).map_err(PyValueError::new_err)?,
@@ -1745,6 +1784,26 @@ pub struct PyDuosObservation {
     pub trinket_tribes: Vec<u32>,
     #[pyo3(get)]
     pub trinket_option_tribes: Vec<u32>,
+    /// This player's Timewarped Tavern (`docs/timewarp.md`), as in `TavernObservation`: whether the
+    /// offers of turns 6 and 9 are on, their Chronum, and the open visit's offer.
+    #[pyo3(get)]
+    pub timewarp_enabled: bool,
+    #[pyo3(get)]
+    pub chronum: u32,
+    /// The visit's offered minions, in option order, and their Chronum costs.
+    #[pyo3(get)]
+    pub timewarp_options: Vec<PyUnit>,
+    #[pyo3(get)]
+    pub timewarp_option_costs: Vec<u32>,
+    /// `true` for the Major visit (turn 9): the offer is non-empty and its first option is Major.
+    #[pyo3(get)]
+    pub timewarp_major: bool,
+    /// The number of offers queued behind the open visit.
+    #[pyo3(get)]
+    pub timewarp_queued: u32,
+    /// `true` while the cards bought this visit enter the hand locked (`Eternus`).
+    #[pyo3(get)]
+    pub timewarp_lock_bought: bool,
     /// This player's counters, card counters and effects, as in `TavernObservation`.
     #[pyo3(get)]
     pub player_counters: Vec<i32>,
@@ -1825,6 +1884,13 @@ impl PyDuosObservation {
             dark_discovery_usable: own.dark_discovery_usable && !team.ended[player],
             trinket_tribes: own.trinket_tribes,
             trinket_option_tribes: own.trinket_option_tribes,
+            timewarp_enabled: own.timewarp_enabled,
+            chronum: own.chronum,
+            timewarp_options: own.timewarp_options,
+            timewarp_option_costs: own.timewarp_option_costs,
+            timewarp_major: own.timewarp_major,
+            timewarp_queued: own.timewarp_queued,
+            timewarp_lock_bought: own.timewarp_lock_bought,
             player_counters: own.player_counters,
             card_counters: own.card_counters,
             effects: own.effects,
