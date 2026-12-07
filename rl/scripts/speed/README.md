@@ -12,3 +12,4 @@ goes, by net size. Run them from the checkout root with `PYTHONPATH=rl:bots:rl/s
 | `device_bench.py CAPTURE NET --device mps` | On a GPU: `ppo_update` as the trainer runs it against the floor (every minibatch already on the device), the same under float16/bfloat16 (`--amp`), other bucket counts (`--buckets`), `torch.compile` (`--compile`), and batched inference. |
 | `run_mac_2b.sh [NET]` | Step 2b on the Mac: the GPU update's floor with other bucket counts and under `torch.compile`, about 5 minutes. |
 | `run_mac.sh [NET]` | All of the above on the Mac mini, about 10 minutes, into `runs/speed/<time>/`. Needs the Mac otherwise idle. |
+| `run_mac_verify.sh COMMIT` | The Mac verification of 2026-12-06: its own clone and venv at COMMIT, `train_lobby` from ppo_big with and without `--overlap` and with `--amp fp16`, the races between them, and step 2b, about 65 minutes, into `runs/speed/verify-<time>/`. |

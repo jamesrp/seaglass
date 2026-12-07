@@ -10,21 +10,25 @@ what remains unknown until the Mac mini is measured. The scripts are in
 
 ## Short Answer
 
-Measured on the Mac mini on 2026-12-05 ([Mac Results](#mac-results-2026-12-05)). It is an Apple M4
-with 4 performance cores, 6 efficiency cores, a 10-core GPU and 16 GB. One 256-lobby, 1-epoch
+Measured on the Mac mini on 2026-12-05 ([Mac Results](#mac-results-2026-12-05)) and verified in
+real training runs on 2026-12-06 ([Verification Run](#verification-run-2026-12-06)). It is an Apple
+M4 with 4 performance cores, 6 efficiency cores, a 10-core GPU and 16 GB. One 256-lobby, 1-epoch
 iteration costs:
 
 | Net | Today | With `--overlap` (built) | What limits it |
 | :--- | :--- | :--- | :--- |
-| 1x (0.18M) | 31 s | about 17 s | The GPU update, about level with self-play |
-| 4x (0.70M) | about 56 s | about 35 s | The GPU update: self-play hides under it |
-| 16x (3.6M) | about 2.8 min | about 2 min | The GPU update (minibatch 2048 for memory) |
+| 1x (0.18M) | 31.7 s (measured) | 22.1 s (measured, 1.43x) | The GPU update, slowed by the self-play beside it |
+| 4x (0.70M) | about 56 s | about 40 to 45 s | The GPU update: self-play hides under it |
+| 16x (3.6M) | about 2.8 min | about 2 to 2.5 min | The GPU update (minibatch 2048 for memory) |
 
-- **Playing the next games during the update is the large gain.** It gives 1.5 to 1.8 times at
-  every size, and it is built (`train_lobby --overlap`).
+- **Playing the next games during the update is the large gain.** It is built
+  (`train_lobby --overlap`). In a real run it gave 1.43 times on today's net, with no cost to
+  learning that 1,000 lobbies can see. It is less than the 1.8 times first estimated because the
+  two slow each other by about a quarter when they share the Mac (the update 17.3 → 21.9 s, self-play
+  14.4 → 18.2 s). The 4x and 16x figures above assume the same slowdown; they are estimates.
 - **After that, the update on the Mac's GPU is the wall at every size.** The steps that looked next
   measured small. Preparing the data on the GPU would save 5 to 18% of the update. Float16 saves
-  2 to 10%. Bigger self-play batches would save 15 to 30% of self-play, which already runs hidden
+  about 6% in a real run. Other bucket counts and `torch.compile` are slower on MPS. Bigger self-play batches would save 15 to 30% of self-play, which already runs hidden
   under the update.
 - **So a 4x net trains at about today's speed per iteration, and a 16x net at about 4 times
   today's.** Beyond that it is hardware. The M4's GPU runs the update about 1.4 to 1.7 times as
@@ -92,6 +96,39 @@ where the longest lobby alone needs 702.
 
 The GPU is worth about 3 to 4 performance cores for inference. It is already busy with the update,
 so moving self-play's forward passes onto it would not pay on this Mac.
+
+## Verification Run (2026-12-06)
+
+`rl/scripts/speed/run_mac_verify.sh` at `d357950`, in its own clone and venv on the Mac mini (the
+Season 14 engine, since `ppo_big` does not load on Patch 37.2), 5:02 to 6:07 PM Pacific, the Mac
+otherwise idle. Each arm is `train_lobby` from `ppo_big` with `ppo_big`'s settings (lr 5e-5
+annealed, 256 lobbies, one epoch, 5 workers, 2 threads, MPS) and the same seed. Raw results:
+[`results/speed/verify-20261206.txt`](results/speed/verify-20261206.txt).
+
+| Arm | Iterations | s an iteration | Play | Update | KL | Learner place, last 10 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| off | 60 | 31.7 | 14.4 | 17.3 | 0.0015 | 4.22 |
+| `--overlap` | 60 | 22.1 | 18.2 | 21.9 | 0.0069 | 4.19 |
+| `--overlap --amp fp16` | 15 | 20.7 | 16.6 | 20.7 | 0.0038 | 4.19 |
+
+- **Speed.** `--overlap` is 1.43 times as fast (60 iterations in 1,336 s against 1,905 s).
+  Iterations never waited for games (0.2 s on average), so the update is the wall. Running side by
+  side, each slows the other by about a quarter; on this Mac the CPU work of the update (packing,
+  dispatch) shares the 4 performance cores with 5 self-play workers.
+- **Learning.** On against off: 4.50 against 4.50 ± 0.05 over 1,000 lobbies. Each against
+  `ppo_big`: on 4.52, off 4.49, ± 0.07. At this rate 60 iterations move neither arm from its start,
+  so this rules out a large cost from the one-update lag, not a small one over a long run.
+  `train_search` has run with the same lag since 2026-12-02.
+- **KL.** The update's KL to the acting policy is 4.6 times as large with `--overlap` (0.0069
+  against 0.0015), because the games come from the policy one update back; the clip fraction is
+  about 0.05. It is far under the early stop (1.5 × `--target-kl` 0.03 = 0.045). At higher rates
+  (3e-4 for runs from scratch) watch the first iterations' KL, so the early stop does not cut the
+  epoch short.
+- **Float16** on MPS runs cleanly (loss scaler, no overflow in 15 iterations) and saves about 6%.
+- **Step 2b.** Today's 8 length buckets are the fastest tried: 1, 2 and 4 buckets are 1.2 to 1.7
+  times slower, 16 are 3 to 16% slower. `torch.compile` makes the 1x update 1.47 times slower and
+  fails on the 4x net inside torch's MPS code generator (a symbolic size it cannot print); it also
+  breaks the graph at `transformer.py`'s `if bool(has_tgt.any())`. Nothing to gain on MPS.
 
 ## Measured Breakdown (Cloud, 4 Cores, CPU Only)
 
@@ -204,10 +241,10 @@ Self-play would then be the limit, and steps 6 and 7 come first.
 
 | # | Step | Measured or expected gain on the Mac mini | Status |
 | :--- | :--- | :--- | :--- |
-| 1 | Play during the update (`--overlap`) | 1.5 to 1.8 times per iteration at every size | Built. Needs one A/B run for the policy lag. |
+| 1 | Play during the update (`--overlap`) | 1.43 times measured on 1x (31.7 → 22.1 s); about 1.3 to 1.4 expected on 4x | Built and verified: on against off level (± 0.05) |
 | 2 | The update's data path on the GPU | 5 to 18% of the update | Small, so later |
-| 2b | Fewer GPU operations in the update: fewer, larger length buckets; `torch.compile` on MPS | Unknown. The small net's floor is overhead-bound, so this is where the 1x update can still gain. | A 5-minute Mac test |
-| 3 | Float16 (`--amp fp16`) | 2 to 10% on MPS | Built, off by default. It is for CUDA (bf16). |
+| 2b | Fewer GPU operations in the update: fewer, larger length buckets; `torch.compile` on MPS | None. Fewer buckets are 1.2 to 1.7 times slower, 16 buckets 3 to 16% slower than today's 8; compile is slower on 1x and fails on 4x (a torch MPS bug) | Closed on MPS. Compile may still pay on CUDA. |
+| 3 | Float16 (`--amp fp16`) | About 6% per iteration in a real run on MPS (22.1 → 20.7 s) | Built, off by default. It is for CUDA (bf16). |
 | 4 | Bigger self-play batches | 15 to 30% of self-play, which is hidden under the update | Later |
 | 5 | More self-play workers (the 6 efficiency cores) | Only matters once self-play is longer than the update | Later |
 | 6 | GPU inference server | None on this Mac (the GPU is the update's) | For a CUDA box |
@@ -217,8 +254,9 @@ Self-play would then be the limit, and steps 6 and 7 come first.
 
 Answered on 2026-12-05 (above): an M4 with 4 performance and 6 efficiency cores and 16 GB. The
 update's trainer-to-floor ratio is 1.05 to 1.18. Float16 barely helps. GPU inference equals 3 to 4
-performance cores. Still open: how much self-play the efficiency cores add next to a GPU update,
-and steps 2b and the A/B for step 1.
+performance cores. Answered on 2026-12-06: the A/B for step 1 (level) and step 2b (no gain). Still
+open: how much self-play the efficiency cores add next to a GPU update, and whether fewer self-play
+workers make `--overlap` faster by slowing the update less (a 10-minute test; not run).
 
 ## Status
 
@@ -247,3 +285,9 @@ and steps 2b and the A/B for step 1.
 - **2026-12-05: the Mac benchmark ran** (queue 4, stage B, 10:16 to 10:19 AM Pacific). Results are
   above and in `results/speed/`. Step 2 drops in rank. Next: the A/B for `--overlap`, and a short
   Mac test of step 2b, when the Mac is free (queue 4 runs until about 4 AM Pacific Sunday).
+- **2026-12-06: verified on the Mac** ([Verification Run](#verification-run-2026-12-06)).
+  `--overlap` is 1.43 times as fast on today's net and level with the trainer without it; float16
+  saves about 6%; step 2b gains nothing on MPS and is closed. The branch now has Patch 37.2
+  (jpfeiff-updates `6674737` merged in); the rl tests pass there (496 passed, 63 skipped, 1 known
+  failure: the text embeddings' coverage on the new pool, as on jpfeiff-updates). Recommended:
+  `--overlap` on for every `train_lobby` run on the Mac.
