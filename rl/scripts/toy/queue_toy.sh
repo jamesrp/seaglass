@@ -10,12 +10,14 @@
 #       turn 13); then one toycheck report per iteration across the games: runs/toy/checks/.
 #   W   the Mech week: --pure from scratch at WEEK_ARCH, 256 lobbies an iteration, one epoch, a constant rate WEEK_LR,
 #       WEEK_ARMOR Armor in WEEK_SEG_HOURS segments for WEEK_DAYS days, then WEEK_LAST_HOURS at each Armor of
-#       WEEK_STEPS (30 15): runs/toy/week. After every segment a check (runs/toy/checks/week_<segment>_*): toycheck.py
+#       WEEK_STEPS (30 15): runs/toy/week. With WEEK_CURVE_DAYS above 0 the first that many days add WEEK_CURVE (a
+#       forced levelling curve on a share of the seats) and the whole week trains with --p-bot 0 instead of --pure.
+#       After every segment a check (runs/toy/checks/week_<segment>_*): toycheck.py
 #       at the segment's Armor and at 15, and ladder versus ppo_big in the Mech toy (15 Armor).
 # Waits for queue 4 in ~/seaglass to end (runs/amber/queue4_done.txt and no trainer running). runs/toy/queue_env, if it
 # exists then, is sourced: it may set STAGES (default "H HC W"), H_GAMES, H_ITERS, H_LOBBIES, H_SEED, H_CHECKS,
 # H_SNAP, H_EXTRA, WEEK_ARCH, WEEK_ARMOR, WEEK_DAYS, WEEK_SEG_HOURS, WEEK_STEPS, WEEK_LAST_HOURS, WEEK_LR, WEEK_SEED,
-# WEEK_LOBBIES, WEEK_EXTRA, CHECK_LOBBIES, CHECK_WORKERS, DEVICE.
+# WEEK_LOBBIES, WEEK_CURVE_DAYS, WEEK_CURVE, WEEK_EXTRA, CHECK_LOBBIES, CHECK_WORKERS, DEVICE.
 # Each run uses a frozen copy of rl/ and bots/ in <run dir>/code. A restart skips finished parts: a run marked _done is
 # skipped, an unfinished one resumes from its latest.pt. Stop between parts with runs/toy/queue_stop.
 # Files in runs/toy: queue_progress.txt, queue_failures.txt, queue_done.txt, queue_COMMIT, stage_<name>.log.
@@ -43,6 +45,8 @@ WEEK_LAST_HOURS=12
 WEEK_LR=3e-4
 WEEK_SEED=31
 WEEK_LOBBIES=256
+WEEK_CURVE_DAYS=0  # the first days with a forced levelling curve on a share of the seats (0: --pure throughout)
+WEEK_CURVE="--force-curve standard --force-share 0.25"
 WEEK_EXTRA=()
 CHECK_LOBBIES=400
 CHECK_WORKERS=8
@@ -92,7 +96,7 @@ PYTHONPATH=rl:bots python -c "import seaglass; g = seaglass.LobbyGame(seed=1, lo
   || halt "the engine build has no toy options: wrong build"
 echo "code at $COMMIT"
 
-COMMON=(--pure --epochs 1 --max-steps-per-turn 80 --no-reposition --max-lost-plays 10 --threads 2 --device $DEVICE)
+COMMON=(--epochs 1 --max-steps-per-turn 80 --no-reposition --max-lost-plays 10 --threads 2 --device $DEVICE)
 
 frozen() {  # $1 run dir: a frozen copy of rl/ and bots/ at COMMIT (kept if the run dir has one)
   [ -d $1/code/rl ] && return 0
@@ -146,7 +150,7 @@ stage_h() {
     left=$H_ITERS
     if [ -f $run/latest.pt ]; then it=$(iteration $run/latest.pt) && left=$((H_ITERS - it)); fi
     if [ $left -gt 0 ]; then
-      train $run $g --model transformer --d-model 64 --layers 3 --heads 4 --ff 128 --iterations $left \
+      train $run $g --pure --model transformer --d-model 64 --layers 3 --heads 4 --ff 128 --iterations $left \
         --games $H_LOBBIES --lr 3e-4 --anneal-lr --snapshot-every $H_SNAP --seed $H_SEED "${H_EXTRA[@]}" || { fail "hyp_$g training"; st=1; continue; }
     fi
     date > $run/_done
@@ -195,21 +199,27 @@ week_check() {  # $1 segment name, $2 Armor
   fi
   return $st
 }
-week_segment() {  # $1 segment name, $2 Armor, $3 hours
-  local run=$R/week
-  [ -f $run/_seg_$1 ] && { echo "week segment $1: done"; return 0; }
-  stopped "week segment $1"
-  train $run mech --model transformer --d-model $W_D --layers $W_L --heads $W_H --ff $W_F --armor $2 --time-limit $3 \
-    --iterations 1000000 --games $WEEK_LOBBIES --lr $WEEK_LR --snapshot-every 50 --seed $WEEK_SEED "${WEEK_EXTRA[@]}" || { fail "week segment $1"; return 1; }
-  date > $run/_seg_$1
-  progress "week segment $1 (Armor $2, ${3}h) done at iteration $(iteration $run/latest.pt)"
-  week_check $1 $2 || fail "week check $1"
+week_segment() {  # $1 segment name, $2 Armor, $3 hours; the rest: more train_lobby flags
+  local run=$R/week name=$1 armor=$2 hours=$3; shift 3
+  [ -f $run/_seg_$name ] && { echo "week segment $name: done"; return 0; }
+  stopped "week segment $name"
+  train $run mech --model transformer --d-model $W_D --layers $W_L --heads $W_H --ff $W_F --armor $armor --time-limit $hours \
+    --iterations 1000000 --games $WEEK_LOBBIES --lr $WEEK_LR --snapshot-every 50 --seed $WEEK_SEED "$@" "${WEEK_EXTRA[@]}" \
+    || { fail "week segment $name"; return 1; }
+  date > $run/_seg_$name
+  progress "week segment $name (Armor $armor, ${hours}h, $*) done at iteration $(iteration $run/latest.pt)"
+  week_check $name $armor || fail "week check $name"
   return 0
 }
 stage_w() {
-  local d a
-  for d in $(seq 1 $WEEK_DAYS); do week_segment day$d $WEEK_ARMOR $WEEK_SEG_HOURS || return 1; done
-  for a in $WEEK_STEPS; do week_segment armor$a $a $WEEK_LAST_HOURS || return 1; done
+  local d a mode=(--pure) curve
+  read -r -a curve <<< "$WEEK_CURVE"
+  [ "$WEEK_CURVE_DAYS" -gt 0 ] && mode=(--p-bot 0)  # a curve is a scaffold: the run is no longer --pure
+  for d in $(seq 1 $WEEK_DAYS); do
+    if [ $d -le $WEEK_CURVE_DAYS ]; then week_segment day$d $WEEK_ARMOR $WEEK_SEG_HOURS "${mode[@]}" "${curve[@]}" || return 1
+    else week_segment day$d $WEEK_ARMOR $WEEK_SEG_HOURS "${mode[@]}" || return 1; fi
+  done
+  for a in $WEEK_STEPS; do week_segment armor$a $a $WEEK_LAST_HOURS "${mode[@]}" || return 1; done
   date > $R/week/_done
 }
 
