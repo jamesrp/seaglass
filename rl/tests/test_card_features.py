@@ -117,3 +117,62 @@ def test_sampling_never_picks_a_masked_action():
     one = np.zeros((1000, ACTION_SPACE_SIZE), dtype=np.float32)
     one[:, 0] = 1.0
     assert (sample_categorical(one, rng) == 0).all()
+
+
+def _embed_script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "embed_card_text.py"
+    spec = importlib.util.spec_from_file_location("embed_card_text", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_embedding_script_reads_every_timewarp_card():
+    script = _embed_script()
+    ids, texts = script.collect()
+    text = dict(zip(ids, texts))
+    from pathlib import Path
+
+    table = (Path(__file__).resolve().parents[2] / "engine" / "src" / "timewarp" / "table.rs").read_text()
+    timewarp = script.timewarp_texts(table)
+    assert len(timewarp) == table.count("TimewarpData {") - table.count("pub struct TimewarpData {")
+    assert all(text[cid].startswith(t.split(".")[0]) for cid, t in timewarp)
+    # An escaped quote inside a text stays whole.
+    assert any('"Deathrattle: Summon a Timewarped Nightmare."' in t for _, t in timewarp)
+
+
+def test_regenerating_keeps_the_old_rows():
+    """A card whose text is unchanged keeps its row; a new or changed one is mapped through the old
+    rows' linear map (here exact: the old rows are a PCA of the same embedding)."""
+    script = _embed_script()
+    rng = np.random.default_rng(0)
+    words = {}
+
+    def fake_embed(texts):  # a fixed linear embedding of the words
+        out = np.zeros((len(texts), 24))
+        for r, t in enumerate(texts):
+            for w in t.split():
+                out[r] += words.setdefault(w, rng.normal(size=24))
+        return out
+
+    old_texts = [f"card {i} with {'buff ' * (i % 5)}and {i % 7} more words {i % 3}" for i in range(60)]
+    old_ids = list(range(100, 160))
+    old_emb = script.pca(fake_embed(old_texts), 8)
+    now_ids = old_ids[1:] + [500, 501]  # card 100 left the engine; two new cards
+    now = dict(zip(old_ids, old_texts))
+    now[105] = old_texts[7]  # card 105's text changed to card 107's
+    now[500], now[501] = old_texts[9], "a brand new card with buff and 2 more words 1"
+    ids, emb, texts, summary = script.keep_old_rows(
+        old_ids, old_emb, old_texts, now_ids, [now[c] for c in now_ids], fake_embed
+    )
+    row = dict(zip(ids, emb))
+    assert summary["kept"] == 58 and summary["new"] == 2 and summary["changed"] == 1 and summary["gone_kept"] == 1
+    assert summary["fit_rms"] < 1e-4 * summary["row_rms"]
+    for i, cid in enumerate(old_ids):
+        if cid != 105:
+            assert np.array_equal(row[cid], old_emb[i])  # kept, card 100 included
+    assert np.allclose(row[105], old_emb[7], atol=1e-4) and np.allclose(row[500], old_emb[9], atol=1e-4)
+    assert dict(zip(ids, texts))[105] == old_texts[7]
