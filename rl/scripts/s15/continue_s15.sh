@@ -15,25 +15,31 @@
 # Launch from the checkout (jpfeiff-updates, the venv active) when queue_s15.sh is done and nothing else trains:
 #   cp rl/scripts/s15/continue_s15.sh runs/s15/ && nohup caffeinate -i bash runs/s15/continue_s15.sh \
 #     > runs/s15/continue.log 2>&1 &
-# runs/s15/continue_env (optional, sourced) may set HOURS, VS_GAMES, RATE_GAMES, WARM_LR, SCRATCH_LR, SEED,
-# WARM_ONLY=1 (resume the warm net alone). Stage markers runs/s15/_cont<stage>_done; touch runs/s15/queue_stop to stop
-# between stages; stopping one trainer early (SIGINT, then SIGTERM) leaves its latest.pt from the last 20 iterations.
+# A second round, 24 hours from the 24-hour nets:
+#   ROUND=2 FROM_TAG=24h HOURS=24 SEED=17 nohup caffeinate -i bash runs/s15/continue_s15.sh > runs/s15/continue2.log 2>&1 &
+# The environment, or runs/s15/continue_env (optional, sourced after it), may set HOURS, VS_GAMES, RATE_GAMES, WARM_LR, SCRATCH_LR, SEED,
+# WARM_ONLY=1 (resume the warm net alone), and for a further round ROUND and FROM_TAG (say ROUND=2 FROM_TAG=24h: the
+# nets kept as warm_24h.pt and scratch_24h.pt, logs <net>.cont2.log, races cont2_*, summary_cont2.txt; the first round
+# is ROUND= FROM_TAG=8h). Stage markers runs/s15/_cont<ROUND><stage>_done; touch runs/s15/queue_stop to stop between
+# stages; stopping one trainer early (SIGINT, then SIGTERM) leaves its latest.pt from the last 20 iterations.
 ROOT=${SEAGLASS_ROOT:-/Users/jamespfeiffer/seaglass}
 cd "$ROOT" || exit 1
 R=runs/s15
-HOURS=16
-VS_GAMES=2000
-RATE_GAMES=500
-GAMES=256
-WORKERS=4
-MAX_LOBBIES=32
-DEVICE=mps
-THREADS=2
-WARM_FROM=size_small
-WARM_LR=5e-5
-SCRATCH_LR=1.5e-4
-SEED=16
-WARM_ONLY=0
+HOURS=${HOURS:-16}
+VS_GAMES=${VS_GAMES:-2000}
+RATE_GAMES=${RATE_GAMES:-500}
+GAMES=${GAMES:-256}
+WORKERS=${WORKERS:-4}
+MAX_LOBBIES=${MAX_LOBBIES:-32}
+DEVICE=${DEVICE:-mps}
+THREADS=${THREADS:-2}
+WARM_FROM=${WARM_FROM:-size_small}
+WARM_LR=${WARM_LR:-5e-5}
+SCRATCH_LR=${SCRATCH_LR:-1.5e-4}
+SEED=${SEED:-16}
+WARM_ONLY=${WARM_ONLY:-0}
+ROUND=${ROUND:-}
+FROM_TAG=${FROM_TAG:-8h}
 [ -f $R/continue_env ] && source $R/continue_env
 export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
 COMMON=(--max-steps-per-turn 80 --no-reposition --max-lost-plays 10 --games $GAMES --epochs 1 --workers $WORKERS
@@ -41,6 +47,7 @@ COMMON=(--max-steps-per-turn 80 --no-reposition --max-lost-plays 10 --games $GAM
   --device $DEVICE)
 WARM_FLAGS=(--p-bot 0.15 --force-curve standard --force-share 0.0 --school-tribes 1:0.3,2:0.2 --lr $WARM_LR --replays
   --seed $SEED)
+P=cont$ROUND
 SCRATCH_FLAGS=(--pure --model transformer --d-model 64 --layers 3 --heads 4 --ff 128 --lr $SCRATCH_LR --replays
   --seed $SEED)
 
@@ -49,17 +56,17 @@ log() { echo "$(now) $1" | tee -a $R/progress.txt; }
 fail() { echo "$(now) $1" >> $R/failures.txt; echo "FAILED: $1"; }
 stopped() { [ -f $R/queue_stop ] && { log "stopped by queue_stop before $1"; exit 0; }; }
 
-log "continue_s15 started, pid $$"
+log "continue_s15 round '$ROUND' started, pid $$"
 [ -f $R/done.txt ] && [ -f $R/warm/latest.pt ] && [ -f $R/scratch/latest.pt ] \
   || { fail "queue_s15.sh has not finished: no runs/s15/done.txt or latest.pt"; exit 1; }
 while pgrep -f "seaglass_rl\.(train_lobby|train_search|ladder|distill)" >/dev/null; do sleep 60; done
-log "code: warm $(cat $R/warm/code/COMMIT), scratch $(cat $R/scratch/code/COMMIT); HOURS=$HOURS WARM_LR=$WARM_LR SCRATCH_LR=$SCRATCH_LR SEED=$SEED WARM_ONLY=$WARM_ONLY"
+log "code: warm $(cat $R/warm/code/COMMIT), scratch $(cat $R/scratch/code/COMMIT); HOURS=$HOURS WARM_LR=$WARM_LR SCRATCH_LR=$SCRATCH_LR SEED=$SEED WARM_ONLY=$WARM_ONLY FROM_TAG=$FROM_TAG"
 
 stage() {  # $1 name, $2 function
-  [ -f $R/_cont$1_done ] && { log "stage cont$1 already done"; return 0; }
-  stopped "cont$1"
-  log "stage cont$1 started"
-  if $2; then date > $R/_cont$1_done; log "stage cont$1 done"; else fail "stage cont$1"; fi
+  [ -f $R/_$P$1_done ] && { log "stage $P$1 already done"; return 0; }
+  stopped "$P$1"
+  log "stage $P$1 started"
+  if $2; then date > $R/_$P$1_done; log "stage $P$1 done"; else fail "stage $P$1"; fi
 }
 versus() {  # $1 net a, $2 net b, $3 name
   [ -f $R/$3.json ] && { echo "versus $3: already done"; return 0; }
@@ -76,12 +83,12 @@ rate() {  # $1 net, $2 name
 resume() {  # $1 run dir; the rest: train_lobby flags. The code frozen in the run dir, the log beside it.
   local D=$1; shift
   SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=$ROOT/$D/code/rl:$ROOT/$D/code/bots \
-    python -m seaglass_rl.train_lobby --run-dir $D --resume $D/latest.pt "${COMMON[@]}" "$@" > $D.cont.log 2>&1
+    python -m seaglass_rl.train_lobby --run-dir $D --resume $D/latest.pt "${COMMON[@]}" "$@" > $D.$P.log 2>&1
 }
 
 stage_k() {
-  [ -f $R/warm_8h.pt ] || cp $R/warm/latest.pt $R/warm_8h.pt || return 1
-  [ -f $R/scratch_8h.pt ] || cp $R/scratch/latest.pt $R/scratch_8h.pt || return 1
+  [ -f $R/warm_$FROM_TAG.pt ] || cp $R/warm/latest.pt $R/warm_$FROM_TAG.pt || return 1
+  [ -f $R/scratch_$FROM_TAG.pt ] || cp $R/scratch/latest.pt $R/scratch_$FROM_TAG.pt || return 1
 }
 stage_c() {
   resume $R/warm "${WARM_FLAGS[@]}" &
@@ -93,33 +100,33 @@ stage_c() {
   fi
   log "warm pid $pw, scratch pid ${ps:-none}"
   local st=0
-  wait $pw || { st=1; echo "warm failed"; tail -30 $R/warm.cont.log; }
-  if [ -n "$ps" ]; then wait $ps || { st=1; echo "scratch failed"; tail -30 $R/scratch.cont.log; }; fi
+  wait $pw || { st=1; echo "warm failed"; tail -30 $R/warm.$P.log; }
+  if [ -n "$ps" ]; then wait $ps || { st=1; echo "scratch failed"; tail -30 $R/scratch.$P.log; }; fi
   return $st
 }
 stage_r() {
   local st=0 W=$R/warm/latest.pt S=$R/scratch/latest.pt W0=$R/init/$WARM_FROM.pt names
-  versus $W $R/warm_8h.pt cont_warm_8h || st=1
-  versus $W $W0 cont_warm_w0 || st=1
+  versus $W $R/warm_$FROM_TAG.pt ${P}_warm_$FROM_TAG || st=1
+  versus $W $W0 ${P}_warm_w0 || st=1
   if [ "$WARM_ONLY" != 1 ]; then
-    versus $S $R/scratch_8h.pt cont_scratch_8h || st=1
-    versus $W $S cont_warm_scratch || st=1
-    rate $S rate_scratch_cont || st=1
-    names="cont_warm_8h cont_warm_w0 cont_scratch_8h cont_warm_scratch rate_warm_cont rate_scratch_cont"
+    versus $S $R/scratch_$FROM_TAG.pt ${P}_scratch_$FROM_TAG || st=1
+    versus $W $S ${P}_warm_scratch || st=1
+    rate $S rate_scratch_$P || st=1
+    names="${P}_warm_$FROM_TAG ${P}_warm_w0 ${P}_scratch_$FROM_TAG ${P}_warm_scratch rate_warm_$P rate_scratch_$P"
   else
-    versus $W $S cont_warm_scratch8 || st=1
-    names="cont_warm_8h cont_warm_w0 cont_warm_scratch8 rate_warm_cont"
+    versus $W $S ${P}_warm_scratch_$FROM_TAG || st=1
+    names="${P}_warm_$FROM_TAG ${P}_warm_w0 ${P}_warm_scratch_$FROM_TAG rate_warm_$P"
   fi
-  rate $W rate_warm_cont || st=1
+  rate $W rate_warm_$P || st=1
   {
-    echo "Season 15 runs continued $HOURS h (warm lr $WARM_LR, scratch lr $SCRATCH_LR, seed $SEED), finished $(now)"
+    echo "Season 15 runs continued $HOURS h from $FROM_TAG (warm lr $WARM_LR, scratch lr $SCRATCH_LR, seed $SEED), finished $(now)"
     for f in $names; do echo "== $f"; tail -6 $R/$f.txt 2>/dev/null; done
-  } > $R/summary_cont.txt
+  } > $R/summary_$P.txt
   return $st
 }
 
 stage K stage_k
 stage C stage_c
 stage R stage_r
-date > $R/done_cont.txt
-log "continue_s15 done"
+date > $R/done_$P.txt
+log "continue_s15 round '$ROUND' done"

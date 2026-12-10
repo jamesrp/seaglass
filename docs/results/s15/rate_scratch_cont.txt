@@ -1,0 +1,24 @@
+fast ladder | runs/s15/scratch/latest.pt | 500 lobbies | seed 5000000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 11s
+agent: avg place 1.55 ± 0.02 (2σ) | top 4 100% | 1st 49% | 1000 seat-games
+  9kgamerbot: avg place 5.29 ± 0.09 (2σ) | top 4 41% | 1st 0% | 1000 seat-games
+  9kgamerbot-tempo: avg place 5.17 ± 0.09 (2σ) | top 4 40% | 1st 0% | 1000 seat-games
+  heuristic: avg place 5.98 ± 0.09 (2σ) | top 4 20% | 1st 0% | 1000 seat-games
+turn alive  tier  gold health board  acts buys rolls lvls   stats  t5+  probe  | anchors' tier
+   1 100%   1.0   0.1   44.4   1.0   3.7  1.0   0.1  0.0       5  0.0   0.54  | 1.0
+   2 100%   1.4   0.1   43.7   1.6   4.3  1.0   0.3  0.3       9  0.0   0.82  | 2.0
+   3 100%   1.7   0.0   43.3   2.5   6.6  1.6   0.9  0.3      17  0.0   0.78  | 2.0
+   4 100%   2.3   0.0   42.6   3.4   6.4  1.4   0.7  0.6      26  0.0   0.60  | 2.3
+   5 100%   2.8   0.0   41.1   4.4   7.0  1.6   1.0  0.5      39  0.0   0.67  | 3.3
+   6 100%   3.1   0.0   39.6   6.2  14.2  2.5   1.7  0.4      86  0.0   0.94  | 3.6
+   7 100%   3.3   0.0   38.6   6.7  15.2  3.5   2.7  0.2     132  0.1   0.98  | 4.3
+   8 100%   3.3   0.0   37.7   6.8  19.3  4.5   3.8  0.0     191  0.2   0.98  | 5.1
+   9 100%   3.3   0.0   37.5   6.7  29.5  5.3   4.7  0.0     340  1.6   1.00  | 5.3
+  10 100%   3.4   0.0   36.5   6.8  19.5  4.6   4.2  0.0     496  1.6   0.97  | 5.5
+  11 100%   3.5   0.0   35.5   6.8  19.3  4.6   4.3  0.1     664  1.6   0.96  | 5.5
+  12  99%   3.7   0.0   34.0   6.8  19.6  4.5   4.5  0.2     855  1.6   0.95  | 5.6
+  13  95%   4.0   0.1   31.4   6.8  19.0  4.4   4.6  0.3   1,080  1.6   0.98  | 6.0
+  14  81%   4.3   0.2   27.9   6.8  18.2  4.1   4.4  0.3   1,260  1.6   0.97  | 6.0
+  15  53%   4.5   0.1   25.1   6.8  18.7  4.1   4.7  0.2   1,482  1.6   0.95  | 6.0
+ 16+  32%   4.8   0.2   19.9   6.9  17.9  3.7   4.7  0.2   1,997  1.7   0.96  | 6.0
+stats: the board's total Attack + Health (median) | t5+: Tier 5 and 6 minions on the board | lvls: the agent's own upgrades
+last boards by minion type: mech 32% | none 28% | dragon 23% | pirate 8% | demon 4% | elemental 2% | murloc 1% | beast 1% | quilboar 0% | undead 0%
