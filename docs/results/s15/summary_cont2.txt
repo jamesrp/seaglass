@@ -1,0 +1,35 @@
+Season 15 runs continued 24 h from 24h (warm lr 5e-5, scratch lr 1.5e-4, seed 17), finished 2026-12-12 18:54:23 PST
+== cont2_warm_24h
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 80s
+  a: avg place 4.24 ± 0.04 (2σ) | top 4 55% | 1st 15% | 8000 seat-games  <- runs/s15/warm/latest.pt
+  b: avg place 4.76 ± 0.04 (2σ) | top 4 45% | 1st 10% | 8000 seat-games  <- runs/s15/warm_24h.pt
+a - 4.5: -0.26 ± 0.04 (2σ); negative: a is better
+== cont2_warm_w0
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 74s
+  a: avg place 3.22 ± 0.03 (2σ) | top 4 76% | 1st 23% | 8000 seat-games  <- runs/s15/warm/latest.pt
+  b: avg place 5.78 ± 0.03 (2σ) | top 4 24% | 1st 2% | 8000 seat-games  <- runs/s15/init/size_small.pt
+a - 4.5: -1.28 ± 0.03 (2σ); negative: a is better
+== cont2_scratch_24h
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 71s
+  a: avg place 4.08 ± 0.04 (2σ) | top 4 58% | 1st 17% | 8000 seat-games  <- runs/s15/scratch/latest.pt
+  b: avg place 4.92 ± 0.04 (2σ) | top 4 42% | 1st 8% | 8000 seat-games  <- runs/s15/scratch_24h.pt
+a - 4.5: -0.42 ± 0.04 (2σ); negative: a is better
+== cont2_warm_scratch
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 76s
+  a: avg place 4.28 ± 0.04 (2σ) | top 4 54% | 1st 14% | 8000 seat-games  <- runs/s15/warm/latest.pt
+  b: avg place 4.72 ± 0.04 (2σ) | top 4 46% | 1st 11% | 8000 seat-games  <- runs/s15/scratch/latest.pt
+a - 4.5: -0.22 ± 0.04 (2σ); negative: a is better
+== rate_warm_cont2
+  13  96%   4.1   0.0   30.6   6.8  22.9  5.1   4.1  0.2   1,261  1.6   0.99  | 6.0
+  14  77%   4.3   0.0   27.2   6.7  22.8  5.1   4.2  0.2   1,532  1.6   0.99  | 6.0
+  15  48%   4.4   0.0   23.9   6.7  23.2  5.0   4.4  0.2   1,866  1.6   0.98  | 6.0
+ 16+  30%   4.8   0.0   18.2   6.8  22.0  4.9   4.4  0.1   2,594  1.5   0.99  | 6.0
+stats: the board's total Attack + Health (median) | t5+: Tier 5 and 6 minions on the board | lvls: the agent's own upgrades
+last boards by minion type: mech 39% | dragon 24% | none 19% | pirate 12% | demon 3% | murloc 2% | elemental 1% | beast 1% | aberration 0% | quilboar 0%
+== rate_scratch_cont2
+  13  96%   4.2   0.0   30.0   6.9  20.4  4.3   4.2  0.3   1,154  1.7   0.99  | 6.0
+  14  76%   4.5   0.0   26.9   6.9  19.4  4.1   4.1  0.3   1,352  1.8   0.98  | 6.0
+  15  50%   4.7   0.0   23.9   6.9  20.0  4.1   4.1  0.3   1,560  1.8   0.97  | 6.0
+ 16+  29%   5.0   0.0   17.8   6.9  20.1  4.1   4.3  0.2   2,082  2.0   0.98  | 6.0
+stats: the board's total Attack + Health (median) | t5+: Tier 5 and 6 minions on the board | lvls: the agent's own upgrades
+last boards by minion type: mech 41% | none 24% | dragon 16% | pirate 7% | demon 5% | murloc 3% | elemental 2% | beast 1% | aberration 0% | quilboar 0%

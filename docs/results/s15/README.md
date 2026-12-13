@@ -90,3 +90,33 @@ to 1,997 (46 s an iteration), scratch from 884 to 2,385 (38 s).
 
 A further round: `ROUND=2 FROM_TAG=24h HOURS=24 SEED=17 continue_s15.sh` keeps the 24-hour nets as `warm_24h.pt` and
 `scratch_24h.pt` and writes `cont2_*` races and `summary_cont2.txt`.
+
+## A second round, to 48 hours
+
+`ROUND=2 FROM_TAG=24h HOURS=24 SEED=17`, 2026-12-11 6:47 PM to 2026-12-12 6:54 PM Pacific, side by side, same rates
+(warm 5e-5, scratch 1.5e-4, annealed over the 24 hours). Warm went from iteration 1,998 to 3,785 (48 s an
+iteration), scratch from 2,386 to 4,624 (39 s).
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| warm at 48 h against warm at 24 h | 4.24 | 4.76 | −0.26 ± 0.04 |
+| scratch at 48 h against scratch at 24 h | 4.08 | 4.92 | −0.42 ± 0.04 |
+| warm at 48 h against scratch at 48 h | 4.28 | 4.72 | −0.22 ± 0.04 |
+| warm at 48 h against w0 | 3.22 | 5.78 | −1.28 ± 0.03 |
+
+| Fast-ladder lobbies | warm 24 h | warm 48 h | scratch 24 h | scratch 48 h |
+|---|---|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.4 / 4.3 | 3.2 / 3.4 / 4.1 | 3.3 / 3.4 / 4.0 | 3.5 / 3.5 / 4.2 |
+| Median board stats, turn 10 / 16+ | 542 / 2,280 | 580 / 2,594 | 496 / 1,997 | 547 / 2,082 |
+| Tier 5-6 minions on the board, turn 16+ | 1.7 | 1.5 | 1.7 | 2.0 |
+| Hero Power a turn (training) | 0.00 | 0.00 | 0.30 to 0.39 | 0.30 to 0.36 |
+| Mech share of last boards | 33% | 39% | 32% | 41% |
+
+- **The gap closes slowly now**: 0.58 at 8 hours, 0.30 at 24, 0.22 at 48. At this rate the scratch net would need
+  several more days to draw level, so the migration's head start is worth about two days of Mac time at this size.
+- **Both gain less per hour**: warm 0.26 in these 24 hours (0.35 in the 16 before), scratch 0.42 (0.61 before). At
+  0.18M parameters both may be nearing what the size holds.
+- **The warm net keeps the larger boards** (25% larger after turn 16) on more Mech; the scratch net levels a little
+  faster and still presses the Hero Power, the warm net never.
+- The best Season 15 net is `runs/s15/warm/latest.pt` (48 hours, iteration 3,785): 1.28 places ahead of the Season 14
+  net it started from.
