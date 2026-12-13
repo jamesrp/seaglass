@@ -113,7 +113,7 @@ iteration), scratch from 2,386 to 4,624 (39 s).
 | Mech share of last boards | 33% | 39% | 32% | 41% |
 
 - **The gap closes slowly now**: 0.58 at 8 hours, 0.30 at 24, 0.22 at 48. At this rate the scratch net would need
-  several more days to draw level, so the migration's head start is worth about two days of Mac time at this size.
+  several more days to draw level, so the migration's head start is worth more than two days of Mac time at this size.
 - **Both gain less per hour**: warm 0.26 in these 24 hours (0.35 in the 16 before), scratch 0.42 (0.61 before). At
   0.18M parameters both may be nearing what the size holds.
 - **The warm net keeps the larger boards** (25% larger after turn 16) on more Mech; the scratch net levels a little
