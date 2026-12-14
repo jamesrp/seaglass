@@ -120,3 +120,33 @@ iteration), scratch from 2,386 to 4,624 (39 s).
   faster and still presses the Hero Power, the warm net never.
 - The best Season 15 net is `runs/s15/warm/latest.pt` (48 hours, iteration 3,785): 1.28 places ahead of the Season 14
   net it started from.
+
+## The 4x net beside the warm net (`big_s15.sh`)
+
+Season 14's `size_big` (128 wide, 4 layers, 4 heads, ff 256; 0.71M parameters), migrated, trained on 37.2 with
+the warm net's flags (lr 5e-5 annealed, seed 18, `--overlap`) for 24 hours beside the warm net (resumed), 2026-12-12
+9:17 PM to 2026-12-13 9:27 PM Pacific. The 4x net ran 1,132 iterations (76 s an iteration), the warm net 3,786 to
+5,162 (63 s). The warm net had the same half of the Mac for its first 24 hours, so the 4x net at 24 hours against
+`warm_24h.pt` is a race at equal hours.
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| 4x at 24 h against warm at 24 h (equal hours) | 4.46 | 4.54 | −0.04 ± 0.04 |
+| 4x at 24 h against warm at 72 h | 4.75 | 4.25 | +0.25 ± 0.04 |
+| 4x at 24 h against its start (migrated size_big) | 3.41 | 5.59 | −1.09 ± 0.03 |
+| warm at 72 h against warm at 48 h | 4.41 | 4.59 | −0.09 ± 0.04 |
+
+| Fast-ladder lobbies | warm 72 h | 4x 24 h |
+|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.5 / 4.2 | 3.5 / 3.6 / 4.5 |
+| Median board stats, turn 10 / 16+ | 606 / 2,546 | 554 / 2,117 |
+| Hero Power a turn (training) | 0.00 | 0.00 |
+| Mech share of last boards | 35% | 42% |
+
+- **At equal hours the 4x net is level with the small one** (0.04, at the edge of the noise), on 57% of its
+  iterations: it learns more from each update and costs more for each, as in Season 14's size test.
+- **The small net has nearly stopped gaining**: 0.09 places in its last 24 hours (0.87, 0.35 and 0.26 before). Four
+  days of 37.2 have taken it 1.28 to about 1.37 places past its start; more hours at this size buy little now.
+- The 4x net levels a little faster (Tier 3.6 on turn 10, 4.5 on 13) with smaller late boards, and it also never
+  presses the Hero Power: the blind spot came over from Season 14 with both migrated nets.
+- The best Season 15 net is still `runs/s15/warm/latest.pt` (72 hours, iteration 5,162), 0.25 ahead of the 4x net.
