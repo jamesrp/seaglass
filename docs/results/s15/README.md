@@ -145,8 +145,8 @@ the warm net's flags (lr 5e-5 annealed, seed 18, `--overlap`) for 24 hours besid
 
 - **At equal hours the 4x net is level with the small one** (0.04, at the edge of the noise), on 57% of its
   iterations: it learns more from each update and costs more for each, as in Season 14's size test.
-- **The small net has nearly stopped gaining**: 0.09 places in its last 24 hours (0.87, 0.35 and 0.26 before). Four
-  days of 37.2 have taken it 1.28 to about 1.37 places past its start; more hours at this size buy little now.
+- **The small net has nearly stopped gaining**: 0.09 places in its last 24 hours (0.87, 0.35 and 0.26 before). It was
+  1.28 places past its start at 48 hours; more hours at this size buy little now.
 - The 4x net levels a little faster (Tier 3.6 on turn 10, 4.5 on 13) with smaller late boards, and it also never
   presses the Hero Power: the blind spot came over from Season 14 with both migrated nets.
 - The best Season 15 net is still `runs/s15/warm/latest.pt` (72 hours, iteration 5,162), 0.25 ahead of the 4x net.
