@@ -150,3 +150,31 @@ the warm net's flags (lr 5e-5 annealed, seed 18, `--overlap`) for 24 hours besid
 - The 4x net levels a little faster (Tier 3.6 on turn 10, 4.5 on 13) with smaller late boards, and it also never
   presses the Hero Power: the blind spot came over from Season 14 with both migrated nets.
 - The best Season 15 net is still `runs/s15/warm/latest.pt` (72 hours, iteration 5,162), 0.25 ahead of the 4x net.
+
+## The 4x net alone for 48 more hours (`big_s15.sh`, round 2)
+
+`ROUND=2 FROM_TAG=24h HOURS=48 SEED=19 BIG_ONLY=1`: the 4x net resumed alone on the Mac, lr 5e-5 annealed over the 48
+hours, 2026-12-14 2:32 PM to 2026-12-16 2:38 PM Pacific, iterations 1,133 to 4,776 (47 s an iteration with the
+whole Mac, against 76 s beside the warm net).
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| 4x at 72 h against 4x at 24 h | 3.76 | 5.24 | −0.74 ± 0.04 |
+| 4x at 72 h against warm at 72 h | 4.03 | 4.97 | −0.47 ± 0.04 |
+
+| Fast-ladder lobbies | warm 72 h | 4x 24 h | 4x 72 h |
+|---|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.5 / 4.2 | 3.5 / 3.6 / 4.5 | 3.6 / 3.7 / 4.5 |
+| Median board stats, turn 10 / 16+ | 606 / 2,546 | 554 / 2,117 | 622 / 2,739 |
+| Hero Power a turn (training) | 0.00 | 0.00 | 0.17 to 0.26 |
+| Mech share of last boards | 35% | 42% | 48% |
+
+- **The 4x net is now the best Season 15 net**, 0.47 places ahead of the warm net, and it gained 0.74 in these 48
+  hours while the small net gained 0.09 in its last 24. The small net's slowdown was its size.
+- The comparison is not at equal machine time: the 4x net had about 60 hours of the whole Mac (24 at half, 48
+  alone), the warm net about 36 (72 at half). Hour for hour of the Mac it is at least level, and it is still
+  climbing.
+- **It took up the Hero Power on its own** (0.17 to 0.26 a turn by the end, from none), so the blind spot carried
+  over from Season 14 is not fixed for a net with room to learn it.
+- It levels slightly faster, keeps the largest late boards so far, and leans further into Mech (48% of last boards).
+- The best Season 15 net is `runs/s15/big/latest.pt` (0.71M parameters, iteration 4,776).
