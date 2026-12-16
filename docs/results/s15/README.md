@@ -1,0 +1,180 @@
+# Season 15: the first training runs (2026-12-06/07)
+
+The question: on Patch 37.2, does a Season 14 net carried over by `seaglass_rl.migrate` (PR #21) beat a net trained
+from scratch for the same hours? Run on the Mac mini by `rl/scripts/s15/queue_s15.sh`, code 85cfc1a (jpfeiff-updates
+with PRs #18 and #21), from 2026-12-06 6:51 PM to 2026-12-07 2:56 AM Pacific. The files here are copies of
+`runs/s15/` on the Mac.
+
+## The two runs
+
+Both trained side by side for 8 hours with `--overlap`, 256 lobbies an iteration, one epoch, 4 learner seats in 8,
+lr annealed over the hours, the same transformer size (64 wide, 3 layers, 4 heads, ff 128; 0.18M parameters).
+
+| | Start | Flags | Iterations | Seconds an iteration at the end |
+|---|---|---|---|---|
+| warm | `runs/amber/size_small` migrated (w0) | ppo_big's: L2's league and schools, rule bots 0.15, lr 5e-5 | 734 | 39 |
+| scratch | fresh | `--pure`, lr 3e-4 | 883 | 33 |
+
+## Results
+
+Races of 4 seats against 4, 2,000 lobbies, seed 7950000, ± 2σ.
+
+| Race | a | b | a − 4.5 |
+|---|---|---|---|
+| warm against w0 | 3.63 | 5.37 | −0.87 ± 0.03 |
+| warm against scratch | 3.92 | 5.08 | −0.58 ± 0.04 |
+| scratch against w0 | 4.16 | 4.84 | −0.34 ± 0.04 |
+| warm against its iteration 360 (halfway) | 4.26 | 4.74 | −0.24 ± 0.04 |
+| warm against its iteration 120 | 3.95 | 5.05 | −0.55 ± 0.04 |
+| scratch against its iteration 440 (halfway) | 3.98 | 5.02 | −0.52 ± 0.04 |
+
+The last three were run after the queue (`runs/s15/check_*.txt`).
+
+Fast ladder (500 lobbies, 2 net seats against 9kgamerbot, 9kgamerbot-tempo and the heuristic bot): w0 1.66, warm
+1.55, scratch 1.66. **On 37.2 the rule-bot ladder is saturated**: an untrained migrated net already takes 47% of
+first places, so it no longer tells nets apart. Races between nets are the measure until the ladder has stronger
+seats (9kgamerbot directions for 37.2, the human yardstick for Season 15).
+
+How they play (fast-ladder lobbies, `rate_*.txt`):
+
+| | w0 | warm | scratch |
+|---|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.4 / 3.9 / 4.9 | 3.3 / 3.6 / 4.5 | 3.1 / 3.3 / 3.9 |
+| Median board stats, turn 10 / 16+ | 350 / 1,352 | 496 / 1,893 | 408 / 1,466 |
+| Tier 5-6 minions on the board, turn 9 | 1.4 | 1.5 | 1.6 |
+| Hero Power a turn (training) | | 0.00 | 0.28 to 0.39 |
+| Last boards | mech 33%, dragon 29%, pirate 18% | mech 33%, dragon 32%, pirate 13% | none 31%, mech 29%, dragon 24% |
+
+## Readings
+
+- **The migration carries strength.** After the same 8 hours the warm net leads the scratch net by 0.58 places.
+- **37.2 still had a lot to teach the migrated net**: 8 hours added 0.87 places, and the scratch net, from nothing,
+  passed w0 by 0.34 in the same hours.
+- **Both were still improving at the end, the scratch net faster**: 0.52 over its second half against the warm
+  net's 0.24. Whether the scratch net closes the gap is the open question; `continue_s15.sh` runs both on (below).
+- **The warm net levels less as it trains** (Tier 3.9 to 3.6 on turn 10), the drift toward tempo seen all through
+  Season 14, but its late boards are 40% larger than w0's.
+- **The warm net never presses the Hero Power**, L2's blind spot carried over (`docs/amber-eye-plan.md`); the scratch
+  net does, 0.3 a turn.
+- Every net takes about 1.5 Tier 5-6 minions on turn 9 on Tier 3.3 to 3.7: the Timewarped Tavern.
+
+## Continuing to 24 hours (`continue_s15.sh`)
+
+Both runs resumed from their `latest.pt` (weights, Adam state, iteration count, snapshot pool) for 16 more hours,
+side by side, warm at lr 5e-5 and scratch at 1.5e-4, each annealed over the 16 hours, seed 16; the 8-hour nets kept
+as `runs/s15/warm_8h.pt` and `scratch_8h.pt`. 2026-12-09 6:04 AM to 10:11 PM Pacific. Warm went from iteration 735
+to 1,997 (46 s an iteration), scratch from 884 to 2,385 (38 s).
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| warm at 24 h against warm at 8 h | 4.15 | 4.85 | −0.35 ± 0.04 |
+| scratch at 24 h against scratch at 8 h | 3.89 | 5.11 | −0.61 ± 0.04 |
+| warm at 24 h against scratch at 24 h | 4.20 | 4.80 | −0.30 ± 0.04 |
+| warm at 24 h against w0 | 3.39 | 5.61 | −1.11 ± 0.03 |
+
+| Fast-ladder lobbies | warm 8 h | warm 24 h | scratch 8 h | scratch 24 h |
+|---|---|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.6 / 4.5 | 3.3 / 3.4 / 4.3 | 3.1 / 3.3 / 3.9 | 3.3 / 3.4 / 4.0 |
+| Median board stats, turn 10 / 16+ | 496 / 1,893 | 542 / 2,280 | 408 / 1,466 | 496 / 1,997 |
+| Hero Power a turn (training) | 0.00 | 0.00 | 0.28 to 0.39 | 0.30 to 0.39 |
+| Fast ladder | 1.55 | 1.55 | 1.66 | 1.55 |
+
+- **The gap halved**: warm leads by 0.30 after 24 hours each, from 0.58 after 8. Scratch gained 0.61 on its 8-hour
+  self in the 16 hours, warm 0.35.
+- **Both still gain**, and the warm net gained more in these 16 hours than over the second half of its first 8
+  (0.35 against 0.24): raising the rate again on resume did no harm.
+- **The two now play alike**: Tier 3.4 on turn 10 for both, mech and dragon boards; the warm net's late boards are
+  about 15% larger, and only the scratch net presses the Hero Power.
+- The best Season 15 net is now `runs/s15/warm/latest.pt` (24 hours, iteration 1,997): 1.11 places ahead of the
+  Season 14 net it started from.
+
+A further round: `ROUND=2 FROM_TAG=24h HOURS=24 SEED=17 continue_s15.sh` keeps the 24-hour nets as `warm_24h.pt` and
+`scratch_24h.pt` and writes `cont2_*` races and `summary_cont2.txt`.
+
+## A second round, to 48 hours
+
+`ROUND=2 FROM_TAG=24h HOURS=24 SEED=17`, 2026-12-11 6:47 PM to 2026-12-12 6:54 PM Pacific, side by side, same rates
+(warm 5e-5, scratch 1.5e-4, annealed over the 24 hours). Warm went from iteration 1,998 to 3,785 (48 s an
+iteration), scratch from 2,386 to 4,624 (39 s).
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| warm at 48 h against warm at 24 h | 4.24 | 4.76 | −0.26 ± 0.04 |
+| scratch at 48 h against scratch at 24 h | 4.08 | 4.92 | −0.42 ± 0.04 |
+| warm at 48 h against scratch at 48 h | 4.28 | 4.72 | −0.22 ± 0.04 |
+| warm at 48 h against w0 | 3.22 | 5.78 | −1.28 ± 0.03 |
+
+| Fast-ladder lobbies | warm 24 h | warm 48 h | scratch 24 h | scratch 48 h |
+|---|---|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.4 / 4.3 | 3.2 / 3.4 / 4.1 | 3.3 / 3.4 / 4.0 | 3.5 / 3.5 / 4.2 |
+| Median board stats, turn 10 / 16+ | 542 / 2,280 | 580 / 2,594 | 496 / 1,997 | 547 / 2,082 |
+| Tier 5-6 minions on the board, turn 16+ | 1.7 | 1.5 | 1.7 | 2.0 |
+| Hero Power a turn (training) | 0.00 | 0.00 | 0.30 to 0.39 | 0.30 to 0.36 |
+| Mech share of last boards | 33% | 39% | 32% | 41% |
+
+- **The gap closes slowly now**: 0.58 at 8 hours, 0.30 at 24, 0.22 at 48. At this rate the scratch net would need
+  several more days to draw level, so the migration's head start is worth more than two days of Mac time at this size.
+- **Both gain less per hour**: warm 0.26 in these 24 hours (0.35 in the 16 before), scratch 0.42 (0.61 before). At
+  0.18M parameters both may be nearing what the size holds.
+- **The warm net keeps the larger boards** (25% larger after turn 16) on more Mech; the scratch net levels a little
+  faster and still presses the Hero Power, the warm net never.
+- The best Season 15 net is `runs/s15/warm/latest.pt` (48 hours, iteration 3,785): 1.28 places ahead of the Season 14
+  net it started from.
+
+## The 4x net beside the warm net (`big_s15.sh`)
+
+Season 14's `size_big` (128 wide, 4 layers, 4 heads, ff 256; 0.71M parameters), migrated, trained on 37.2 with
+the warm net's flags (lr 5e-5 annealed, seed 18, `--overlap`) for 24 hours beside the warm net (resumed), 2026-12-12
+9:17 PM to 2026-12-13 9:27 PM Pacific. The 4x net ran 1,132 iterations (76 s an iteration), the warm net 3,786 to
+5,162 (63 s). The warm net had the same half of the Mac for its first 24 hours, so the 4x net at 24 hours against
+`warm_24h.pt` is a race at equal hours.
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| 4x at 24 h against warm at 24 h (equal hours) | 4.46 | 4.54 | −0.04 ± 0.04 |
+| 4x at 24 h against warm at 72 h | 4.75 | 4.25 | +0.25 ± 0.04 |
+| 4x at 24 h against its start (migrated size_big) | 3.41 | 5.59 | −1.09 ± 0.03 |
+| warm at 72 h against warm at 48 h | 4.41 | 4.59 | −0.09 ± 0.04 |
+
+| Fast-ladder lobbies | warm 72 h | 4x 24 h |
+|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.5 / 4.2 | 3.5 / 3.6 / 4.5 |
+| Median board stats, turn 10 / 16+ | 606 / 2,546 | 554 / 2,117 |
+| Hero Power a turn (training) | 0.00 | 0.00 |
+| Mech share of last boards | 35% | 42% |
+
+- **At equal hours the 4x net is level with the small one** (0.04, at the edge of the noise), on 57% of its
+  iterations: it learns more from each update and costs more for each, as in Season 14's size test.
+- **The small net has nearly stopped gaining**: 0.09 places in its last 24 hours (0.87, 0.35 and 0.26 before). It was
+  1.28 places past its start at 48 hours; more hours at this size buy little now.
+- The 4x net levels a little faster (Tier 3.6 on turn 10, 4.5 on 13) with smaller late boards, and it also never
+  presses the Hero Power: the blind spot came over from Season 14 with both migrated nets.
+- The best Season 15 net is still `runs/s15/warm/latest.pt` (72 hours, iteration 5,162), 0.25 ahead of the 4x net.
+
+## The 4x net alone for 48 more hours (`big_s15.sh`, round 2)
+
+`ROUND=2 FROM_TAG=24h HOURS=48 SEED=19 BIG_ONLY=1`: the 4x net resumed alone on the Mac, lr 5e-5 annealed over the 48
+hours, 2026-12-14 2:32 PM to 2026-12-16 2:38 PM Pacific, iterations 1,133 to 4,776 (47 s an iteration with the
+whole Mac, against 76 s beside the warm net).
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| 4x at 72 h against 4x at 24 h | 3.76 | 5.24 | −0.74 ± 0.04 |
+| 4x at 72 h against warm at 72 h | 4.03 | 4.97 | −0.47 ± 0.04 |
+
+| Fast-ladder lobbies | warm 72 h | 4x 24 h | 4x 72 h |
+|---|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.3 / 3.5 / 4.2 | 3.5 / 3.6 / 4.5 | 3.6 / 3.7 / 4.5 |
+| Median board stats, turn 10 / 16+ | 606 / 2,546 | 554 / 2,117 | 622 / 2,739 |
+| Hero Power a turn (training) | 0.00 | 0.00 | 0.17 to 0.26 |
+| Mech share of last boards | 35% | 42% | 48% |
+
+- **The 4x net is now the best Season 15 net**, 0.47 places ahead of the warm net, and it gained 0.74 in these 48
+  hours while the small net gained 0.09 in its last 24. The small net's slowdown was its size.
+- The comparison is not at equal machine time: the 4x net had about 60 hours of the whole Mac (24 at half, 48
+  alone), the warm net about 36 (72 at half). Hour for hour of the Mac it is at least level, and it is still
+  climbing.
+- **It took up the Hero Power on its own** (0.17 to 0.26 a turn by the end, from none), so the blind spot carried
+  over from Season 14 is not fixed for a net with room to learn it.
+- It levels slightly faster, keeps the largest late boards so far, and leans further into Mech (48% of last boards).
+- The best Season 15 net is `runs/s15/big/latest.pt` (0.71M parameters, iteration 4,776).
