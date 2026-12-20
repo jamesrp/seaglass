@@ -178,3 +178,29 @@ whole Mac, against 76 s beside the warm net).
   over from Season 14 is not fixed for a net with room to learn it.
 - It levels slightly faster, keeps the largest late boards so far, and leans further into Mech (48% of last boards).
 - The best Season 15 net is `runs/s15/big/latest.pt` (0.71M parameters, iteration 4,776).
+
+## The 4x net alone for 48 more hours (round 3, to 120 hours)
+
+`ROUND=3 FROM_TAG=72h HOURS=48 SEED=20 BIG_ONLY=1`, 2026-12-17 8:49 PM to 2026-12-19 8:56 PM Pacific, iterations
+4,777 to 8,250 (50 s an iteration).
+
+| Race (2,000 lobbies, 4 seats against 4) | a | b | a − 4.5 |
+|---|---|---|---|
+| 4x at 120 h against 4x at 72 h | 4.29 | 4.71 | −0.21 ± 0.04 |
+| 4x at 120 h against warm at 72 h | 3.89 | 5.11 | −0.61 ± 0.04 |
+
+| Fast-ladder lobbies | 4x 72 h | 4x 120 h |
+|---|---|---|
+| Tier on turn 7 / 10 / 13 | 3.6 / 3.7 / 4.5 | 3.5 / 3.7 / 4.5 |
+| Median board stats, turn 10 / 16+ | 622 / 2,739 | 605 / 2,415 |
+| Tier 5-6 minions on the board, turn 16+ | 1.7 | 1.9 |
+| Hero Power a turn (training) | 0.17 to 0.26 | 0.23 to 0.34 |
+| Mech share of last boards | 48% | 48% |
+
+- **The 4x net is flattening too**: 0.21 places in these 48 hours against 0.74 in the 48 before, much as the small
+  net went from 0.35 to 0.09. It now leads the warm net by 0.61.
+- Its play changed little: the same Tiers, Mech on half its last boards, a little more Hero Power, more Tier 5-6
+  minions late but a smaller median late board.
+- The best Season 15 net is `runs/s15/big/latest.pt` (0.71M parameters, iteration 8,250, 120 hours).
+- Both sizes now show the same shape: fast gains, then a slowdown at a level that rises with size. More hours of
+  this recipe buy little at either size.
