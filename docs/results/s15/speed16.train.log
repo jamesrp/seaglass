@@ -1,0 +1,25 @@
+[Solo] 8 players, learner in 4/8 units, 256 games/iter, 3.63M params, device mps
+  HeuristicBot behavior (reference):
+    rolls   /turn: T1-3 0.00 T4-6 0.00 T7-9 0.00 T10+ 0.00
+    buys    /turn: T1-3 0.98 T4-6 1.24 T7-9 0.47 T10+ 0.98
+    sells   /turn: T1-3 0.00 T4-6 0.00 T7-9 0.00 T10+ 0.00
+    levels  /turn: T1-3 0.33 T4-6 0.64 T7-9 0.72 T10+ 0.00
+    moves   /turn: T1-3 0.00 T4-6 0.00 T7-9 0.00 T10+ 0.00
+    hero pw /turn: T1-3 0.00 T4-6 0.00 T7-9 0.00 T10+ 0.00
+    tier at T3:2.0 T5:2.0 T7:3.9 T9:5.9 T11:6.0 | gold left at end turn 3.03 | actions/turn 5.65
+iter     1 | place 6.48 | steps  50997 | turns 15.0 | pi -0.001 v 1.707 ent 1.62 kl 0.002 ev -0.00 | play 9.6s wait 9.5s upd 21.1s | 31s
+iter     2 | place 6.47 | steps  50917 | turns 14.8 | pi -0.002 v 1.498 ent 1.66 kl 0.004 ev -0.00 | play 11.6s wait 0.0s upd 20.1s | 51s
+iter     3 | place 6.49 | steps  51656 | turns 14.8 | pi -0.000 v 1.441 ent 1.68 kl 0.002 ev 0.00 | play 11.9s wait 0.0s upd 20.5s | 71s
+iter     4 | place 6.46 | steps  51621 | turns 14.7 | pi -0.005 v 1.467 ent 1.71 kl 0.006 ev 0.02 | play 11.0s wait 0.0s upd 20.7s | 92s
+iter     5 | place 6.48 | steps  54908 | turns 14.7 | pi -0.002 v 1.426 ent 1.75 kl 0.004 ev 0.07 | play 13.1s wait 0.0s upd 21.8s | 114s
+iter     6 | place 6.47 | steps  54802 | turns 14.8 | pi -0.004 v 1.414 ent 1.76 kl 0.007 ev 0.08 | play 12.4s wait 0.0s upd 22.3s | 136s
+iter     7 | place 6.46 | steps  59179 | turns 14.7 | pi -0.003 v 1.376 ent 1.83 kl 0.005 ev 0.15 | play 13.5s wait 0.0s upd 24.5s | 161s
+  fast ladder: avg place 7.38 ± 0.03 (2σ) | top 4 0% | 1st 0% | probe T4 0.05 T7 0.04 T10 0.11 | tier T7 2.6 T10 3.5 T13 6.0 | vs humans T13 human 0.0% h@10% 0.0% | 500 lobbies
+    rolls   /turn: T1-3 0.58 T4-6 0.77 T7-9 0.83 T10+ 0.93
+    buys    /turn: T1-3 0.81 T4-6 1.11 T7-9 1.21 T10+ 1.22
+    sells   /turn: T1-3 0.23 T4-6 0.44 T7-9 0.56 T10+ 0.63
+    levels  /turn: T1-3 0.12 T4-6 0.32 T7-9 0.34 T10+ 0.33
+    moves   /turn: T1-3 0.00 T4-6 0.00 T7-9 0.00 T10+ 0.00
+    hero pw /turn: T1-3 0.14 T4-6 0.19 T7-9 0.21 T10+ 0.19
+    tier at T3:1.2 T5:1.7 T7:2.3 T9:3.0 T11:3.5 | gold left at end turn 3.03 | actions/turn 6.32
+iter     8 | place 6.47 | steps  59426 | turns 14.7 | pi -0.008 v 1.323 ent 1.83 kl 0.007 ev 0.24 | play 14.8s wait 0.0s upd 22.9s | 197s

@@ -204,3 +204,34 @@ whole Mac, against 76 s beside the warm net).
 - The best Season 15 net is `runs/s15/big/latest.pt` (0.71M parameters, iteration 8,250, 120 hours).
 - Both sizes now show the same shape: fast gains, then a slowdown at a level that rises with size. More hours of
   this recipe buy little at either size.
+
+## Measurements: search with the 4x net, and a 16x net's speed (`measure_s15.sh`)
+
+2026-12-20 7:30 to 8:05 AM Pacific on the Mac mini, the 4x net at 120 hours (`runs/s15/big/latest.pt`) against
+itself, 2,000 lobbies an arm, 4 seats each, seed 7950000. The search is step 1 of `docs/amber-eye-plan.md` (no
+lines: the critic scores the state right after each candidate). Side b plays as in training, sampling its policy.
+
+| Arm (side a) | a | b | a − 4.5 | Time (plain race: 137 to 179 s) |
+|---|---|---|---|---|
+| Search, 4 candidates, 8 samples | 4.30 | 4.70 | −0.20 ± 0.04 | 658 s (about 3.8 times) |
+| Search, 8 candidates, 16 samples | 4.30 | 4.70 | −0.20 ± 0.04 | 1,017 s (about 5.8 times) |
+| No search, its most likely action (the control) | 4.40 | 4.60 | −0.10 ± 0.04 | 174 s |
+
+- **The search is worth 0.20 places, and half of that is the first choice alone.** On Season 14 the same search
+  gave 0.23 to 0.27 on L2 and the first choice 0.06, so the 4x net's sampling costs it more than L2's did.
+- Doubling the search adds nothing: what limits it is the critic's one-step judgement, not the samples.
+- For an opponent people play against, taking the most likely action is a free 0.10.
+
+A fresh 16x net (256 wide, 6 layers, 8 heads, ff 512: 3.63M parameters), the 4x net's settings, minibatch 2048,
+8 iterations on MPS with `--overlap`:
+
+| Iterations 3 to 7 | 16x, fresh | 4x at 120 h (round 3, last 5) |
+|---|---|---|
+| Decisions an iteration | 52k to 59k | 266k to 284k |
+| Update, µs a decision | about 400 | about 190 |
+| Play, µs a decision | about 230 | about 175 |
+| Seconds an iteration | 20 to 25 | 47 to 53 |
+
+- It runs within the Mac's 16 GB. A fresh net makes a fifth of the 4x net's decisions, so its iterations are short
+  now. At the 4x net's game length the update would take about 110 s, so **about 2 minutes an iteration, 2.2
+  times the 4x net**, as `docs/speed-plan.md` estimated (2 to 2.5 minutes): about 1,500 iterations in 48 hours.
