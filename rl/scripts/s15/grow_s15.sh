@@ -6,8 +6,8 @@
 # iteration on the Mac (2.2 times the 4x net).
 #
 #   K   keep the 4x net: runs/s15/big_120h.pt (the teacher, and the rival in the races)
-#   G   distill generate: GEN_LOBBIES (2,000: about 2.1M decisions, as many as the 4x student had) lobbies of the 4x net with the search (no lines, 8 candidates, 16 samples) on
-#       four seats, runs/s15/grow/data
+#   G   distill generate: GEN_LOBBIES lobbies (2,000: about 2.1M decisions, as many as the 4x student had) of the
+#       4x net with the search (no lines, 8 candidates, 16 samples) on four seats, runs/s15/grow/data
 #   D   distill train --student 256,6,8,512: the 4x net's policy on every decision, the search's on the searched
 #       ones, the 4x net's place distribution as the critic's target; STUDENT_EPOCHS epochs at STUDENT_LR, minibatch
 #       2048, MPS (the CPU if MPS fails): runs/s15/grow/student.pt. Then a race of the student against the 4x net
