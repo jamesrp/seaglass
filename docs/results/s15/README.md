@@ -235,3 +235,42 @@ A fresh 16x net (256 wide, 6 layers, 8 heads, ff 512: 3.63M parameters), the 4x 
 - It runs within the Mac's 16 GB. A fresh net makes a fifth of the 4x net's decisions, so its iterations are short
   now. At the 4x net's game length the update would take about 110 s, so **about 2 minutes an iteration, 2.2
   times the 4x net**, as `docs/speed-plan.md` estimated (2 to 2.5 minutes): about 1,500 iterations in 48 hours.
+
+## Growing a 16x net from the 4x net (`grow_s15.sh`)
+
+2026-12-20 to 12-22 on the Mac mini. The 4x net at 120 hours (`runs/s15/big_120h.pt`) was copied into a fresh 16x
+net (256 wide, 6 layers, 8 heads, ff 512: 3.63M parameters) by distillation, as the 4x net was grown from ppo_big
+on Season 14 (`docs/amber-eye-plan.md`, "The 4x student"), then trained with PPO. Races are 4 seats against 4,
+seed 7950000: the student's over 2,000 lobbies on the Mac, the snapshots' over 200 or 400 in the cloud.
+
+**The copy works.** `distill generate`: 2,000 lobbies of the 4x net with the search on four seats, 1.88M decisions
+in 17 minutes. `distill train --student 256,6,8,512 --value-target teacher`, 6 epochs at 1e-3 (16 minutes each):
+89.5% agreement with the 4x net's first choice on held-out decisions (the 4x net's own: 94.3%). Against the 4x net:
+4.52 against 4.48, +0.02 ± 0.04, level.
+
+**PPO makes it worse, three times.** Each run starts from the copy, the 4x net's flags, minibatch 2048 (for memory),
+about 145 seconds an iteration:
+
+| Run | Learning rate | League at the start | Iter 30 | 60 | 90 to 100 | 120 to 150 | Later |
+|---|---|---|---|---|---|---|---|
+| big16 | 5e-5 | empty (rule bots for 10 iterations) | +0.21 | +0.67 | +1.05 | +1.37 | +1.09 at 279 |
+| big16b | 5e-5 | the copy and the 4x net | +0.34 | +1.01 | +1.25 | | stopped at 106 |
+| big16c | 2.5e-5 | the copy and the 4x net | +0.04 | +0.10 | +0.47 | +0.86 | +0.95 at 240, +0.87 at 400 |
+
+(a − 4.5 against the 4x net at 120 hours; positive: the 16x net is worse; ± 0.08 to 0.13.)
+
+- All three slide the same way: the policy's entropy rises, the critic's explained variance falls (0.50 to 0.10 to
+  0.40), the KL of an update rises (0.003 to 0.009 at 2.5e-5; 0.012 to 0.018 at 5e-5), and it levels less (Tier on
+  turn 7 on the fast ladder 3.6 down to 2.0 to 2.8) and rolls more. Its place against its own league rises.
+- Putting the copy and the 4x net in the league from the start did not stop it. Halving the rate slowed it by about
+  half.
+- The same recipe kept a distilled 4x student healthy on Season 14 (`runs/amber/size_big`, lr 5e-5, minibatch
+  4096: KL 0.002 falling to 0, explained variance 0.52 to 0.54, 248 iterations), and the 4x net's own Season 15
+  rounds too (KL about 0.004, explained variance 0.41 rising to 0.50). The 16x runs differ only in width and in
+  the half-size minibatch, which doubles the optimizer's steps an iteration.
+- Leading explanation, not yet tested: the steps are too large for the wider net. A transformer twice as wide
+  usually wants about half the rate, and the minibatch doubles the steps, so the match for the 4x recipe is about
+  1.25e-5 at minibatch 2048. The proposed test: the copy at 1.25e-5 for 120 iterations (5 hours), snapshots
+  raced at 30, 60, 90 and 120.
+- Runs kept on the Mac: `runs/s15/big16`, `big16b`, `big16c` (snapshots every 10 iterations), the copy
+  `runs/s15/grow/student.pt` and its data `runs/s15/grow/data`.
