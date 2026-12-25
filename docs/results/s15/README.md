@@ -285,7 +285,7 @@ iterations. Snapshots raced in the cloud against the 4x net at 120 hours (a − 
 | a − 4.5 | +0.08 ± 0.13 | −0.01 ± 0.09 | +0.03 ± 0.13 | −0.05 ± 0.09 | −0.07 ± 0.11 | −0.05 ± 0.09 | −0.08 ± 0.08 | **−0.09 ± 0.04** |
 
 - The slide is gone: the KL of an update stayed at 0.001 (0.000 at the end of the anneal), the critic's explained
-  variance at 0.50 to 0.55, the policy's entropy at 0.50 to 0.53, Tier on turn 7 on the fast ladder at 3.4 to 3.5,
+  variance at 0.48 to 0.55, the policy's entropy at 0.50 to 0.53, Tier on turn 7 on the fast ladder at 3.4 to 3.5,
   over the whole run. So the step size was the cause.
 - The last net beats its start (the copy) by 0.13 ± 0.04 (4.37 against 4.63, 2,000 lobbies) and the 4x net by
   0.09 ± 0.04 (4.41 against 4.59): **`runs/s15/big16d/latest.pt` is the best Season 15 net.** For comparison the 4x
