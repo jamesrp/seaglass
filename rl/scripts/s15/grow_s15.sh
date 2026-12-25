@@ -21,7 +21,7 @@
 # Launch from the checkout (jpfeiff-updates, the venv active) when nothing else trains:
 #   cp rl/scripts/s15/grow_s15.sh runs/s15/ && nohup caffeinate -i bash runs/s15/grow_s15.sh > runs/s15/grow.log 2>&1 &
 # The environment may set HOURS, GEN_LOBBIES, STUDENT_EPOCHS, STUDENT_LR, GATE, VS_GAMES, RATE_GAMES, GAMES, WORKERS,
-# MAX_LOBBIES, DEVICE, THREADS, LR, SEED, RUN16, POOL_SEED, INIT16 and WAIT_FOR.
+# MAX_LOBBIES, DEVICE, THREADS, LR, SEED, RUN16, POOL_SEED, INIT16, WAIT_FOR, YIELD_TO and YIELD_DONE.
 # A second try at stage T (the first 16x run, big16, fell behind the 4x net from its first iterations: its league was
 # empty for 10 iterations, so it played rule bots alone, and its updates moved 3 times as far as the 4x net's):
 #   RUN16=big16b LR=2.5e-5 SEED=23 POOL_SEED="runs/s15/grow/student.pt runs/s15/big_120h.pt" \
@@ -34,6 +34,9 @@
 #     POOL_SEED="runs/s15/big16d/latest.pt runs/s15/big_120h.pt" \
 #     nohup caffeinate -i bash runs/s15/grow16e.sh > runs/s15/grow16e.log 2>&1 &
 #   (from a copy under another name: bash reads a script as it runs, so do not overwrite the copy a queue runs from)
+#   YIELD_TO and YIELD_DONE let another queued run go first: once WAIT_FOR is there, if the file YIELD_TO exists
+#   (e.g. runs/s15/engine1_queued, made when that run is placed on the Mac), wait for YIELD_DONE as well
+#   (runs/s15/done_engine1.txt). The code is frozen at the checkout's commit after the last wait.
 # Stage markers runs/s15/_grow<stage>_done (T and R with RUN16 in the name); touch runs/s15/queue_stop to stop
 # between stages. A restart after a stop skips finished stages and resumes the 16x net from its latest.pt.
 ROOT=${SEAGLASS_ROOT:-/Users/jamespfeiffer/seaglass}
@@ -44,6 +47,8 @@ TEACHER=$R/big_120h.pt
 STUDENT=$G/student.pt
 INIT16=${INIT16:-$STUDENT}
 WAIT_FOR=${WAIT_FOR:-}
+YIELD_TO=${YIELD_TO:-}
+YIELD_DONE=${YIELD_DONE:-}
 RUN16=${RUN16:-big16}
 D16=$R/$RUN16
 read -r -a POOL_SEED <<< "${POOL_SEED:-}"
@@ -77,6 +82,10 @@ log "grow_s15 started, pid $$"
 if [ -n "$WAIT_FOR" ]; then
   log "waiting for $WAIT_FOR"
   while [ ! -f "$WAIT_FOR" ]; do stopped "the wait for $WAIT_FOR"; sleep 60; done
+fi
+if [ -n "$YIELD_TO" ] && [ -e "$YIELD_TO" ]; then
+  log "$YIELD_TO is there: waiting for $YIELD_DONE"
+  while [ ! -f "$YIELD_DONE" ]; do stopped "the wait for $YIELD_DONE"; sleep 60; done
 fi
 [ -f $R/big/latest.pt ] || [ -f $TEACHER ] || { fail "grow_s15: no 4x net at $R/big/latest.pt"; exit 1; }
 while pgrep -f "seaglass_rl\.(train_lobby|train_search|ladder|distill)" >/dev/null; do sleep 60; done
