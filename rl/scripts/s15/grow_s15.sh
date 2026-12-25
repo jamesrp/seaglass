@@ -21,13 +21,19 @@
 # Launch from the checkout (jpfeiff-updates, the venv active) when nothing else trains:
 #   cp rl/scripts/s15/grow_s15.sh runs/s15/ && nohup caffeinate -i bash runs/s15/grow_s15.sh > runs/s15/grow.log 2>&1 &
 # The environment may set HOURS, GEN_LOBBIES, STUDENT_EPOCHS, STUDENT_LR, GATE, VS_GAMES, RATE_GAMES, GAMES, WORKERS,
-# MAX_LOBBIES, DEVICE, THREADS, LR, SEED, RUN16 and POOL_SEED.
+# MAX_LOBBIES, DEVICE, THREADS, LR, SEED, RUN16, POOL_SEED, INIT16 and WAIT_FOR.
 # A second try at stage T (the first 16x run, big16, fell behind the 4x net from its first iterations: its league was
 # empty for 10 iterations, so it played rule bots alone, and its updates moved 3 times as far as the 4x net's):
 #   RUN16=big16b LR=2.5e-5 SEED=23 POOL_SEED="runs/s15/grow/student.pt runs/s15/big_120h.pt" \
 #     nohup caffeinate -i bash runs/s15/grow_s15.sh > runs/s15/grow2.log 2>&1 &
 #   RUN16 names the run dir (stages K, G and D are skipped as done); POOL_SEED's nets are copied into its snapshots as
 #   iter_00000_<n>.pt before the first iteration, so the league holds them from the start (they sort before its own).
+# A later round of PPO from the 16x net that a run ended with (INIT16, instead of the student; the race "start" is
+# then against that net) after that run's queue is done (WAIT_FOR, a file to wait for):
+#   RUN16=big16e INIT16=runs/s15/big16d/latest.pt LR=1.25e-5 SEED=26 WAIT_FOR=runs/s15/done_grow_big16d.txt \
+#     POOL_SEED="runs/s15/big16d/latest.pt runs/s15/big_120h.pt" \
+#     nohup caffeinate -i bash runs/s15/grow16e.sh > runs/s15/grow16e.log 2>&1 &
+#   (from a copy under another name: bash reads a script as it runs, so do not overwrite the copy a queue runs from)
 # Stage markers runs/s15/_grow<stage>_done (T and R with RUN16 in the name); touch runs/s15/queue_stop to stop
 # between stages. A restart after a stop skips finished stages and resumes the 16x net from its latest.pt.
 ROOT=${SEAGLASS_ROOT:-/Users/jamespfeiffer/seaglass}
@@ -36,6 +42,8 @@ R=runs/s15
 G=$R/grow
 TEACHER=$R/big_120h.pt
 STUDENT=$G/student.pt
+INIT16=${INIT16:-$STUDENT}
+WAIT_FOR=${WAIT_FOR:-}
 RUN16=${RUN16:-big16}
 D16=$R/$RUN16
 read -r -a POOL_SEED <<< "${POOL_SEED:-}"
@@ -66,12 +74,16 @@ fail() { echo "$(now) $1" >> $R/failures.txt; echo "FAILED: $1"; }
 stopped() { [ -f $R/queue_stop ] && { log "stopped by queue_stop before $1"; exit 0; }; }
 
 log "grow_s15 started, pid $$"
+if [ -n "$WAIT_FOR" ]; then
+  log "waiting for $WAIT_FOR"
+  while [ ! -f "$WAIT_FOR" ]; do stopped "the wait for $WAIT_FOR"; sleep 60; done
+fi
 [ -f $R/big/latest.pt ] || [ -f $TEACHER ] || { fail "grow_s15: no 4x net at $R/big/latest.pt"; exit 1; }
 while pgrep -f "seaglass_rl\.(train_lobby|train_search|ladder|distill)" >/dev/null; do sleep 60; done
 COMMIT=$(git rev-parse HEAD)
 PYTHONPATH=rl:bots python -c "import seaglass_rl.actions as a; assert a.ACTION_SPACE_SIZE == 336, a.ACTION_SPACE_SIZE" \
   || { fail "grow_s15: the installed extension or code is not Season 15's"; exit 1; }
-log "code $COMMIT; HOURS=$HOURS GEN_LOBBIES=$GEN_LOBBIES STUDENT_EPOCHS=$STUDENT_EPOCHS STUDENT_LR=$STUDENT_LR GATE=$GATE LR=$LR SEED=$SEED"
+log "code $COMMIT; HOURS=$HOURS GEN_LOBBIES=$GEN_LOBBIES STUDENT_EPOCHS=$STUDENT_EPOCHS STUDENT_LR=$STUDENT_LR GATE=$GATE LR=$LR SEED=$SEED RUN16=$RUN16 INIT16=$INIT16"
 
 stage() {  # $1 name, $2 function
   [ -f $R/_grow$1_done ] && { log "stage grow$1 already done"; return 0; }
@@ -133,6 +145,7 @@ stage_t() {
       python -m seaglass_rl.train_lobby --run-dir $D16 --resume $D16/latest.pt "${COMMON[@]}" "${FLAGS[@]}" \
       >> $D16.train.log 2>&1
   else
+    [ -f $INIT16 ] || { echo "INIT16: no file $INIT16"; return 1; }
     rm -rf $D16 && mkdir -p $D16/code $D16/snapshots && git archive $COMMIT rl bots | tar -x -C $D16/code \
       && echo $COMMIT > $D16/code/COMMIT || return 1
     local n=0 f
@@ -141,18 +154,20 @@ stage_t() {
       n=$((n + 1)); cp "$f" $D16/snapshots/iter_00000_$n.pt && echo "league seed iter_00000_$n.pt: $f"
     done
     SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=$ROOT/$D16/code/rl:$ROOT/$D16/code/bots \
-      python -m seaglass_rl.train_lobby --run-dir $D16 --init $STUDENT "${COMMON[@]}" "${FLAGS[@]}" \
+      python -m seaglass_rl.train_lobby --run-dir $D16 --init $INIT16 "${COMMON[@]}" "${FLAGS[@]}" \
       > $D16.train.log 2>&1
   fi
   local st=$?; [ $st -eq 0 ] || tail -30 $D16.train.log; return $st
 }
 stage_r() {
-  local st=0 B=$D16/latest.pt names="grow_student_big grow_${RUN16}_big grow_${RUN16}_student rate_$RUN16"
+  local st=0 B=$D16/latest.pt start=grow_${RUN16}_student
+  [ "$INIT16" = "$STUDENT" ] || start=grow_${RUN16}_start
+  local names="grow_student_big grow_${RUN16}_big $start rate_$RUN16"
   versus $B $TEACHER grow_${RUN16}_big || st=1
-  versus $B $STUDENT grow_${RUN16}_student || st=1
+  versus $B $INIT16 $start || st=1
   rate $B rate_$RUN16 || st=1
   {
-    echo "Season 15: the 16x net grown from the 4x net at 120 hours, then $HOURS h of PPO in $D16 (lr $LR, seed $SEED, league seeds: ${POOL_SEED[*]:-none}), code $COMMIT, finished $(now)"
+    echo "Season 15: the 16x net grown from the 4x net at 120 hours, then $HOURS h of PPO in $D16 from $INIT16 (lr $LR, seed $SEED, league seeds: ${POOL_SEED[*]:-none}), code $COMMIT, finished $(now)"
     echo "== the student"; grep -E "epoch|agree|saved" $G/train.log 2>/dev/null | tail -8
     for f in $names; do echo "== $f"; tail -6 $R/$f.txt 2>/dev/null; done
   } > $R/summary_grow_$RUN16.txt
