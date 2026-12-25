@@ -268,9 +268,32 @@ about 145 seconds an iteration:
   4096: KL 0.002 falling to 0, explained variance 0.52 to 0.54, 248 iterations), and the 4x net's own Season 15
   rounds too (KL about 0.004, explained variance 0.41 rising to 0.50). The 16x runs differ only in width and in
   the half-size minibatch, which doubles the optimizer's steps an iteration.
-- Leading explanation, not yet tested: the steps are too large for the wider net. A transformer twice as wide
-  usually wants about half the rate, and the minibatch doubles the steps, so the match for the 4x recipe is about
-  1.25e-5 at minibatch 2048. The proposed test: the copy at 1.25e-5 for 120 iterations (5 hours), snapshots
-  raced at 30, 60, 90 and 120.
+- Leading explanation: the steps are too large for the wider net. A transformer twice as wide usually wants about
+  half the rate, and the minibatch doubles the steps, so the match for the 4x recipe is about 1.25e-5 at minibatch
+  2048. Tested next (big16d, below): it holds.
 - Runs kept on the Mac: `runs/s15/big16`, `big16b`, `big16c` (snapshots every 10 iterations), the copy
   `runs/s15/grow/student.pt` and its data `runs/s15/grow/data`.
+
+### At a quarter of the rate it holds, and after 48 hours the 16x net is the best Season 15 net (big16d)
+
+2026-12-23 10:36 AM to 12-25 10:55 AM on the Mac mini: the copy, lr 1.25e-5 annealed over 48 hours, seed 25, the
+copy and the 4x net in the league from the start (`RUN16=big16d LR=1.25e-5 SEED=25 POOL_SEED=...`), 1,046
+iterations. Snapshots raced in the cloud against the 4x net at 120 hours (a − 4.5; negative: the 16x net is better):
+
+| Iteration | 30 | 60 | 90 | 110 | 300 | 500 | 750 | 1,046 (end, 2,000 lobbies on the Mac) |
+|---|---|---|---|---|---|---|---|---|
+| a − 4.5 | +0.08 ± 0.13 | −0.01 ± 0.09 | +0.03 ± 0.13 | −0.05 ± 0.09 | −0.07 ± 0.11 | −0.05 ± 0.09 | −0.08 ± 0.08 | **−0.09 ± 0.04** |
+
+- The slide is gone: the KL of an update stayed at 0.001 (0.000 at the end of the anneal), the critic's explained
+  variance at 0.50 to 0.55, the policy's entropy at 0.50 to 0.53, Tier on turn 7 on the fast ladder at 3.4 to 3.5,
+  over the whole run. So the step size was the cause.
+- The last net beats its start (the copy) by 0.13 ± 0.04 (4.37 against 4.63, 2,000 lobbies) and the 4x net by
+  0.09 ± 0.04 (4.41 against 4.59): **`runs/s15/big16d/latest.pt` is the best Season 15 net.** For comparison the 4x
+  net gained 0.21 over its last 48 hours, so the 16x net is still learning slowly at this rate.
+- Fast ladder (saturated on 37.2): its median board on turns 16+ is 2,639 (the 4x net's 2,415); last boards 48%
+  Mechs, then Dragons and none at 16% each, Pirates 12%. The same style, played slightly better.
+- Round 2 (`big16e`, James 2026-12-24: more 16x rounds until the engine work needs the Mac) started by itself at
+  10:56 AM on 12-25 from this net, same rate and flags, seed 26, this net and the 4x net as league seeds
+  (`grow_s15.sh` with `INIT16`, `WAIT_FOR`, `YIELD_TO`/`YIELD_DONE`; it would have waited for the engine run had
+  that been queued). Raw: `summary_grow_big16d.txt`, `rate_big16d.txt`.
+
