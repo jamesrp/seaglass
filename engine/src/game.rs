@@ -478,6 +478,31 @@ impl Match {
             .insert("reseeded".to_string(), self.records.len().to_string());
     }
 
+    /// Change Solo player `p`'s Tavern by hand, with the card pool and the RNG they draw from. Not a
+    /// move of the game: for training scaffolds and analysis
+    /// ([`crate::lobby_game::LobbyGame::hand_over`]).
+    ///
+    /// The replay does not record it, so the match's replay does not re-simulate past this point:
+    /// the header is labelled `edited` to say so.
+    pub fn edit_player<R>(
+        &mut self,
+        p: usize,
+        f: impl FnOnce(&mut TavernState, &mut CardPool, &mut Rng) -> R,
+    ) -> R {
+        self.check_player(p);
+        assert!(!self.is_duos(), "edit_player is Solo only");
+        self.header
+            .meta
+            .entry("edited".to_string())
+            .or_insert_with(|| self.records.len().to_string());
+        let s = self.slot(p);
+        f(
+            &mut self.players[p],
+            &mut self.pools[s],
+            &mut self.rngs[s],
+        )
+    }
+
     /// What the players know about each other ([`Self::set_pairs`]).
     pub fn lobby(&self) -> &Lobby {
         &self.lobby

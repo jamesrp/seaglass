@@ -425,6 +425,35 @@ pub fn simulate_growth_turns_with_hold(
     gauntlet_battles: u32,
     seed: u64,
 ) -> RolloutResult {
+    simulate_growth_turns_observed(
+        core_units,
+        held_unit,
+        pool_model,
+        deity,
+        rollout_turns,
+        max_apm_actions,
+        probe_mode,
+        gauntlet_battles,
+        seed,
+        &mut |_, _| {},
+    )
+}
+
+/// [`simulate_growth_turns_with_hold`], calling `on_turn_end(t, state)` as each turn `t` (`1..=K`)
+/// ends, before its combat (`build_boards`).
+#[allow(clippy::too_many_arguments)]
+pub fn simulate_growth_turns_observed(
+    core_units: &[Unit],
+    held_unit: Option<(&Unit, u32)>,
+    pool_model: &PoolModel,
+    deity: DeityKind,
+    rollout_turns: u32,
+    max_apm_actions: usize,
+    probe_mode: ProbeMode,
+    gauntlet_battles: u32,
+    seed: u64,
+    on_turn_end: &mut dyn FnMut(u32, &TavernState),
+) -> RolloutResult {
     let mut board: Vec<Unit> = Vec::with_capacity(core_units.len());
     let mut hand_core: Vec<Unit> = Vec::new();
     for u in core_units {
@@ -788,6 +817,8 @@ pub fn simulate_growth_turns_with_hold(
         let v_after_eot = board_and_aura_value(&state, core_len);
         let eot_growth = (v_after_eot - v_before_eot).max(0.0);
         total_eot_growth += eot_growth;
+
+        on_turn_end(t, &state);
 
         // Pad any board with < 7 units up to `7 - hand_combat_summon_slots(&state.hand)` so
         // `combat_copies_from_hand` minions (`Flighty Scout`) always keep their Start-of-Combat

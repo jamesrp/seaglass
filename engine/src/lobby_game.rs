@@ -21,9 +21,13 @@
 
 use std::collections::BTreeMap;
 
+use crate::cards;
+use crate::combat::MAX_BOARD_SIZE;
 use crate::game::{CombatResult, Match, MatchSetup, PlayerSetup, PoolMode};
 use crate::heroes;
-use crate::model::{BattleOutcome, DeityKind, Tribe, Unit, LOBBY_TRIBES};
+use crate::model::{
+    BattleOutcome, CardId, DeityKind, PlayerAuras, Tribe, Unit, LOBBY_TRIBES,
+};
 use crate::replay::pb;
 use crate::rng::Rng;
 use crate::tavern::{TavernAction, TavernState};
@@ -32,6 +36,8 @@ use crate::tavern::{TavernAction, TavernState};
 const PAIRING_SALT: u64 = 0x5EA6_1A55_0B0B_0001;
 const HERO_SALT: u64 = 0x5EA6_1A55_0B0B_0002;
 const TRIBE_SALT: u64 = 0x5EA6_1A55_0B0B_0003;
+/// The most cards a hand holds (`docs/tavern.md` §3).
+const MAX_HAND_SIZE: usize = 10;
 /// The most actions [`LobbyGame::force_end`] takes to close a player's phase.
 const MAX_FORCED_ACTIONS: usize = 64;
 /// Each turn's Recruit-phase timer, in seconds, from turn 1; later turns use the last entry.
@@ -463,6 +469,119 @@ impl LobbyGame {
     pub fn reseed(&mut self, seed: u64) {
         self.rng = Rng::new(seed ^ PAIRING_SALT);
         self.game.reseed(seed);
+    }
+
+    // -- Warbands set by hand (`docs/lobby_game.md` §7) -------------------------------------------
+
+    /// Solo player `p` can have their Tavern set by hand now: they are in the game, and it is a turn.
+    fn check_editable(&self, p: usize) -> Result<(), String> {
+        if self.config.duos {
+            return Err("a warband is set by hand in Solo only".to_string());
+        }
+        if p >= self.config.players {
+            return Err(format!(
+                "player {p} does not exist (the lobby has {} players)",
+                self.config.players
+            ));
+        }
+        if self.phase != Phase::Turn || self.turn == 0 {
+            return Err("a warband is set by hand during a turn".to_string());
+        }
+        if !self.alive[p] {
+            return Err(format!("player {p} is out"));
+        }
+        Ok(())
+    }
+
+    /// Give Solo player `p` another warband at the start of their turn: the minions `board` and
+    /// `hand` (card, Golden), fresh from the card pool, in place of every card they hold, which go
+    /// back to it, and Tavern Tier `tier` with a shop of that Tier. Their hero, Health, Gold and
+    /// counters stay. Not a rule of the game: a training scaffold, which starts a player from a
+    /// position they would not have reached.
+    ///
+    /// The cards are taken from the shared pool as far as it has copies left. The lobby's replay
+    /// does not re-simulate past it ([`Match::edit_player`]).
+    pub fn hand_over(
+        &mut self,
+        p: usize,
+        board: &[(CardId, bool)],
+        hand: &[(CardId, bool)],
+        tier: u32,
+    ) -> Result<(), String> {
+        self.check_editable(p)?;
+        if self.done[p] {
+            return Err(format!("player {p} is done with this phase"));
+        }
+        if board.len() > MAX_BOARD_SIZE || hand.len() > MAX_HAND_SIZE {
+            return Err(format!(
+                "a warband has at most {MAX_BOARD_SIZE} minions and {MAX_HAND_SIZE} cards in hand"
+            ));
+        }
+        if !(1..=6).contains(&tier) {
+            return Err(format!("a Tavern Tier is 1..=6, got {tier}"));
+        }
+        let catalog = cards::catalog_for(&self.game.header().catalog)?;
+        let units = |cards: &[(CardId, bool)]| -> Result<Vec<Unit>, String> {
+            cards
+                .iter()
+                .map(|&(id, golden)| {
+                    let template = catalog
+                        .iter()
+                        .find(|t| t.card_id == id)
+                        .ok_or_else(|| format!("no minion {id} in this lobby's catalog"))?;
+                    let mut unit = template.instantiate();
+                    if golden {
+                        // Golden as a Triple makes it: three copies of the pool.
+                        unit.make_golden();
+                        if !unit.intrinsic_golden {
+                            unit.golden_from_effect = false;
+                        }
+                    }
+                    Ok(unit)
+                })
+                .collect()
+        };
+        let (board, hand) = (units(board)?, units(hand)?);
+        self.game.edit_player(p, |state, pool, rng| {
+            for old in state.board.drain(..).chain(state.hand.drain(..)) {
+                pool.return_unit(&old);
+            }
+            for new in board.iter().chain(&hand) {
+                pool.take_unit(new);
+            }
+            state.board = board;
+            state.hand = hand;
+            state.tavern_tier = tier;
+            state.upgrade_cost = state.base_upgrade_price();
+            state.sync_all_auras();
+            state.refresh_shop_free(pool, rng);
+        });
+        self.summarize();
+        Ok(())
+    }
+
+    /// Solo player `p` fights this turn's combat with the warband of `tavern`: its board, hand,
+    /// Tavern Tier and counters ([`crate::model::PlayerAuras`]) in place of their own. Their hero,
+    /// Health, Deity and trinkets stay. Not a rule of the game: for analysis that asks how a
+    /// warband played elsewhere would have done in this lobby. The shared card pool is not touched,
+    /// and the lobby's replay does not re-simulate past it ([`Match::edit_player`]).
+    pub fn set_warband(&mut self, p: usize, tavern: &TavernState) -> Result<(), String> {
+        self.check_editable(p)?;
+        self.game.edit_player(p, |state, _, _| {
+            let own = std::mem::take(&mut state.auras);
+            state.board = tavern.board.clone();
+            state.hand = tavern.hand.clone();
+            state.tavern_tier = tavern.tavern_tier;
+            state.auras = PlayerAuras {
+                hero: own.hero,
+                hero_health: own.hero_health,
+                hero_power_id: own.hero_power_id,
+                deity: own.deity,
+                trinkets: own.trinkets,
+                ..tavern.auras.clone()
+            };
+        });
+        Ok(())
     }
 
     // -- Phases -----------------------------------------------------------------------------------
@@ -1081,6 +1200,106 @@ mod tests {
         game.end_phase().unwrap();
         assert!((0..4).all(|p| game.player(p).auras.hero.is_some()));
         assert_eq!(game.phase(), Phase::Turn);
+    }
+
+    /// A lobby on turn `turn`, its shopping open; every player has passed until then.
+    fn on_turn(turn: u32) -> LobbyGame {
+        let mut game = LobbyGame::new(LobbyConfig {
+            heroes: false,
+            trinkets: false,
+            dark_gifts: false,
+            flat_damage_cap: Some(1),
+            seed: 11,
+            ..LobbyConfig::default()
+        })
+        .unwrap();
+        while game.turn() < turn {
+            if game.turn() > 0 {
+                game.end_phase().unwrap();
+            }
+            game.begin_phase().unwrap();
+        }
+        game
+    }
+
+    /// Two minions the lobby offers, for a warband given by hand: `(card, Golden)`.
+    fn a_core(game: &LobbyGame) -> Vec<(CardId, bool)> {
+        let ids = game.game().pool(0).card_ids();
+        vec![(ids[0], true), (ids[1], false)]
+    }
+
+    #[test]
+    fn a_warband_handed_over_comes_from_the_pool_and_the_player_plays_on_with_it() {
+        let mut game = on_turn(5);
+        let core = a_core(&game);
+        let left = |g: &LobbyGame, id: CardId| g.game().pool(0).remaining_copies(id);
+        let on_shelves = |g: &LobbyGame, id: CardId| {
+            (0..8)
+                .flat_map(|p| g.player(p).shop.iter())
+                .filter(|u| u.card_id == id)
+                .count() as u32
+        };
+        let before: Vec<u32> = core
+            .iter()
+            .map(|&(id, _)| left(&game, id) + on_shelves(&game, id))
+            .collect();
+        let (health, gold) = (game.player(3).health, game.player(3).gold);
+        game.hand_over(3, &core, &core[1..], 6).unwrap();
+        let state = game.player(3);
+        let held: Vec<(CardId, bool)> = state.board.iter().map(|u| (u.card_id, u.is_golden)).collect();
+        assert_eq!(held, core);
+        assert_eq!(state.hand.len(), 1);
+        assert_eq!((state.tavern_tier, state.upgrade_price()), (6, 0));
+        assert_eq!((state.health, state.gold), (health, gold));
+        let minions = state.shop.iter().filter(|u| !u.is_spell).count();
+        assert_eq!(minions, crate::tavern::shop_capacity(6));
+        // Three copies for the Golden one, and one each on the board and in the hand for the other.
+        let after: Vec<u32> = core
+            .iter()
+            .map(|&(id, _)| left(&game, id) + on_shelves(&game, id))
+            .collect();
+        assert_eq!(after, vec![before[0] - 3, before[1] - 2]);
+        // The leaderboard shows the new Tier, and the turn goes on.
+        assert!(game.context(0).opponents.iter().any(|o| o.player == 3 && o.tier == 6));
+        game.end_phase().unwrap();
+        game.begin_phase().unwrap();
+        assert!(game.game().header().meta.contains_key("edited"));
+    }
+
+    #[test]
+    fn a_warband_set_for_a_combat_fights_it() {
+        let mut game = on_turn(5);
+        let mut other = TavernState::new();
+        other.board = vec![Unit::new("Giant", 500, 500); 7];
+        other.tavern_tier = 6;
+        other.auras.undead_bonus_attack = 9;
+        let health = game.player(2).health;
+        game.set_warband(2, &other).unwrap();
+        assert_eq!(game.player(2).auras.undead_bonus_attack, 9);
+        assert_eq!(game.player(2).auras.hero_health, Some(health));
+        let (pairs, ghost) = (game.pairs().0.to_vec(), game.pairs().1);
+        assert_eq!(ghost, None);
+        let &(a, b) = pairs.iter().find(|&&(a, b)| a == 2 || b == 2).unwrap();
+        let foe = if a == 2 { b } else { a };
+        let foe_health = game.unit_health(foe);
+        game.end_phase().unwrap();
+        assert_eq!(game.player(2).health, health);
+        assert!(game.unit_health(foe) < foe_health);
+    }
+
+    #[test]
+    fn a_warband_is_not_set_out_of_turn_or_from_unknown_cards() {
+        let mut game = on_turn(3);
+        let core = a_core(&game);
+        assert!(game.hand_over(8, &core, &[], 6).is_err());
+        assert!(game.hand_over(0, &core, &[], 7).is_err());
+        assert!(game.hand_over(0, &[(u32::MAX, false)], &[], 6).is_err());
+        assert!(game.hand_over(0, &[core[0]; 8], &[], 6).is_err());
+        game.force_end(0).unwrap();
+        assert!(game.hand_over(0, &core, &[], 6).is_err());
+        let fresh = LobbyGame::new(LobbyConfig::default()).unwrap();
+        assert!(fresh.clone().hand_over(0, &core, &[], 6).is_err());
+        assert!(fresh.clone().set_warband(0, &TavernState::new()).is_err());
     }
 
     #[test]

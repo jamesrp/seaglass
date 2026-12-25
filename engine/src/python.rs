@@ -1183,6 +1183,26 @@ impl PyTavernGame {
         Ok(Self { state, pool, rng })
     }
 
+    /// A game that goes on from a saved Tavern (`TavernState` as YAML: `save_state`, or
+    /// `build_boards`), with a full card pool of `catalog`.
+    #[staticmethod]
+    #[pyo3(signature = (text, seed=0, catalog="full"))]
+    fn from_state(text: &str, seed: u64, catalog: &str) -> PyResult<Self> {
+        let state: TavernState = serde_yaml::from_str(text)
+            .map_err(|e| PyValueError::new_err(format!("not a saved Tavern: {e}")))?;
+        let templates = cards::catalog_for(catalog).map_err(PyValueError::new_err)?;
+        Ok(Self {
+            state,
+            pool: CardPool::new(templates),
+            rng: Rng::new(seed),
+        })
+    }
+
+    /// The player's Tavern as YAML, for `from_state`. The card pool and the RNG are not in it.
+    fn save_state(&self) -> PyResult<String> {
+        serde_yaml::to_string(&self.state).map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
     fn state(&self) -> PyTavernObservation {
         PyTavernObservation::from(&self.state)
     }

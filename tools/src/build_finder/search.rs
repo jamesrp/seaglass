@@ -1031,6 +1031,7 @@ pub fn run_search(pool_model: &PoolModel, cfg: &FinderConfig) -> Result<FinderRe
                 flex_slots,
                 ramp_in_hold: f.ramp_in_hold.clone(),
                 ramp_in_lock_turn: f.ramp_in_lock_turn,
+                core: f.key.clone(),
                 units,
                 hand_units,
                 tournament_win_rate: tourney_wr,

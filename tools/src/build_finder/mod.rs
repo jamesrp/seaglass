@@ -222,6 +222,9 @@ pub struct DiscoveredBuild {
     pub ramp_in_hold: Option<String>,
     #[serde(default)]
     pub ramp_in_lock_turn: u32,
+    /// The core warband the rollout starts from, as card ids (the held 7th and hand minions included).
+    #[serde(default)]
+    pub core: Vec<CardId>,
     pub units: Vec<BuildUnitSummary>,
     /// Core hand-resident minions (`Flighty Scout`, `Bream Counter`) and/or held Tavern spells
     /// (`Bloodfin Scholar`) remaining in hand entering combat.

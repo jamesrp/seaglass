@@ -363,6 +363,32 @@ impl PyLobbyGame {
         self.inner.reseed(seed);
     }
 
+    /// Give Solo player `p` another warband at the start of their turn: the minions `board` and
+    /// `hand`, each `(card_id, golden)`, fresh from the card pool, in place of every card they hold,
+    /// and Tavern Tier `tier` with a shop of that Tier. Their hero, Health, Gold and counters stay.
+    /// Not a rule of the game: a training scaffold (`engine/docs/lobby_game.md` §7).
+    #[pyo3(signature = (p, board, hand=Vec::new(), tier=6))]
+    fn hand_over(
+        &mut self,
+        p: usize,
+        board: Vec<(u32, bool)>,
+        hand: Vec<(u32, bool)>,
+        tier: u32,
+    ) -> PyResult<()> {
+        self.inner
+            .hand_over(p, &board, &hand, tier)
+            .map_err(PyValueError::new_err)
+    }
+
+    /// Solo player `p` fights this turn's combat with the warband of `tavern`: its board, hand,
+    /// Tavern Tier and counters in place of their own. Their hero, Health, Deity and trinkets stay.
+    /// Not a rule of the game: for analysis (`engine/docs/lobby_game.md` §7).
+    fn set_warband(&mut self, p: usize, tavern: &PyTavernGame) -> PyResult<()> {
+        self.inner
+            .set_warband(p, &tavern.state)
+            .map_err(PyValueError::new_err)
+    }
+
     /// Build an imperfect-information `TavernGame` for player `p` (Solo or Duos) using only legal
     /// player/team/public observations, a belief-adjusted `CardPool`, and caller-supplied `seed`.
     #[pyo3(signature = (p, seed=0, extra_units=None))]
