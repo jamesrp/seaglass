@@ -11,8 +11,8 @@ actions grew by appending, so a checkpoint's weights are mapped by name and the 
   rows, a new hero at the old heroes' mean: its static features (tags and text) tell it apart.
 - `card_in`: the static features' tag columns by tag name and occurrence (Patch 37.2 inserted new
   hook and flag tags among them); a new tag's column starts at 0. The text columns are unchanged.
-- `player_in`, `num_in`: the appended inputs (the Timewarp block, the Resilient flag) get zero
-  columns, so they change nothing until trained.
+- `player_in`, `num_in`: the appended inputs (the Timewarp block, the late counters, the Resilient
+  flag) get zero columns, so they change nothing until trained.
 - `zone_embed`: rows by zone name; a new zone starts as a copy of an old one (`NEW_ZONES`: the
   Timewarp options look like shop minions).
 - `type_embed`: rows by action kind; a new kind starts as a copy of an old one (`NEW_KINDS`: buying

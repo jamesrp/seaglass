@@ -51,6 +51,8 @@ struct Layout {
     timewarp_option_offset: usize,
     timewarp_offset: usize,
     timewarp_dim: usize,
+    late_counters_offset: usize,
+    late_counters_dim: usize,
     hero_offset: usize,
     teammate_offset: usize,
     opponent_board_offset: usize,
@@ -118,6 +120,8 @@ impl Layout {
             timewarp_option_offset: g("TIMEWARP_OPTION_OFFSET")?,
             timewarp_offset: g("TIMEWARP_OFFSET")?,
             timewarp_dim: g("TIMEWARP_DIM")?,
+            late_counters_offset: g("LATE_COUNTERS_OFFSET")?,
+            late_counters_dim: g("LATE_COUNTERS_DIM")?,
             hero_offset: g("HERO_OFFSET")?,
             teammate_offset: g("TEAMMATE_OFFSET")?,
             opponent_board_offset: g("OPPONENT_BOARD_OFFSET")?,
@@ -236,10 +240,16 @@ impl Layout {
             l.counters_offset + l.counters_dim,
         )?;
         expect("TIMEWARP_DIM", l.timewarp_dim, 6 + l.max_timewarp_options)?;
+        // The late counters (Patch 37.2), one feature each.
+        expect(
+            "LATE_COUNTERS_OFFSET",
+            l.late_counters_offset,
+            l.timewarp_offset + l.timewarp_dim,
+        )?;
         expect(
             "PLAYER_DIM",
             l.player_dim,
-            l.timewarp_offset + l.timewarp_dim,
+            l.late_counters_offset + l.late_counters_dim,
         )?;
         if l.counters_dim < 4 {
             return Err(bad("COUNTERS_DIM is below 4".into()));
@@ -335,6 +345,7 @@ struct View<'a> {
     hand: &'a [PyUnit],
     shop: &'a [PyUnit],
     player_counters: &'a [i32],
+    late_counters: &'a [i32],
     card_counters: &'a [(u32, i32, i32)],
     effects: &'a [(u32, u32, bool)],
 }
@@ -390,6 +401,7 @@ macro_rules! view_of {
             hand: &$o.hand,
             shop: &$o.shop,
             player_counters: &$o.player_counters,
+            late_counters: &$o.late_counters,
             card_counters: &$o.card_counters,
             effects: &$o.effects,
         }
@@ -642,6 +654,7 @@ impl PyEncoder {
         o.player[l.phase_offset] = flag(arranging) as f32;
         self.encode_counters(obs, &mut o)?;
         self.encode_timewarp(obs, &mut o);
+        self.encode_late_counters(obs, &mut o)?;
         Ok(o)
     }
 
@@ -750,6 +763,22 @@ impl PyEncoder {
         {
             self.put_unit(o, l.timewarp_option_offset + i, u);
         }
+    }
+
+    /// `features._encode_late_counters`.
+    fn encode_late_counters(&self, obs: &View, o: &mut Out) -> PyResult<()> {
+        let l = &self.layout;
+        if obs.late_counters.len() != l.late_counters_dim {
+            return Err(PyValueError::new_err(format!(
+                "the observation has {} late counters, the layout expects {}",
+                obs.late_counters.len(),
+                l.late_counters_dim
+            )));
+        }
+        for (i, &v) in obs.late_counters.iter().enumerate() {
+            o.player[l.late_counters_offset + i] = symlog(v as i64) as f32;
+        }
+        Ok(())
     }
 
     /// `features._encode_lobby`.

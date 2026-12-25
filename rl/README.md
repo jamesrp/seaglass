@@ -279,7 +279,7 @@ Each log line adds the decisions searched (`searched`), how far the search's pol
 
 `encode_observation(obs, context=None)` returns `(player_vec, slot_card_ids, slot_num_feats)`:
 
-- **`player_vec`** (`PLAYER_DIM` = 203):
+- **`player_vec`** (`PLAYER_DIM` = 212):
   - The player's Tavern: 33 features (`TAVERN_PLAYER_DIM`), described in the sections below.
   - The lobby (`LOBBY_DIM` 20, all 0 without a `context`): units, units alive, Health rank, whether the next opponent is a ghost, the next opponent's Health, Armor and Tier, this turn's damage cap (capped, cap / 15), and the lobby's 5 minion types (a multi-hot of the 10).
   - 7 opponents × 10 features (`OPPONENT_DIM`): present, alive, Health, Armor, Tier, win streak, is next, is last, whether this player has seen their board, and how many turns ago. The next opponent comes first (in Duos, the opposing player in this seat, then their teammate), then the rest by Health.
@@ -287,6 +287,7 @@ Each log line adds the decisions searched (`searched`), how far the search's pol
   - Whether the player is in the positioning step (`PHASE_OFFSET`).
   - The player's game-long counters (`COUNTERS_OFFSET`, 57): `TavernObservation.player_counters` in `seaglass.player_counter_names()` order (the scaling buffs: Blood Gems, Tavern spell power, Undead Attack, the Tavern buffs per minion type; the tallies card text reads; the deity; the last combat's result), then both Hero Powers' counters and stacks. All are sign-preserving log-scaled (`symlog`).
   - The Timewarped Tavern (`TIMEWARP_OFFSET`, `TIMEWARP_DIM` 11): enabled, a visit is open, it is the Major one, Chronum `/ 5`, whether a minion was bought this visit, the queued offers `/ 2`, and the 5 option costs `/ 3`.
+  - The late counters (`LATE_COUNTERS_OFFSET`, 9), appended last: `TavernObservation.late_counters` in `seaglass.late_counter_names()` order (the Beast bonus and the Tier 3 and below Tavern buff, Attack then Health; the Hero's damage taken; this turn's Tavern spells cast and minions bought; Battlecry discounts; bonus Chronum), `symlog`. These are the counters Patch 37.2 added, kept apart from `player_counters` so that networks sized by that list still load. `checkpoint.load` gives a transformer saved without them (`player_dim` 203) zero columns for them.
 - **106 card slots** (`NUM_SLOTS`), each a card id (embedded) plus `SLOT_NUM_DIM` = 100 numeric features. After the keywords, Dark Gifts and trinket types come the minion types the card counts as (`TRIBES_OFFSET`, a multi-hot of the 11 single types), its counter (`COUNTER_OFFSET`), and 16 more (`UNIT_EXTRA_OFFSET`): Stealth, a spell's price and Health cost, unplayable and turns locked, stacks, charges, Avenge progress, permanent stats and Blood Gems gained, Deathrattles given, Attack/Health above base, activated this turn, Resilient. The slots are:
   - The player's Tavern: board 7, hand 10, shop 7, Discover 4, waiting 3, trinkets 2, trinket offers 4 (`TAVERN_SLOTS` = 37).
   - The hero and the offered heroes (`HERO_OFFSET`, 1 + 4). Hero ids are appended to the card vocabulary.
