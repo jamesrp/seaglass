@@ -121,8 +121,12 @@ def test_recorded_trajectories_hold_no_auto_moves() -> None:
 
 def test_auto_moves_are_marked_in_a_kept_replay(tmp_path) -> None:
     opts = PlayOptions(auto_position=PositionSpec(library=SMALL), turn_stats=True, keep_replays=True, allow_reposition=False)
-    (res, *_) = _play(opts)
-    counted = sum(t.actions.get("auto_position", 0) for stats in res.turn_stats for t in stats)
+    games = _play(opts)
+    # The untrained network's boards are small, and one game may need no move: the game with the most.
+    counted, res = max(
+        ((sum(t.actions.get("auto_position", 0) for stats in r.turn_stats for t in stats), r) for r in games),
+        key=lambda x: x[0],
+    )
     assert counted > 0
     path = tmp_path / "auto.replay.pb"
     res.save_replay(path)

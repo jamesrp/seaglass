@@ -327,7 +327,7 @@ def test_play_games_batches_the_searching_seats() -> None:
     opts = PlayOptions(search=SearchSpec(top_m=3, sims=4, max_line=6), search_controllers=("learner",))
     counts = {}
     for name, size in (("all", 3), ("one at a time", 1)):
-        model = _model(5)
+        model = _model(7)
         n = [0]
         real = model.forward
         model.forward = lambda *a, _real=real, _n=n, **k: (_n.__setitem__(0, _n[0] + 1), _real(*a, **k))[1]
