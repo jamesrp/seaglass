@@ -75,7 +75,9 @@ An engine from turn 8 wins from its first fight on. One from turn 10 loses its f
 
 ## What Comes Next
 
-The learner plays from turn 8 with an engine on most of its seats (`train_lobby --late-from 8 --early-net ... --engine-cores ... --engine-turn 8-10`, `rl/scripts/s15/engine_s15.sh`). The gate, fixed before the run, is on builds the training never showed:
+The learner plays from turn 8 with an engine on most of its seats (`train_lobby --late-from 8 --early-net ... --engine-cores ... --engine-turn 8-10`, `rl/scripts/s15/engine_s15.sh`). It trains on 34 cores (`rl/seaglass_rl/data/engine_cores/train.json`): the rest of the published table, the published golden table, and five smaller searches of the finder on random five-type lobbies. None shares more than half of its cards with a build of the test (`rl/scripts/review/engine_cores.py`).
+
+The gate, fixed before the run, is on builds the training never showed, ranks 1 to 10 of the table above:
 
 - from turn 8, place 2.75 or better, half of the way from the untrained net to the planner;
 - from turn 10, place 4.13 or better, so that an engine in the net's hands is worth at least its own board.
