@@ -43,6 +43,8 @@ every turn before T for the learner's seats, and the learner plays, and learns, 
 The run's network is the two as one player (`PhaseNets`): that is what plays, is rated and is saved.
 A board school teaches a network to give up its early board for a late one; here the early board is
 not the learner's to give up.
+`--engine-cores FILE` is "engine starts" (`engine_starts.py`): as a late turn starts, a learner seat is
+given a finished warband from the file in place of its own, and plays and learns from it.
 
 The run directory holds `args.json`, `log.jsonl` (one line per iteration), `latest.pt`,
 `snapshots/iter_XXXXX.pt` and `evals/iter_XXXXX.json` (the full ladder results).
@@ -55,13 +57,14 @@ import json
 import random
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
 
-from . import checkpoint, explore, phases
+from . import checkpoint, engine_starts, explore, phases
 from .behavior import behavior_stats, format_behavior
 from .curriculum import CURVES, TypeMix, draw_types, parse_curve, parse_type_mix
 from .device import (
@@ -74,6 +77,7 @@ from .device import (
     pick_amp,
     pick_device,
 )
+from .engine_starts import EngineStarts
 from . import ladder
 from .evaluate import evaluate, format_result
 from .model import BattlegroundsMLP
@@ -234,6 +238,28 @@ def build_parser() -> argparse.ArgumentParser:
         "network itself with no --init. The run's network is the two as one player (`phases.py`)",
     )
     p.add_argument("--early-net", default=None, help="with --late-from: the checkpoint that plays the turns before it")
+    p.add_argument(
+        "--engine-cores",
+        default=None,
+        metavar="FILE",
+        help="engine starts (engine_starts.py): a learner seat of a training game is given a warband of this JSON "
+        "file (as `scripts/review/prize.py cores` writes it) as a turn starts, one whose minion types are all in "
+        "the lobby. A scaffold: Solo only, not with --pure",
+    )
+    p.add_argument(
+        "--engine-turn",
+        default=None,
+        metavar="TURN|FIRST-LAST",
+        help="with --engine-cores: the turn a seat is given its core, drawn for each seat from the range "
+        "(default: --late-from)",
+    )
+    p.add_argument(
+        "--engine-share",
+        type=float,
+        default=None,
+        help="with --engine-cores: the chance that a learner unit starts with a core; the others play their own "
+        "warband on (default 1)",
+    )
     p.add_argument(
         "--explore-cards",
         type=float,
@@ -563,6 +589,7 @@ def make_specs(
     type_mix: TypeMix = (),
     buys_share: float = 1.0,
     board_school: tuple[int, int, int | tuple[int | None, ...], float] | None = None,
+    engines: EngineStarts | None = None,
 ) -> list[GameSpec]:
     """The iteration's games: the learner in `learner_units` random units, the league in the rest.
     Each opponent seat is a rule bot from `bots` (uniformly) with chance `p_bot`, or a snapshot from
@@ -575,14 +602,16 @@ def make_specs(
     last of its last turns, flat damage cap, share), that share of the games ends on a turn drawn
     from that range under that cap and is placed by its boards (`GameSpec.final_turn`,
     `GameSpec.damage_cap`). The cap may be several caps, one drawn for each school game, and None
-    among them is the game's own damage."""
+    among them is the game's own damage. With `engines`, learner units are given a core on a late
+    turn (`GameSpec.handovers`, `engine_starts.py`)."""
     specs = []
-    # Their own streams, so the seating is the same with and without a curve, a mix, a buy limit or
-    # a board school.
+    # Their own streams, so the seating is the same with and without a curve, a mix, a buy limit,
+    # a board school or engine starts.
     force_rng = random.Random(seed * 31 + 7)
     type_rng = random.Random(seed * 37 + 11)
     buys_rng = random.Random(seed * 41 + 13)
     board_rng = random.Random(seed * 43 + 17)
+    engine_rng = random.Random(seed * 47 + 19)
     for g in range(games):
         controllers = []
         everyone = not opponents and (p_bot <= 0 or not bots)
@@ -617,6 +646,8 @@ def make_specs(
                 damage_cap=cap,
             )
         )
+        if engines is not None:
+            specs[-1] = replace(specs[-1], handovers=engines.handovers(config, specs[-1], engine_rng))
     return specs
 
 
@@ -643,6 +674,27 @@ def board_school(args: argparse.Namespace) -> tuple[int, int, tuple[int | None, 
     except ValueError:
         raise SystemExit(f"--school-boards: not a turn or a range of turns: {text!r} (16, or 12-16)")
     return (*turns, board_caps(args.school_boards_cap), args.school_boards_share)
+
+
+def engine_starts_of(args: argparse.Namespace) -> EngineStarts | None:
+    """`--engine-cores` with its turns (a turn, or `first-last`; default `--late-from`) and share, as
+    `make_specs` takes them."""
+    path = getattr(args, "engine_cores", None)
+    if path is None:
+        return None
+    text = args.engine_turn if args.engine_turn is not None else args.late_from
+    if text is None:
+        raise SystemExit("--engine-cores needs the turn of the cores: --engine-turn, or --late-from")
+    try:
+        first, dash, last = str(text).partition("-")
+        turns = (int(first), int(last if dash else first))
+    except ValueError:
+        raise SystemExit(f"--engine-turn: not a turn or a range of turns: {text!r} (10, or 10-12)")
+    try:
+        cores = engine_starts.load_cores(path)
+    except ValueError as e:
+        raise SystemExit(f"--engine-cores: {e}")
+    return EngineStarts(cores, *turns, share=1.0 if args.engine_share is None else args.engine_share)
 
 
 def anneal_frac(args: argparse.Namespace, it: int, start: int, t_start: float) -> float:
@@ -745,6 +797,23 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
             raise SystemExit("--pure learns the whole game from scratch: no --late-from")
         if args.explore_cards > 0:
             raise SystemExit("--explore-cards counts every turn's offers: not with --late-from")
+    if args.engine_cores is None:
+        if args.engine_turn is not None or args.engine_share is not None:
+            raise SystemExit("--engine-turn and --engine-share are for engine starts: they need --engine-cores")
+    else:
+        if config.duos:
+            raise SystemExit("--engine-cores is Solo-only")
+        if args.pure:
+            # The cores are a search's, not the network's own play.
+            raise SystemExit("--pure learns from its own play: no --engine-cores")
+        engines = engine_starts_of(args)  # and a bad core file stops here, before the workers start
+        if not 1 <= engines.first <= engines.last <= config.max_turns:
+            raise SystemExit(
+                f"--engine-turn is the turn of the cores, or the range it is drawn from: 1..{config.max_turns} "
+                "(--max-turns), the first no later than the last"
+            )
+        if not 0.0 < engines.share <= 1.0:
+            raise SystemExit("--engine-share is a chance: above 0, 1 at most")
     return config, learner_units, bots, mix
 
 
@@ -762,6 +831,7 @@ def main(argv: list[str] | None = None) -> None:
     torch.set_num_threads(args.threads)
     rng = random.Random(args.seed)
     config, learner_units, bots, mix = settings(args)
+    engines = engine_starts_of(args)
 
     start = 0
     if args.resume:
@@ -833,6 +903,12 @@ def main(argv: list[str] | None = None) -> None:
         f"{args.games} games/iter, {n_params / 1e6:.2f}M params, device {device}"
         + (f", learning from turn {args.late_from} ({args.early_net} plays to turn {args.late_from - 1})" if args.late_from else "")
         + (
+            f", engine starts ({len(engines.cores)} cores, {engines.share:.0%} of learner units, turn "
+            + (f"{engines.first})" if engines.first == engines.last else f"{engines.first}-{engines.last})")
+            if engines
+            else ""
+        )
+        + (
             f", search {args.search_share:.0%} of decisions (top {args.search_m}, {args.search_sims} sims, coef {args.search_coef})"
             if args.search_share > 0
             else ""
@@ -872,6 +948,7 @@ def main(argv: list[str] | None = None) -> None:
             type_mix=mix,
             buys_share=args.school_buys_share,
             board_school=board_school(args),
+            engines=engines,
         )
         sources: dict[str, Any] = {LEARNER: source}
         used = {c for spec in specs for c in spec.controllers}
@@ -987,6 +1064,8 @@ def main(argv: list[str] | None = None) -> None:
                     row["searched"] = round(share, 4)
             if mix:
                 row["school_games"] = sum(spec.tribes is not None for spec in specs)
+            if engines is not None:
+                row.update(engine_starts.log_row(specs, results, engines.first))
             if args.school_boards is not None:
                 # The school's own reading: the learner's boards as its lobbies end. Under a cap above 1
                 # a seat can be knocked out before the last turn: its board is not one of them.

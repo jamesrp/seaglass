@@ -34,6 +34,7 @@ flowchart LR
 | `probe.py` | The per-turn board probe: the win rate of an end-of-turn board against a frozen library of reference boards from the same turn. |
 | `yardstick.py` | The human yardstick: the win rate of an agent's late boards against a fixed set of human winner boards (`data/human_boards/`). |
 | `curriculum.py` | Training scaffolds: the forced leveling curve of "endgame school" (`train_lobby --force-curve`), the lobbies of fewer minion types of "type school" (`--school-tribes`) and the lobbies placed by their late boards of "board school" (`--school-boards`). |
+| `engine_starts.py` | The "engine starts" scaffold (`train_lobby --engine-cores`): a learner seat is given a finished warband from a file as a late turn starts. |
 | `phases.py` | Two networks as one player: one plays the turns before a given turn, the other the turns from it (`python -m seaglass_rl.phases EARLY.pt LATE.pt --turn 10 --out PHASES.pt`). The result is a checkpoint that `ladder versus` and the ladders play as any other. It measures which turns a school's network wins or loses its places on, and it is the network of a late school run (`train_lobby --late-from`), where the late half alone is trained. |
 | `explore.py` | An exploration bonus for the minions a run has stopped buying (`train_lobby --explore-cards`): a bonus on each such card's Buy and Play logits that the trainer sets from how often the learner buys it, and one learned weight a card that keeps what the purchases were worth. `python -m seaglass_rl.explore show CKPT` lists a checkpoint's cards. |
 | `checkpoint.py` | `save` / `load`. A checkpoint stores the model's config and weights, the optimizer state, and the feature spec it was trained on; loading one with another feature spec fails. |
@@ -183,6 +184,22 @@ A board school network makes its late board in the first nine turns, on minions 
 python -m seaglass_rl.train_lobby --run-dir runs/late --early-net runs/school/f/latest.pt --late-from 10 \
     --no-reposition --max-steps-per-turn 80 --lr 5e-5 --anneal-lr --p-bot 0.15 --force-curve standard \
     --school-boards 12-16 --school-boards-share 0.75
+```
+
+### Engine starts (`--engine-cores`, `engine_starts.py`)
+
+Handed a strong late-game warband, the network plays it far worse than it could. Engine starts train it on those positions: as a late turn starts, a learner seat's warband is replaced by a core from a file, and the seat plays and learns from there (`play.Handover`). It is a scaffold, to be taken away step by step.
+
+- **The core file** is what `scripts/review/prize.py cores` writes. A seat draws uniformly from the cores whose `required` minion types are all in its lobby; when none fits it gets nothing. The first seven cards go on the board and the rest in the hand, none Golden, on Tavern Tier 6. League seats never get one, and a seat that is out by then gets nothing.
+- **`--engine-turn`** is the turn, or a range (`10-12`) that each seat draws from. It defaults to `--late-from`, and without that it has to be given.
+- **`--engine-share`** (default 1) is the chance that a learner unit starts with a core. The others play their own warband on. The seating and the lobbies of a seed are the same with and without engine starts.
+- **The log** has `engine_seats` (learner units that were still in to receive a core), `engine_place` (their mean final place) and `own_place` (that of the learner units with no core that were still in on the first turn of the range).
+- Solo only, and not with `--pure` or `train_search`.
+
+```bash
+python -m seaglass_rl.train_lobby --run-dir runs/engine --early-net runs/school/f/latest.pt --late-from 10 \
+    --engine-cores cores.json --engine-turn 10-12 --engine-share 0.5 \
+    --no-reposition --max-steps-per-turn 80 --lr 5e-5 --anneal-lr --p-bot 0.15
 ```
 
 ### Rating agents (`ladder.py`)
