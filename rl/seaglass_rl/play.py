@@ -336,6 +336,19 @@ class PlayOptions:
     forced_controllers: tuple[str, ...] | None = None
 
 
+@dataclass(frozen=True)
+class Handover:
+    """A warband given to a seat as a turn starts, in place of all it holds (`LobbyGame.hand_over`): a
+    training scaffold that starts a seat from a position it did not reach. Solo only."""
+
+    unit: int
+    turn: int
+    # The minions of the board and of the hand, each `(card_id, golden)`.
+    board: tuple[tuple[int, bool], ...]
+    hand: tuple[tuple[int, bool], ...] = ()
+    tier: int = 6
+
+
 @dataclass
 class GameSpec:
     """One game to play: its seed and each unit's controller."""
@@ -357,6 +370,8 @@ class GameSpec:
     # their boards (`strength.round_robin`), not by Health and Armor. Solo only. None: the game's
     # own end.
     final_turn: int | None = None
+    # The warbands given to seats of this game (Solo only). A unit that is out by then gets nothing.
+    handovers: tuple[Handover, ...] = ()
 
     def config(self, config: LobbyConfig) -> LobbyConfig:
         """`config` with this game's own settings."""
@@ -614,6 +629,8 @@ def play_games(
     board_school = any(spec.final_turn is not None for spec in specs)
     if board_school and config.duos:
         raise ValueError("board school (GameSpec.final_turn) is Solo-only")
+    if config.duos and any(spec.handovers for spec in specs):
+        raise ValueError("handovers (GameSpec.handovers) are Solo-only")
     if opts.aux_strength or board_school:
         from . import strength
     # Board school: game -> player -> (the Tavern, its board, its Tier) as the last turn's shopping ended.
@@ -813,6 +830,10 @@ def play_games(
             break
         for g in live:
             games[g].begin_phase()
+            if games[g].phase == "turn":
+                for h in specs[g].handovers:
+                    if h.turn == games[g].turn and games[g].alive[h.unit]:
+                        games[g].hand_over(h.unit, list(h.board), list(h.hand), h.tier)
             for st in seats[g]:
                 st.steps = 0
                 st.context = None

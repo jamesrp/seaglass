@@ -782,6 +782,11 @@ pub struct PyTavernObservation {
     /// scaling buffs, the per-type Tavern buffs, the tallies cards read, the last combat's result).
     #[pyo3(get)]
     pub player_counters: Vec<i32>,
+    /// The counters Patch 37.2 added, in `late_counter_names()` order, kept apart from
+    /// `player_counters` so that networks sized by that list still load; new counters are
+    /// appended here.
+    #[pyo3(get)]
+    pub late_counters: Vec<i32>,
     /// The "this game" counters card text keeps (`PlayerAuras::card_counters`): `(card id, value,
     /// value)` for each card that keeps one (`Eternal Knight` deaths, `Baller` improvements, ...).
     #[pyo3(get)]
@@ -900,6 +905,7 @@ impl From<&TavernState> for PyTavernObservation {
             timewarp_queued: s.timewarp_offer_queue.len() as u32,
             timewarp_lock_bought: s.timewarp_lock_bought,
             player_counters: player_counters(s),
+            late_counters: late_counters(s),
             card_counters: s
                 .auras
                 .card_counters
@@ -1038,6 +1044,45 @@ fn player_counters(s: &TavernState) -> Vec<i32> {
 #[pyfunction]
 fn player_counter_names() -> Vec<&'static str> {
     PLAYER_COUNTER_NAMES.to_vec()
+}
+
+/// The names of `TavernObservation.late_counters`, in order: the counters Patch 37.2 added, kept
+/// apart from `player_counters` so that networks sized by that list still load. New counters are
+/// appended here.
+const LATE_COUNTER_NAMES: &[&str] = &[
+    "beast_bonus_atk",
+    "beast_bonus_hp",
+    "tavern_t3_below_atk",
+    "tavern_t3_below_hp",
+    "hero_damage_taken",
+    "tavern_spells_cast_this_turn",
+    "minions_bought_this_turn",
+    "next_battlecry_discounts",
+    "bonus_chronum",
+];
+
+/// A player's `late_counters` (`LATE_COUNTER_NAMES` order).
+fn late_counters(s: &TavernState) -> Vec<i32> {
+    let a = &s.auras;
+    let out = vec![
+        a.beast_bonus_atk,
+        a.beast_bonus_hp,
+        a.tavern_t3_below_atk,
+        a.tavern_t3_below_hp,
+        a.hero_damage_taken as i32,
+        a.tavern_spells_cast_this_turn as i32,
+        a.minions_bought_this_turn as i32,
+        a.next_battlecry_discounts as i32,
+        a.bonus_chronum as i32,
+    ];
+    debug_assert_eq!(out.len(), LATE_COUNTER_NAMES.len());
+    out
+}
+
+/// The names of `TavernObservation.late_counters`, in order.
+#[pyfunction]
+fn late_counter_names() -> Vec<&'static str> {
+    LATE_COUNTER_NAMES.to_vec()
 }
 
 /// The effect tags of every card of the vocabulary (`all_card_ids()`) and every hero:
@@ -1181,6 +1226,26 @@ impl PyTavernGame {
             None => state.armor = armor,
         }
         Ok(Self { state, pool, rng })
+    }
+
+    /// A game that goes on from a saved Tavern (`TavernState` as YAML: `save_state`, or
+    /// `build_boards`), with a full card pool of `catalog`.
+    #[staticmethod]
+    #[pyo3(signature = (text, seed=0, catalog="full"))]
+    fn from_state(text: &str, seed: u64, catalog: &str) -> PyResult<Self> {
+        let state: TavernState = serde_yaml::from_str(text)
+            .map_err(|e| PyValueError::new_err(format!("not a saved Tavern: {e}")))?;
+        let templates = cards::catalog_for(catalog).map_err(PyValueError::new_err)?;
+        Ok(Self {
+            state,
+            pool: CardPool::new(templates),
+            rng: Rng::new(seed),
+        })
+    }
+
+    /// The player's Tavern as YAML, for `from_state`. The card pool and the RNG are not in it.
+    fn save_state(&self) -> PyResult<String> {
+        serde_yaml::to_string(&self.state).map_err(|e| PyValueError::new_err(e.to_string()))
     }
 
     fn state(&self) -> PyTavernObservation {
@@ -1808,6 +1873,8 @@ pub struct PyDuosObservation {
     #[pyo3(get)]
     pub player_counters: Vec<i32>,
     #[pyo3(get)]
+    pub late_counters: Vec<i32>,
+    #[pyo3(get)]
     pub card_counters: Vec<(u32, i32, i32)>,
     #[pyo3(get)]
     pub effects: Vec<(u32, u32, bool)>,
@@ -1892,6 +1959,7 @@ impl PyDuosObservation {
             timewarp_queued: own.timewarp_queued,
             timewarp_lock_bought: own.timewarp_lock_bought,
             player_counters: own.player_counters,
+            late_counters: own.late_counters,
             card_counters: own.card_counters,
             effects: own.effects,
         }
@@ -2472,6 +2540,7 @@ pub fn seaglass(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(all_card_ids, m)?)?;
     m.add_function(wrap_pyfunction!(heroes_table, m)?)?;
     m.add_function(wrap_pyfunction!(player_counter_names, m)?)?;
+    m.add_function(wrap_pyfunction!(late_counter_names, m)?)?;
     m.add_function(wrap_pyfunction!(card_tags, m)?)?;
     m.add_function(wrap_pyfunction!(draw_hero_offers, m)?)?;
     m.add_function(wrap_pyfunction!(trinkets_table, m)?)?;

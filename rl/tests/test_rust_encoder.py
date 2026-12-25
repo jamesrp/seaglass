@@ -204,7 +204,8 @@ def test_play_games_is_identical_with_and_without_the_rust_encoder(duos: bool, o
 def test_the_encoder_rejects_a_bad_layout() -> None:
     spec = features.encoder_spec()
     seaglass.Encoder(spec)  # the good one builds
-    for name, delta in [("NUM_SLOTS", 1), ("HERO_OFFSET", -1), ("PLAYER_DIM", 3), ("COUNTERS_DIM", 1)]:
+    deltas = [("NUM_SLOTS", 1), ("HERO_OFFSET", -1), ("PLAYER_DIM", 3), ("COUNTERS_DIM", 1)]
+    for name, delta in [*deltas, ("LATE_COUNTERS_OFFSET", 1), ("LATE_COUNTERS_DIM", 1)]:
         bad = features.encoder_spec()
         bad["layout"][name] += delta
         with pytest.raises(ValueError):

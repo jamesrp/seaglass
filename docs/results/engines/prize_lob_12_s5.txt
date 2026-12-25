@@ -1,0 +1,3 @@
+lobbies | 400 lobbies, builds ranked 1-10 | 88% of lobbies have the types of one | handover turn 12, stall 5
+place 7.48 ± 0.04 | in on the handover turn: 0 seats, place nan ± nan, first nan%, top four nan%
+  place by build: 

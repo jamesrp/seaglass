@@ -274,7 +274,8 @@ def test_train_lobby_runs_an_endgame_school_iteration(tmp_path) -> None:
         ]
     )  # fmt: skip
     (row,) = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
-    assert row["eval"]["tier"]["7"] == 4.0 and "stats" in row["eval"] and "final_types" in row["eval"]
+    # The curve is a floor: a seat may also level ahead of it by itself.
+    assert row["eval"]["tier"]["7"] >= 4.0 and "stats" in row["eval"] and "final_types" in row["eval"]
     _, ckpt = checkpoint.load(run / "latest.pt")
     assert ckpt["args"]["force_curve"] == "standard" and ckpt["args"]["force_share"] == 1.0
     assert ladder.checkpoint_options(str(run / "latest.pt")).forced_curve == curriculum.CURVES["standard"]

@@ -34,6 +34,7 @@ flowchart LR
 | `probe.py` | The per-turn board probe: the win rate of an end-of-turn board against a frozen library of reference boards from the same turn. |
 | `yardstick.py` | The human yardstick: the win rate of an agent's late boards against a fixed set of human winner boards (`data/human_boards/`). |
 | `curriculum.py` | Training scaffolds: the forced leveling curve of "endgame school" (`train_lobby --force-curve`), the lobbies of fewer minion types of "type school" (`--school-tribes`) and the lobbies placed by their late boards of "board school" (`--school-boards`). |
+| `engine_starts.py` | The "engine starts" scaffold (`train_lobby --engine-cores`): a learner seat is given a finished warband from a file as a late turn starts. |
 | `phases.py` | Two networks as one player: one plays the turns before a given turn, the other the turns from it (`python -m seaglass_rl.phases EARLY.pt LATE.pt --turn 10 --out PHASES.pt`). The result is a checkpoint that `ladder versus` and the ladders play as any other. It measures which turns a school's network wins or loses its places on, and it is the network of a late school run (`train_lobby --late-from`), where the late half alone is trained. |
 | `explore.py` | An exploration bonus for the minions a run has stopped buying (`train_lobby --explore-cards`): a bonus on each such card's Buy and Play logits that the trainer sets from how often the learner buys it, and one learned weight a card that keeps what the purchases were worth. `python -m seaglass_rl.explore show CKPT` lists a checkpoint's cards. |
 | `checkpoint.py` | `save` / `load`. A checkpoint stores the model's config and weights, the optimizer state, and the feature spec it was trained on; loading one with another feature spec fails. |
@@ -185,6 +186,22 @@ python -m seaglass_rl.train_lobby --run-dir runs/late --early-net runs/school/f/
     --school-boards 12-16 --school-boards-share 0.75
 ```
 
+### Engine starts (`--engine-cores`, `engine_starts.py`)
+
+Handed a strong late-game warband, the network plays it far worse than it could. Engine starts train it on those positions: as a late turn starts, a learner seat's warband is replaced by a core from a file, and the seat plays and learns from there (`play.Handover`). It is a scaffold, to be taken away step by step.
+
+- **The core file** is what `scripts/review/prize.py cores` writes. A seat draws uniformly from the cores whose `required` minion types are all in its lobby; when none fits it gets nothing. The first seven cards go on the board and the rest in the hand, none Golden, on Tavern Tier 6. League seats never get one, and a seat that is out by then gets nothing.
+- **`--engine-turn`** is the turn, or a range (`10-12`) that each seat draws from. It defaults to `--late-from`, and without that it has to be given.
+- **`--engine-share`** (default 1) is the chance that a learner unit starts with a core. The others play their own warband on. The seating and the lobbies of a seed are the same with and without engine starts.
+- **The log** has `engine_seats` (learner units that were still in to receive a core), `engine_place` (their mean final place) and `own_place` (that of the learner units with no core that were still in on the first turn of the range).
+- Solo only, and not with `--pure` or `train_search`.
+
+```bash
+python -m seaglass_rl.train_lobby --run-dir runs/engine --early-net runs/school/f/latest.pt --late-from 10 \
+    --engine-cores cores.json --engine-turn 10-12 --engine-share 0.5 \
+    --no-reposition --max-steps-per-turn 80 --lr 5e-5 --anneal-lr --p-bot 0.15
+```
+
 ### Rating agents (`ladder.py`)
 
 One command rates any agent (a checkpoint or a bot name) and compares two ratings:
@@ -279,7 +296,7 @@ Each log line adds the decisions searched (`searched`), how far the search's pol
 
 `encode_observation(obs, context=None)` returns `(player_vec, slot_card_ids, slot_num_feats)`:
 
-- **`player_vec`** (`PLAYER_DIM` = 203):
+- **`player_vec`** (`PLAYER_DIM` = 212):
   - The player's Tavern: 33 features (`TAVERN_PLAYER_DIM`), described in the sections below.
   - The lobby (`LOBBY_DIM` 20, all 0 without a `context`): units, units alive, Health rank, whether the next opponent is a ghost, the next opponent's Health, Armor and Tier, this turn's damage cap (capped, cap / 15), and the lobby's 5 minion types (a multi-hot of the 10).
   - 7 opponents × 10 features (`OPPONENT_DIM`): present, alive, Health, Armor, Tier, win streak, is next, is last, whether this player has seen their board, and how many turns ago. The next opponent comes first (in Duos, the opposing player in this seat, then their teammate), then the rest by Health.
@@ -287,6 +304,7 @@ Each log line adds the decisions searched (`searched`), how far the search's pol
   - Whether the player is in the positioning step (`PHASE_OFFSET`).
   - The player's game-long counters (`COUNTERS_OFFSET`, 57): `TavernObservation.player_counters` in `seaglass.player_counter_names()` order (the scaling buffs: Blood Gems, Tavern spell power, Undead Attack, the Tavern buffs per minion type; the tallies card text reads; the deity; the last combat's result), then both Hero Powers' counters and stacks. All are sign-preserving log-scaled (`symlog`).
   - The Timewarped Tavern (`TIMEWARP_OFFSET`, `TIMEWARP_DIM` 11): enabled, a visit is open, it is the Major one, Chronum `/ 5`, whether a minion was bought this visit, the queued offers `/ 2`, and the 5 option costs `/ 3`.
+  - The late counters (`LATE_COUNTERS_OFFSET`, 9), appended last: `TavernObservation.late_counters` in `seaglass.late_counter_names()` order (the Beast bonus and the Tier 3 and below Tavern buff, Attack then Health; the Hero's damage taken; this turn's Tavern spells cast and minions bought; Battlecry discounts; bonus Chronum), `symlog`. These are the counters Patch 37.2 added, kept apart from `player_counters` so that networks sized by that list still load. `checkpoint.load` gives a transformer saved without them (`player_dim` 203) zero columns for them.
 - **106 card slots** (`NUM_SLOTS`), each a card id (embedded) plus `SLOT_NUM_DIM` = 100 numeric features. After the keywords, Dark Gifts and trinket types come the minion types the card counts as (`TRIBES_OFFSET`, a multi-hot of the 11 single types), its counter (`COUNTER_OFFSET`), and 16 more (`UNIT_EXTRA_OFFSET`): Stealth, a spell's price and Health cost, unplayable and turns locked, stacks, charges, Avenge progress, permanent stats and Blood Gems gained, Deathrattles given, Attack/Health above base, activated this turn, Resilient. The slots are:
   - The player's Tavern: board 7, hand 10, shop 7, Discover 4, waiting 3, trinkets 2, trinket offers 4 (`TAVERN_SLOTS` = 37).
   - The hero and the offered heroes (`HERO_OFFSET`, 1 + 4). Hero ids are appended to the card vocabulary.

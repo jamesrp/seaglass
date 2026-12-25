@@ -1,0 +1,652 @@
+[
+ {
+  "rank": 1,
+  "name": "Undead Hybrid Engine (Forsaken Weaver)",
+  "required": [
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   553,
+   611,
+   477,
+   577,
+   611,
+   602
+  ],
+  "hold": 611,
+  "lock_turn": 5,
+  "source": "top_20_builds #12"
+ },
+ {
+  "rank": 2,
+  "name": "Elemental APM / Cycle (Desert Duelist)",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   460,
+   642,
+   460,
+   636,
+   580,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds #13"
+ },
+ {
+  "rank": 3,
+  "name": "Pirate Spell / Magnetic Scaling (Wizened Captain)",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   360,
+   407,
+   559,
+   647,
+   559,
+   539
+  ],
+  "hold": 539,
+  "lock_turn": 3,
+  "source": "top_20_builds #14"
+ },
+ {
+  "rank": 4,
+  "name": "Dragon Hybrid Engine (Fire-forged Evoker)",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   639,
+   639,
+   480,
+   480,
+   445,
+   504
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds #16"
+ },
+ {
+  "rank": 5,
+  "name": "Menagerie End of Turn (Gatekeeper Amalgam)",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   512,
+   558,
+   520,
+   520,
+   553,
+   612,
+   602
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds_golden #7"
+ },
+ {
+  "rank": 6,
+  "name": "Quilboar End of Turn (Earthsong Shaman)",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   619,
+   619,
+   512,
+   637,
+   355,
+   637,
+   551
+  ],
+  "hold": 637,
+  "lock_turn": 3,
+  "source": "top_20_builds_golden #10"
+ },
+ {
+  "rank": 7,
+  "name": "Quilboar Spell / Magnetic Scaling (Sanguine Refiner)",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   462,
+   579,
+   543,
+   579,
+   364,
+   580
+  ],
+  "hold": 580,
+  "lock_turn": 3,
+  "source": "top_20_builds_golden #11"
+ },
+ {
+  "rank": 8,
+  "name": "Pirate APM / Cycle (Gatekeeper Amalgam)",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   539,
+   612,
+   647,
+   647,
+   612,
+   504
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds_golden #12"
+ },
+ {
+  "rank": 9,
+  "name": "Elemental APM / Cycle (Desert Duelist)",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   636,
+   642,
+   636,
+   462,
+   580
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds_golden #13"
+ },
+ {
+  "rank": 10,
+  "name": "Aberration Spell / Magnetic Scaling (Desert Duelist)",
+  "required": [
+   "aberration",
+   "elemental"
+  ],
+  "core": [
+   479,
+   636,
+   483,
+   483,
+   479,
+   636,
+   623
+  ],
+  "hold": 483,
+  "lock_turn": 5,
+  "source": "top_20_builds_golden #14"
+ },
+ {
+  "rank": 11,
+  "name": "Demon APM / Cycle (Twisted Wrathguard)",
+  "required": [
+   "demon"
+  ],
+  "core": [
+   504,
+   633,
+   510,
+   633,
+   625,
+   420
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds_golden #15"
+ },
+ {
+  "rank": 12,
+  "name": "Dragon Combat Permanent Scaling (Fire-forged Evoker)",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   449,
+   639,
+   445,
+   639,
+   645,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds_golden #16"
+ },
+ {
+  "rank": 13,
+  "name": "Dragon Hybrid Engine (Fire-forged Evoker)",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   567,
+   445,
+   445,
+   558,
+   645,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "top_20_builds_golden #17"
+ },
+ {
+  "rank": 14,
+  "name": "Undead Combat Permanent Scaling (Catacomb Crasher)",
+  "required": [
+   "undead"
+  ],
+  "core": [
+   446,
+   477,
+   551,
+   602,
+   611,
+   635,
+   635
+  ],
+  "hold": 635,
+  "lock_turn": 3,
+  "source": "search_1 #2"
+ },
+ {
+  "rank": 15,
+  "name": "Undead Combat Permanent Scaling (Catacomb Crasher)",
+  "required": [
+   "undead"
+  ],
+  "core": [
+   477,
+   477,
+   551,
+   577,
+   581,
+   602,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_1 #3"
+ },
+ {
+  "rank": 16,
+  "name": "Elemental APM / Cycle (Desert Duelist)",
+  "required": [
+   "murloc",
+   "elemental"
+  ],
+  "core": [
+   460,
+   479,
+   636,
+   636,
+   642,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_1 #5"
+ },
+ {
+  "rank": 17,
+  "name": "Menagerie End of Turn (Felfire Conjurer)",
+  "required": [
+   "murloc",
+   "elemental",
+   "demon"
+  ],
+  "core": [
+   512,
+   520,
+   520,
+   553,
+   553,
+   580
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_1 #8"
+ },
+ {
+  "rank": 18,
+  "name": "Quilboar End of Turn (Earthsong Shaman)",
+  "required": [
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   479,
+   479,
+   543,
+   543,
+   558,
+   579,
+   637
+  ],
+  "hold": 637,
+  "lock_turn": 5,
+  "source": "search_2 #2"
+ },
+ {
+  "rank": 19,
+  "name": "Quilboar Spell / Magnetic Scaling (Sanguine Champion)",
+  "required": [
+   "quilboar",
+   "beast"
+  ],
+  "core": [
+   355,
+   355,
+   479,
+   479,
+   579,
+   579,
+   619
+  ],
+  "hold": 479,
+  "lock_turn": 3,
+  "source": "search_2 #3"
+ },
+ {
+  "rank": 20,
+  "name": "Menagerie APM / Cycle (Gatekeeper Amalgam)",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   481,
+   504,
+   512,
+   520,
+   553,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_2 #5"
+ },
+ {
+  "rank": 21,
+  "name": "Dragon Combat Permanent Scaling (Gatekeeper Amalgam)",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   445,
+   602,
+   612,
+   612,
+   639,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_2 #7"
+ },
+ {
+  "rank": 22,
+  "name": "Demon APM / Cycle (Batty Terrorguard)",
+  "required": [
+   "murloc",
+   "demon"
+  ],
+  "core": [
+   409,
+   460,
+   504,
+   510,
+   602,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_3 #2"
+ },
+ {
+  "rank": 23,
+  "name": "Menagerie APM / Cycle (Gatekeeper Amalgam)",
+  "required": [
+   "murloc",
+   "dragon"
+  ],
+  "core": [
+   460,
+   504,
+   520,
+   520,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_3 #3"
+ },
+ {
+  "rank": 24,
+  "name": "Dragon End of Turn (Scaled Sovereign)",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   512,
+   558,
+   558,
+   567,
+   567,
+   645,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_3 #4"
+ },
+ {
+  "rank": 25,
+  "name": "Dragon Spell / Magnetic Scaling (Gatekeeper Amalgam)",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   512,
+   520,
+   558,
+   558,
+   563,
+   612,
+   612
+  ],
+  "hold": 612,
+  "lock_turn": 5,
+  "source": "search_3 #5"
+ },
+ {
+  "rank": 26,
+  "name": "Menagerie APM / Cycle (Gatekeeper Amalgam)",
+  "required": [
+   "dragon",
+   "undead"
+  ],
+  "core": [
+   477,
+   504,
+   512,
+   520,
+   612,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_3 #6"
+ },
+ {
+  "rank": 27,
+  "name": "Beast Combat Permanent Scaling (Catacomb Crasher)",
+  "required": [
+   "murloc",
+   "beast",
+   "undead"
+  ],
+  "core": [
+   113,
+   355,
+   355,
+   479,
+   479,
+   551,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_3 #8"
+ },
+ {
+  "rank": 28,
+  "name": "Murloc End of Turn (Young Murk-Eye)",
+  "required": [
+   "murloc",
+   "dragon"
+  ],
+  "core": [
+   112,
+   504,
+   525,
+   525,
+   558,
+   632,
+   632
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_4 #3"
+ },
+ {
+  "rank": 29,
+  "name": "Pirate APM / Cycle (Wizened Captain)",
+  "required": [
+   "murloc",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   113,
+   559,
+   636,
+   636,
+   642,
+   642,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_4 #8"
+ },
+ {
+  "rank": 30,
+  "name": "Pirate APM / Cycle (Gatekeeper Amalgam)",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   405,
+   504,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_5 #2"
+ },
+ {
+  "rank": 31,
+  "name": "Elemental Spell / Magnetic Scaling (Desert Duelist)",
+  "required": [
+   "elemental"
+  ],
+  "core": [
+   364,
+   364,
+   479,
+   479,
+   512,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_5 #3"
+ },
+ {
+  "rank": 32,
+  "name": "Beast Combat Permanent Scaling (Catacomb Crasher)",
+  "required": [
+   "undead",
+   "beast"
+  ],
+  "core": [
+   355,
+   355,
+   504,
+   551,
+   551,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_5 #4"
+ },
+ {
+  "rank": 33,
+  "name": "Pirate Spell / Magnetic Scaling (Gatekeeper Amalgam)",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   426,
+   426,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_5 #7"
+ },
+ {
+  "rank": 34,
+  "name": "Pirate Spell / Magnetic Scaling (Gatekeeper Amalgam)",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   405,
+   539,
+   559,
+   559,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "search_5 #8"
+ }
+]

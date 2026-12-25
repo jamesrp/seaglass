@@ -1,0 +1,6 @@
+lobbies | 400 lobbies, builds ranked 1-10 | 88% of lobbies have the types of one | handover turn 12, stall 3
+place 6.55 ± 0.06 | in on the handover turn: 50 seats, place 4.76 ± 0.19, first 6%, top four 36%
+  turn 11: 50 seats in, median stats 322, Tier 3.4, Health 21
+  turn 12: 50 seats in, median stats 1,006 (the planner's 1,006), Tier 6.0, Health 8
+  turn 13: 7 seats in, median stats 2,718 (the planner's 2,718), Tier 6.0, Health 12
+  place by build: #1 4.00 (2), #2 3.50 (2), #3 5.25 (8), #4 4.83 (18), #5 5.00 (4), #7 3.25 (4), #8 4.71 (7), #9 5.67 (3), #10 5.50 (2)

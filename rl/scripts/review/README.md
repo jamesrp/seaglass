@@ -48,12 +48,15 @@ python scripts/review/tryvalue.py SNAPSHOT.pt 7960000 1000 $REVIEW_DIR/try.json 
 python scripts/review/tryvalue.py --report $REVIEW_DIR/try.json --cards "Drakkari Enchanter"      # its tables again; --pairs FILE "Card" reads a card's purchases by what was on the board
 NET=NET.pt python scripts/review/tierlist.py 7820000 120 $REVIEW_DIR/tierlist.json --workers 2 --chunk 10   # what buying each minion is worth next to the best other action, by the net's critic
 python scripts/review/tierlist.py --table $REVIEW_DIR/tierlist.json [MORE.json ...] [--min 30] [--tier T]   # the tier list, and the other actions the same way
+python scripts/review/prize.py cores ../tools/src/build_finder/top_20_builds.md $REVIEW_DIR/cores.json          # the build finder's warbands as cores to hand over
+python scripts/review/prize.py run NET.pt $REVIEW_DIR/cores.json $REVIEW_DIR/prize.json --mode fights --turn 8   # from which turn they beat a net's boards (needs `cargo build --release --bin build_boards`)
 ```
 
 `watch.py` writes one `MODE_SEED.json` (the per-turn log of all eight seats) and one `MODE_SEED.replay.pb` (the engine replay) per lobby. It runs one lobby at a time in one process, so start several with different seed ranges to use more cores.
 
 | Script | What it does |
 | :--- | :--- |
+| `prize.py` | The build finder's warbands against a net, by the turn the seat is given one: fights turn by turn, final places in real lobbies with the finder's boards or with the net playing the warband on, and the same seats with nothing given. |
 | `watch.py` | Plays lobbies (all-search, mixed, slow ladder, plain self-play, rule bots) and writes the per-turn log and the replay. |
 | `analyze.py` | Tavern Tier, Gold, rolls, buys and board stats by turn; the first turn on each Tier; the most common cards on final boards. |
 | `show.py` | Prints one seat's game turn by turn, or a lobby summary. |

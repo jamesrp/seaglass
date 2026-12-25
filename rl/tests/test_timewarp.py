@@ -29,7 +29,7 @@ from seaglass_rl.transformer import EntityTransformer
 
 SPEC = json.loads((Path(features.__file__).parent / "data" / "season14_spec.json").read_text())
 SMALL = dict(d_model=32, layers=2, heads=2, ff=64, head_dim=32, card_embed_dim=8)
-GROWN = {"NUM_SLOTS": 106, "PLAYER_DIM": 203, "SLOT_NUM_DIM": 100, "UNIT_EXTRA_DIM": 16, "ACTION_SPACE_SIZE": 336}
+GROWN = {"NUM_SLOTS": 106, "PLAYER_DIM": 212, "SLOT_NUM_DIM": 100, "UNIT_EXTRA_DIM": 16, "ACTION_SPACE_SIZE": 336}
 VISIT_ACTIONS = {*BUY_TIMEWARP_INDICES, EXIT_TIMEWARP_INDEX}
 
 

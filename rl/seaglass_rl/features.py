@@ -89,12 +89,18 @@ PHASE_OFFSET: int = DUOS_OFFSET + DUOS_DIM
 PLAYER_COUNTER_NAMES: list[str] = seaglass.player_counter_names()
 COUNTERS_OFFSET: int = PHASE_OFFSET + 1
 COUNTERS_DIM: int = len(PLAYER_COUNTER_NAMES) + 4
-# Last: the Timewarped Tavern (`engine/docs/timewarp.md`): enabled, a visit is open, it is the Major
+# Then the Timewarped Tavern (`engine/docs/timewarp.md`): enabled, a visit is open, it is the Major
 # one, Chronum (/ 5), whether bought cards enter the hand locked (Eternus), the queued offers (/ 2),
 # then each option's cost (/ 3).
 TIMEWARP_OFFSET: int = COUNTERS_OFFSET + COUNTERS_DIM
 TIMEWARP_DIM: int = 6 + MAX_TIMEWARP_OPTIONS
-PLAYER_DIM: int = TIMEWARP_OFFSET + TIMEWARP_DIM  # 33 + 20 + 70 + 11 + 1 + 53 + 4 + 11 = 203
+# Last: the counters Patch 37.2 added (`TavernObservation.late_counters`, in
+# `seaglass.late_counter_names()` order), sign-preserving log-scaled. A later counter is appended
+# here, and its old `PLAYER_DIM` to `checkpoint.APPENDED_PLAYER_DIMS`.
+LATE_COUNTER_NAMES: list[str] = seaglass.late_counter_names()
+LATE_COUNTERS_OFFSET: int = TIMEWARP_OFFSET + TIMEWARP_DIM
+LATE_COUNTERS_DIM: int = len(LATE_COUNTER_NAMES)
+PLAYER_DIM: int = LATE_COUNTERS_OFFSET + LATE_COUNTERS_DIM  # 33 + 20 + 70 + 11 + 1 + 53 + 4 + 11 + 9 = 212
 BASE_SLOT_NUM_DIM: int = 14
 # The minion type a trinket names (`engine/docs/trinkets.md` §3.4): a one-hot of the 10 lobby types,
 # appended after the Dark Gift features, set only in the trinket slots (owned and offered).
@@ -297,6 +303,7 @@ def encode_observation(
     player_vec[PHASE_OFFSET] = 1.0 if arranging else 0.0
     _encode_counters(obs, player_vec, slot_card_ids, slot_num_feats)
     _encode_timewarp(obs, player_vec, slot_card_ids, slot_num_feats)
+    _encode_late_counters(obs, player_vec)
 
     return player_vec, slot_card_ids, slot_num_feats
 
@@ -386,6 +393,17 @@ def _encode_timewarp(
         slot_card_ids[slot] = _encode_unit_into(u, slot_num_feats[slot])
 
 
+def _encode_late_counters(
+    obs: seaglass.TavernObservation | seaglass.DuosObservation,
+    player_vec: np.ndarray,
+) -> None:
+    """The counters Patch 37.2 added: the Beast and low-Tier Tavern buffs, the Hero's damage taken,
+    this turn's Tavern spells and minions bought, Battlecry discounts and bonus Chronum."""
+    player_vec[LATE_COUNTERS_OFFSET : LATE_COUNTERS_OFFSET + LATE_COUNTERS_DIM] = [
+        symlog(v) for v in obs.late_counters
+    ]
+
+
 def _encode_lobby(
     context: seaglass.LobbyContext,
     turn: int,
@@ -449,7 +467,8 @@ HAS_RUST_ENCODER: bool = hasattr(seaglass, "Encoder")
 _LAYOUT_NAMES = (
     "MAX_BOARD", "MAX_HAND", "MAX_SHOP", "MAX_DISCOVER", "MAX_HERO_OPTIONS", "MAX_TRINKET_OPTIONS",
     "MAX_WAITING", "MAX_TRINKETS", "MAX_TIMEWARP_OPTIONS", "TIMEWARP_OPTION_OFFSET", "TIMEWARP_OFFSET",
-    "TIMEWARP_DIM", "HERO_OFFSET", "TEAMMATE_OFFSET", "OPPONENT_BOARD_OFFSET",
+    "TIMEWARP_DIM", "LATE_COUNTERS_OFFSET", "LATE_COUNTERS_DIM", "HERO_OFFSET", "TEAMMATE_OFFSET",
+    "OPPONENT_BOARD_OFFSET",
     "TEAMMATE_SHOP_OFFSET", "OPPONENT_HERO_OFFSET", "CARD_COUNTER_OFFSET", "EFFECT_OFFSET",
     "MAX_OPPONENTS_SLOTS", "MAX_CARD_COUNTERS", "MAX_EFFECTS", "NUM_SLOTS", "TAVERN_PLAYER_DIM",
     "LOBBY_OFFSET", "LOBBY_DIM", "OPPONENTS_OFFSET", "MAX_OPPONENTS", "OPPONENT_DIM", "DUOS_OFFSET",

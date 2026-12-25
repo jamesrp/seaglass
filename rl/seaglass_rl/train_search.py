@@ -169,6 +169,8 @@ def refuse(args: argparse.Namespace) -> None:
         raise SystemExit("--duos: the search is Solo-only")
     if args.late_from is not None:
         raise SystemExit("--late-from: the loop trains one network; it has no late school")
+    if args.engine_cores is not None:
+        raise SystemExit("--engine-cores: engine starts are train_lobby's; the loop has none")
     if args.explore_cards > 0:
         raise SystemExit("--explore-cards: the exploration bonus is PPO's; the loop's exploration is Gumbel noise at the root")
     if args.aux_coef > 0:
