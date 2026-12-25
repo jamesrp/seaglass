@@ -1,0 +1,18 @@
+Season 15: the 4x net, round 3 from 72h, 48 h (lr 5e-5, seed 20, BIG_ONLY=1), code 85cfc1a66b74a8a38f8cda3a798962a86bdb2717, finished 2026-12-19 20:56:10 PST
+== big3_big_72h
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 179s
+  a: avg place 4.29 ± 0.04 (2σ) | top 4 54% | 1st 14% | 8000 seat-games  <- runs/s15/big/latest.pt
+  b: avg place 4.71 ± 0.04 (2σ) | top 4 46% | 1st 11% | 8000 seat-games  <- runs/s15/big_72h.pt
+a - 4.5: -0.21 ± 0.04 (2σ); negative: a is better
+== big3_big_warm
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 137s
+  a: avg place 3.89 ± 0.04 (2σ) | top 4 62% | 1st 19% | 8000 seat-games  <- runs/s15/big/latest.pt
+  b: avg place 5.11 ± 0.04 (2σ) | top 4 38% | 1st 6% | 8000 seat-games  <- runs/s15/warm/latest.pt
+a - 4.5: -0.61 ± 0.04 (2σ); negative: a is better
+== rate_big3
+  13  95%   4.5   0.4   30.5   6.9  21.1  4.0   3.3  0.4   1,263  1.6   1.00  | 6.0
+  14  71%   4.7   0.6   26.7   6.9  21.9  4.2   3.1  0.3   1,569  1.6   0.99  | 6.0
+  15  41%   4.9   0.5   24.0   6.9  23.1  4.5   3.1  0.3   1,971  1.7   0.99  | 6.0
+ 16+  25%   5.3   0.5   19.2   6.9  23.4  4.5   3.2  0.2   2,415  1.9   0.99  | 6.0
+stats: the board's total Attack + Health (median) | t5+: Tier 5 and 6 minions on the board | lvls: the agent's own upgrades
+last boards by minion type: mech 48% | dragon 16% | none 14% | pirate 14% | murloc 4% | demon 2% | beast 1% | elemental 1% | undead 0% | aberration 0%
