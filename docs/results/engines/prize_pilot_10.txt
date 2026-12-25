@@ -1,0 +1,14 @@
+pilot | 400 lobbies, builds ranked 1-10 | 88% of lobbies have the types of one | handover turn 10, stall 0
+place 5.46 ± 0.10 | in on the handover turn: 355 seats, place 5.15 ± 0.11, first 9%, top four 31%
+  turn 9: 355 seats in, median stats 475, Tier 3.5, Health 26
+  turn 10: 355 seats in, median stats 421 (the planner's 1,006), Tier 6.0, Health 20
+  turn 11: 246 seats in, median stats 934 (the planner's 2,650), Tier 6.0, Health 14
+  turn 12: 151 seats in, median stats 1,837 (the planner's 3,757), Tier 6.0, Health 12
+  turn 13: 86 seats in, median stats 2,968 (the planner's 5,048), Tier 6.0, Health 15
+  turn 14: 67 seats in, median stats 3,887 (the planner's 6,200), Tier 6.0, Health 16
+  turn 15: 56 seats in, median stats 4,670 (the planner's 7,616), Tier 6.0, Health 14
+  turn 16: 32 seats in, median stats 4,936 (the planner's 9,170), Tier 6.0, Health 13
+  turn 17: 20 seats in, median stats 6,474 (the planner's 10,550), Tier 6.0, Health 11
+  turn 18: 10 seats in, median stats 6,856 (the planner's 11,111), Tier 6.0, Health 12
+  turn 19: 5 seats in, median stats 9,393 (the planner's 13,174), Tier 6.0, Health 12
+  place by build: #1 5.67 (9), #2 6.21 (14), #3 5.28 (53), #4 5.88 (153), #5 5.92 (12), #6 5.67 (3), #7 2.18 (28), #8 3.44 (39), #9 5.09 (32), #10 5.58 (12)

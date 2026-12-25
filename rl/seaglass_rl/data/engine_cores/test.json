@@ -1,0 +1,197 @@
+[
+ {
+  "rank": 1,
+  "name": "Menagerie Combat Permanent Scaling (Catacomb Crasher)",
+  "required": [
+   "beast",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   355,
+   355,
+   635,
+   525,
+   602,
+   477,
+   635,
+   113
+  ],
+  "hold": null,
+  "lock_turn": 0
+ },
+ {
+  "rank": 2,
+  "name": "Menagerie End of Turn (Earthsong Shaman)",
+  "required": [
+   "dragon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   558,
+   619,
+   632,
+   637,
+   558,
+   512,
+   637
+  ],
+  "hold": 558,
+  "lock_turn": 3
+ },
+ {
+  "rank": 3,
+  "name": "Undead Combat Permanent Scaling (Catacomb Crasher)",
+  "required": [
+   "beast",
+   "undead"
+  ],
+  "core": [
+   355,
+   612,
+   477,
+   477,
+   635,
+   551,
+   635
+  ],
+  "hold": 635,
+  "lock_turn": 5
+ },
+ {
+  "rank": 4,
+  "name": "Demon Spell / Magnetic Scaling (Gatekeeper Amalgam)",
+  "required": [
+   "demon"
+  ],
+  "core": [
+   512,
+   556,
+   228,
+   556,
+   550,
+   612,
+   550
+  ],
+  "hold": null,
+  "lock_turn": 0
+ },
+ {
+  "rank": 5,
+  "name": "Menagerie End of Turn (Fire-forged Evoker)",
+  "required": [
+   "dragon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   619,
+   632,
+   619,
+   637,
+   639,
+   504,
+   512
+  ],
+  "hold": 619,
+  "lock_turn": 3
+ },
+ {
+  "rank": 6,
+  "name": "Menagerie Spell / Magnetic Scaling (Gatekeeper Amalgam)",
+  "required": [
+   "dragon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   512,
+   612,
+   469,
+   632,
+   463,
+   558,
+   504
+  ],
+  "hold": null,
+  "lock_turn": 0
+ },
+ {
+  "rank": 7,
+  "name": "Elemental Spell / Magnetic Scaling (Desert Duelist)",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   636,
+   636,
+   479,
+   637,
+   580
+  ],
+  "hold": null,
+  "lock_turn": 0
+ },
+ {
+  "rank": 8,
+  "name": "Murloc Spell / Magnetic Scaling (Desert Duelist)",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   529,
+   460,
+   479,
+   636,
+   636,
+   460,
+   479
+  ],
+  "hold": 460,
+  "lock_turn": 5
+ },
+ {
+  "rank": 9,
+  "name": "Quilboar APM / Cycle (Desert Duelist)",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   474,
+   543,
+   637,
+   636,
+   636,
+   479
+  ],
+  "hold": null,
+  "lock_turn": 0
+ },
+ {
+  "rank": 10,
+  "name": "Menagerie Spell / Magnetic Scaling (Young Murk-Eye)",
+  "required": [
+   "dragon",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   463,
+   632,
+   463,
+   558,
+   564,
+   558,
+   504
+  ],
+  "hold": null,
+  "lock_turn": 0
+ }
+]

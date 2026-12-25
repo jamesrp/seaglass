@@ -5,14 +5,16 @@ from __future__ import annotations
 
 import json
 import random
+from collections import Counter
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 import seaglass
 import torch
 
-from seaglass_rl import checkpoint, train_lobby, train_search
+from seaglass_rl import checkpoint, engine_starts, train_lobby, train_search
 from seaglass_rl.engine_starts import Core, EngineStarts, load_cores, log_row
 from seaglass_rl.play import LEARNER, LobbyConfig, PlayOptions, play_games
 from seaglass_rl.transformer import EntityTransformer
@@ -183,3 +185,13 @@ def test_train_lobby_runs_engine_starts(tmp_path, overlap: bool) -> None:
     for row in rows:
         # Two learner units in each of two games: nobody is out by turn 4, so all four get the core.
         assert row["engine_seats"] == 4 and 1 <= row["engine_place"] <= 4 and "own_place" not in row
+
+
+def test_the_shipped_cores_load_and_the_test_builds_are_unseen() -> None:
+    data = Path(engine_starts.__file__).parent / "data/engine_cores"
+    train, test = load_cores(data / "train.json"), load_cores(data / "test.json")
+    assert len(train) >= 17 and len(test) == 10
+    for core in test:
+        for other in train:
+            a, b = Counter(core.cards), Counter(other.cards)
+            assert (a & b).total() <= 0.5 * (a | b).total()
