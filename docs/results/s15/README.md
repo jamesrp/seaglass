@@ -297,3 +297,25 @@ iterations. Snapshots raced in the cloud against the 4x net at 120 hours (a − 
   (`grow_s15.sh` with `INIT16`, `WAIT_FOR`, `YIELD_TO`/`YIELD_DONE`; it would have waited for the engine run had
   that been queued). Raw: `summary_grow_big16d.txt`, `rate_big16d.txt`.
 
+### Round 2 from it (big16e): flat
+
+2026-12-25 10:56 AM to 12-27 10:57 AM on the Mac mini: from big16d's last net, the same flags and rate (1.25e-5
+annealed over 48 hours, fresh optimizer), seed 26, big16d's net and the 4x net as league seeds, 1,034 iterations.
+KL 0.001 to 0.002, explained variance 0.52 to 0.54, entropy 0.50 to 0.54 throughout.
+
+| Race (a − 4.5) | Iter 60 | 120 | 480 | 1,034 (end, 2,000 lobbies on the Mac) |
+|---|---|---|---|---|
+| against its start (big16d's last net) | −0.06 ± 0.08 | +0.00 ± 0.08 | +0.00 ± 0.09 | −0.03 ± 0.04 |
+| against the 4x net at 120 hours | | −0.11 ± 0.09 | −0.07 ± 0.08 | **−0.12 ± 0.04** |
+
+- The second 48 hours at this rate gained 0.03 ± 0.04 over the first: within the noise. Its net
+  (`runs/s15/big16e/latest.pt`) is the best Season 15 net by that hair, 0.12 ahead of the 4x net.
+- Fast ladder: median board on turns 16+ 2,257 (big16d's 2,639; noisy), last boards 46% Mechs, 20% none,
+  14% Pirates, 12% Dragons. The same style.
+- So at 1.25e-5 the 16x net has flattened. The 4x net moved about 3.2e-3 an iteration (5e-5 × 64 steps of 4,096);
+  this one moves about 1.6e-3 (1.25e-5 × 128 steps of 2,048), which matched its width and stopped the slide. A next
+  16x round would change the batch, not repeat this: twice the samples per update (minibatch 4,096 by gradient
+  accumulation at 2.5e-5, the same movement in less noisy steps, or 512 lobbies an iteration).
+- After round 2 the Mac went to the engine run (engine1, `docs/results/engines/README.md`), which started at
+  11:15 AM on 12-27 after rebuilding the engine at 41e2540. Raw: `summary_grow_big16e.txt`, `rate_big16e.txt`.
+
