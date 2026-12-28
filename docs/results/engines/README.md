@@ -119,9 +119,21 @@ The demon build #4 alone is 39% of the seats, because it needs only one minion t
 
 ## What Comes Next
 
-The same run on a much wider set of engines, so that every card an engine is made of comes up in many of them, and with more seats on their own board to hold the ordinary game. The test then needs new held-out builds beside the ten published ones, because these ten have now been looked at.
+**Round 2 (engine2)** is the same run on a much wider set of engines, so that every minion an engine is made of comes up in several of them. `rl/scripts/review/widen_cores.py` searched for width in place of the one best build: 23,000 cores played out with the finder's planner, a shelf of the best few for every minion.
 
-If that passes, the start moves back: a piece missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step.
+| | Round 1 | Round 2 |
+| :--- | :--- | :--- |
+| Training cores | 34, 51 minions | 400, 184 minions (`wide_train.json`) |
+| Held-out cores | the published ten | the same ten, and 40 new ones (`wide_test.json`), none of which shares more than half of its cards with a training core |
+| Seats given an engine | 75% | 50%, to hold the ordinary game |
+| The late net starts as | the 4x net | round 1's net at iteration 1,100, the better one on held-out builds |
+
+The gate, fixed before the run:
+
+- from turn 8, on the published ten and on the 40 new cores, the net's place closes at least half of the gap between the untrained 4x net and the planner (published: 2.75 or better, as before);
+- in the ordinary game against the 4x net it places 4.54 or better (round 1: 4.58).
+
+If it passes, the start moves back: a piece missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step.
 
 ## Files
 
