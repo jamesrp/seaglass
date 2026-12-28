@@ -38,7 +38,7 @@ import statistics as st
 import subprocess
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import seaglass
@@ -123,6 +123,14 @@ def total(board) -> int:
     return sum(u.attack + u.health for u in board)
 
 
+def core_left(core, board) -> int:
+    """How many of the cards of `core` are still on `board`; a Golden minion stands for three."""
+    have = Counter()
+    for u in board:
+        have[u.card_id] += 3 if u.is_golden else 1
+    return sum(min(n, have[c]) for c, n in Counter(core).items())
+
+
 def fight(a, b, seed: int) -> int:
     """The damage Tavern `a` deals the hero of `b` (negative: takes) in one uncapped fight."""
     r = a.copy().resolve_combat_with(b.copy(), seed)
@@ -137,7 +145,7 @@ def _chunk(job: tuple) -> list[dict]:
         r = it["rollout"]
         states.append([seaglass.TavernGame.from_state(t) for t in r["turns"]] if r else [])
     rows = [
-        dict(seed=it["seed"], seat=it["seat"], build=it["build"], mode=mode, turn=turn, stall=stall, seats=[], fights=[]) for it in items
+        dict(seed=it["seed"], seat=it["seat"], build=it["build"], mode=mode, turn=turn, stall=stall, seats=[], fights=[], core=[]) for it in items
     ]
     frozen = {}
 
@@ -164,6 +172,8 @@ def _chunk(job: tuple) -> list[dict]:
                 game.set_warband(p, states[g][now - turn])
         seen = game.observe(p)
         row["seats"].append((now, seen.tavern_tier, total(seen.board), seen.health + seen.armor))
+        if mode == "pilot" and now >= turn:
+            row["core"].append(core_left(it["rollout"]["board"], seen.board))
 
     specs = []
     for it in items:
@@ -272,6 +282,18 @@ def report(res: dict) -> str:
     for r in alive:
         builds[r["build"]].append(r["place"])
     lines.append("  place by build: " + ", ".join(f"#{b} {_mean(v):.2f} ({len(v)})" for b, v in sorted(builds.items())))
+    # How much of the core the network keeps, and its board against the planner's, by build.
+    if any(r.get("core") for r in alive):
+        for b in sorted(builds):
+            mine = [r for r in alive if r["build"] == b and r.get("core")]
+            cells = []
+            for k in (0, 1, 2, 4):
+                left = [r["core"][k] for r in mine if k < len(r["core"])]
+                own = {r["seed"]: dict((s[0], s[2]) for s in r["seats"]).get(res["turn"] + k) for r in mine}
+                pairs = [(own[r["seed"]], r["planner"][k]) for r in mine if own[r["seed"]] is not None and k < len(r["planner"])]
+                if left and pairs:
+                    cells.append(f"+{k}: {_mean(left):.1f} left, {st.median(a for a, _ in pairs):,.0f} of {st.median(p for _, p in pairs):,.0f}")
+            lines.append(f"  build #{b}, core cards left and stats against the planner's: " + "; ".join(cells))
     return "\n".join(lines)
 
 
