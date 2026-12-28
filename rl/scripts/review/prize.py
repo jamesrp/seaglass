@@ -91,12 +91,12 @@ def cores_of(path: str) -> list[dict]:
     return out
 
 
-def rollouts(jobs: list[dict], seed: int, threads: int) -> list[dict]:
+def rollouts(jobs: list[dict], seed: int, threads: int, turns: int = TURNS) -> list[dict]:
     """`build_boards` for every core of `jobs` (each with its lobby's `tribes`), in order."""
     with tempfile.TemporaryDirectory() as d:
         a, b = f"{d}/cores.json", f"{d}/boards.jsonl"
         Path(a).write_text(json.dumps(jobs), encoding="utf-8")
-        cmd = [BUILD_BOARDS, a, b, "--samples", "1", "--turns", str(TURNS), "--seed", str(seed), "--threads", str(threads)]
+        cmd = [BUILD_BOARDS, a, b, "--samples", "1", "--turns", str(turns), "--seed", str(seed), "--threads", str(threads)]
         subprocess.run(cmd, check=True)
         with open(b, encoding="utf-8") as f:
             return [json.loads(line) for line in f]

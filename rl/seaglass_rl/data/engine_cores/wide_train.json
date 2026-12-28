@@ -1,0 +1,8195 @@
+[
+ {
+  "rank": 1,
+  "name": "dragon/murloc/undead 5555",
+  "required": [
+   "dragon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   512,
+   520,
+   553,
+   558,
+   563,
+   577,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 2,
+  "name": "demon/murloc/undead 8236",
+  "required": [
+   "demon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   512,
+   520,
+   520,
+   553,
+   602,
+   611,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 3,
+  "name": "demon/dragon/elemental 7120",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   307,
+   504,
+   531,
+   531,
+   568,
+   602,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 4,
+  "name": "undead 6602",
+  "required": [
+   "undead"
+  ],
+  "core": [
+   477,
+   477,
+   551,
+   577,
+   581,
+   602,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 5,
+  "name": "demon/elemental/quilboar 5088",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   543,
+   543,
+   550,
+   579,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 6,
+  "name": "demon/murloc 4366",
+  "required": [
+   "demon",
+   "murloc"
+  ],
+  "core": [
+   460,
+   504,
+   510,
+   602,
+   633,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 7,
+  "name": "dragon/pirate 9194",
+  "required": [
+   "dragon",
+   "pirate"
+  ],
+  "core": [
+   360,
+   512,
+   558,
+   558,
+   567,
+   567,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 8,
+  "name": "dragon/murloc/pirate 6464",
+  "required": [
+   "dragon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   322,
+   407,
+   512,
+   520,
+   553,
+   558,
+   602
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 9,
+  "name": "dragon/murloc 6715",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   112,
+   504,
+   525,
+   525,
+   632,
+   632,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 10,
+  "name": "beast/quilboar 7522",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   355,
+   512,
+   551,
+   619,
+   619,
+   637,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 11,
+  "name": "elemental/quilboar 9884",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   479,
+   543,
+   579,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 12,
+  "name": "aberration/elemental/murloc/quilboar 7020",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   113,
+   364,
+   462,
+   462,
+   483,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 13,
+  "name": "demon/murloc 3032",
+  "required": [
+   "demon",
+   "murloc"
+  ],
+  "core": [
+   420,
+   512,
+   520,
+   553,
+   625,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 14,
+  "name": "demon/elemental/murloc/pirate 5945",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   364,
+   404,
+   409,
+   510,
+   602,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 15,
+  "name": "dragon/elemental 7111",
+  "required": [
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   364,
+   364,
+   449,
+   479,
+   512,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 16,
+  "name": "demon/dragon/undead 6329",
+  "required": [
+   "demon",
+   "dragon",
+   "undead"
+  ],
+  "core": [
+   446,
+   512,
+   520,
+   558,
+   602,
+   612,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 17,
+  "name": "mech/pirate 7534",
+  "required": [
+   "mech",
+   "pirate"
+  ],
+  "core": [
+   302,
+   559,
+   559,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 18,
+  "name": "aberration/demon/murloc 4255",
+  "required": [
+   "aberration",
+   "demon",
+   "murloc"
+  ],
+  "core": [
+   313,
+   348,
+   409,
+   504,
+   510,
+   602,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 19,
+  "name": "quilboar/undead 7058",
+  "required": [
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   319,
+   462,
+   479,
+   543,
+   579,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 20,
+  "name": "demon/elemental 7015",
+  "required": [
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   323,
+   364,
+   479,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 21,
+  "name": "dragon/quilboar/undead 6074",
+  "required": [
+   "dragon",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   326,
+   326,
+   479,
+   512,
+   543,
+   558,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 22,
+  "name": "dragon/murloc 10142",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   112,
+   335,
+   504,
+   512,
+   525,
+   558,
+   632
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 23,
+  "name": "aberration/demon/murloc 9660",
+  "required": [
+   "aberration",
+   "demon",
+   "murloc"
+  ],
+  "core": [
+   349,
+   361,
+   512,
+   520,
+   520,
+   553,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 24,
+  "name": "demon/dragon/elemental/undead 3495",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   335,
+   354,
+   531,
+   572,
+   602,
+   612,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 25,
+  "name": "aberration/demon/elemental/pirate 2977",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   419,
+   531,
+   531,
+   539,
+   612,
+   633,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 26,
+  "name": "elemental/quilboar 8251",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   469,
+   479,
+   543,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 27,
+  "name": "demon/elemental/quilboar 6166",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   462,
+   473,
+   479,
+   543,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 28,
+  "name": "aberration/elemental/mech 5949",
+  "required": [
+   "aberration",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   344,
+   479,
+   479,
+   484,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 29,
+  "name": "elemental/murloc/quilboar 6635",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   357,
+   479,
+   479,
+   538,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 30,
+  "name": "demon/elemental/murloc/pirate 6172",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   512,
+   520,
+   553,
+   553,
+   560,
+   602,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 31,
+  "name": "beast/quilboar 2768",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   355,
+   355,
+   475,
+   479,
+   566,
+   579,
+   619
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 32,
+  "name": "elemental/murloc 5343",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   479,
+   504,
+   553,
+   576,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 33,
+  "name": "elemental/mech/murloc 6810",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   364,
+   460,
+   479,
+   580,
+   636,
+   636,
+   641
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 34,
+  "name": "murloc/pirate 5505",
+  "required": [
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   405,
+   602,
+   612,
+   644,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 35,
+  "name": "elemental/murloc/pirate 5669",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   360,
+   479,
+   479,
+   546,
+   615,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 36,
+  "name": "dragon/undead 6349",
+  "required": [
+   "dragon",
+   "undead"
+  ],
+  "core": [
+   480,
+   480,
+   520,
+   558,
+   602,
+   611,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 37,
+  "name": "dragon/elemental/pirate 6042",
+  "required": [
+   "dragon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   404,
+   445,
+   479,
+   479,
+   636,
+   636,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 38,
+  "name": "aberration/elemental/quilboar 5993",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   543,
+   623,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 39,
+  "name": "demon/dragon/murloc 4035",
+  "required": [
+   "demon",
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   336,
+   512,
+   520,
+   553,
+   558,
+   565,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 40,
+  "name": "undead 6867",
+  "required": [
+   "undead"
+  ],
+  "core": [
+   446,
+   477,
+   551,
+   602,
+   611,
+   635,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 41,
+  "name": "elemental/murloc/quilboar/undead 4365",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   364,
+   409,
+   462,
+   479,
+   581,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 42,
+  "name": "dragon/elemental/murloc 5756",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   479,
+   481,
+   520,
+   553,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 43,
+  "name": "elemental/murloc/pirate/quilboar 5940",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   113,
+   462,
+   479,
+   539,
+   632,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 44,
+  "name": "pirate 6566",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   322,
+   426,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 45,
+  "name": "elemental/murloc/quilboar 5484",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   215,
+   362,
+   462,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 46,
+  "name": "elemental/mech/quilboar 5913",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   302,
+   463,
+   479,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 47,
+  "name": "dragon 7340",
+  "required": [
+   "dragon"
+  ],
+  "core": [
+   303,
+   307,
+   451,
+   512,
+   558,
+   558,
+   567
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 48,
+  "name": "demon/elemental/murloc 5887",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   309,
+   459,
+   479,
+   479,
+   556,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 49,
+  "name": "elemental/murloc/quilboar 5026",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   311,
+   364,
+   479,
+   479,
+   579,
+   619,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 50,
+  "name": "beast/dragon/quilboar 2678",
+  "required": [
+   "beast",
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   321,
+   355,
+   475,
+   551,
+   558,
+   619,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 51,
+  "name": "aberration/demon/elemental 5517",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   348,
+   354,
+   479,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 52,
+  "name": "dragon/elemental/murloc/pirate 3655",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   356,
+   465,
+   512,
+   520,
+   553,
+   558,
+   580
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 53,
+  "name": "pirate/quilboar 6598",
+  "required": [
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   357,
+   504,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 54,
+  "name": "demon/elemental 5673",
+  "required": [
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   312,
+   402,
+   479,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 55,
+  "name": "beast/quilboar 6413",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   403,
+   479,
+   479,
+   543,
+   579,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 56,
+  "name": "beast/dragon/elemental/murloc 6333",
+  "required": [
+   "beast",
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   417,
+   482,
+   512,
+   520,
+   553,
+   558,
+   558
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 57,
+  "name": "elemental/mech/murloc 5651",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   302,
+   425,
+   479,
+   479,
+   512,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 58,
+  "name": "demon/dragon/murloc 4640",
+  "required": [
+   "demon",
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   409,
+   434,
+   510,
+   511,
+   511,
+   602,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 59,
+  "name": "pirate 4459",
+  "required": [
+   "pirate"
+  ],
+  "core": [
+   457,
+   504,
+   539,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 60,
+  "name": "demon/mech/murloc 2598",
+  "required": [
+   "demon",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   461,
+   512,
+   512,
+   520,
+   553,
+   553,
+   568
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 61,
+  "name": "beast/demon/mech 6171",
+  "required": [
+   "beast",
+   "demon",
+   "mech"
+  ],
+  "core": [
+   355,
+   463,
+   478,
+   520,
+   602,
+   612,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 62,
+  "name": "aberration/elemental/murloc/quilboar 5070",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   409,
+   413,
+   462,
+   501,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 63,
+  "name": "elemental/murloc 4981",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   460,
+   479,
+   512,
+   542,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 64,
+  "name": "aberration/elemental/quilboar 7045",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   462,
+   580,
+   613,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 65,
+  "name": "elemental/quilboar 5928",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   479,
+   479,
+   543,
+   560,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 66,
+  "name": "elemental/mech/murloc 4760",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   460,
+   468,
+   479,
+   562,
+   636,
+   636,
+   640
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 67,
+  "name": "aberration/demon/elemental/murloc 6441",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   512,
+   520,
+   520,
+   553,
+   569,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 68,
+  "name": "demon/murloc/quilboar 3593",
+  "required": [
+   "demon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   406,
+   512,
+   520,
+   553,
+   553,
+   565,
+   578
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 69,
+  "name": "demon/dragon/elemental 5862",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   479,
+   479,
+   567,
+   568,
+   628,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 70,
+  "name": "elemental/murloc/quilboar 3786",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   504,
+   636,
+   636,
+   644
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 71,
+  "name": "pirate/undead 3580",
+  "required": [
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   405,
+   504,
+   577,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 72,
+  "name": "elemental/murloc/pirate 6220",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   113,
+   360,
+   501,
+   553,
+   559,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 73,
+  "name": "demon/dragon/murloc 4220",
+  "required": [
+   "demon",
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   473,
+   480,
+   512,
+   520,
+   553,
+   558,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 74,
+  "name": "demon/elemental/pirate 5769",
+  "required": [
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   479,
+   479,
+   539,
+   542,
+   625,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 75,
+  "name": "dragon/quilboar 3387",
+  "required": [
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   357,
+   504,
+   512,
+   520,
+   612,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 76,
+  "name": "dragon/elemental/mech/murloc 6316",
+  "required": [
+   "dragon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   113,
+   364,
+   512,
+   520,
+   555,
+   558,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 77,
+  "name": "elemental/murloc 6457",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   479,
+   525,
+   525,
+   632,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 78,
+  "name": "aberration/dragon/elemental 3952",
+  "required": [
+   "aberration",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   301,
+   479,
+   481,
+   501,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 79,
+  "name": "dragon/elemental/quilboar 6253",
+  "required": [
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   307,
+   462,
+   504,
+   602,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 80,
+  "name": "dragon/murloc 2602",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   303,
+   309,
+   512,
+   520,
+   553,
+   553,
+   603
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 81,
+  "name": "elemental/murloc 4956",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   311,
+   459,
+   460,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 82,
+  "name": "demon/murloc/pirate 4578",
+  "required": [
+   "demon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   312,
+   404,
+   512,
+   520,
+   520,
+   553,
+   557
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 83,
+  "name": "beast/demon/elemental/undead 5724",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   325,
+   479,
+   479,
+   510,
+   545,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 84,
+  "name": "dragon/mech/murloc/quilboar 5631",
+  "required": [
+   "dragon",
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   346,
+   512,
+   543,
+   543,
+   546,
+   558,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 85,
+  "name": "elemental/murloc 4634",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   347,
+   460,
+   580,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 86,
+  "name": "beast/elemental/quilboar 5590",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   352,
+   479,
+   479,
+   532,
+   543,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 87,
+  "name": "dragon/mech/pirate/quilboar 5267",
+  "required": [
+   "dragon",
+   "mech",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   356,
+   479,
+   543,
+   558,
+   564,
+   579,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 88,
+  "name": "dragon/elemental/mech/quilboar 5463",
+  "required": [
+   "dragon",
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   358,
+   359,
+   462,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 89,
+  "name": "dragon/mech/murloc/quilboar 5118",
+  "required": [
+   "dragon",
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   328,
+   406,
+   520,
+   553,
+   558,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 90,
+  "name": "elemental/murloc/quilboar 4972",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   113,
+   423,
+   456,
+   479,
+   602,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 91,
+  "name": "elemental/pirate/quilboar 4603",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   439,
+   479,
+   543,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 92,
+  "name": "elemental/undead 5907",
+  "required": [
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   319,
+   345,
+   451,
+   479,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 93,
+  "name": "dragon/elemental 5724",
+  "required": [
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   456,
+   479,
+   480,
+   504,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 94,
+  "name": "elemental/mech/murloc 5436",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   460,
+   461,
+   479,
+   504,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 95,
+  "name": "dragon/mech/murloc/quilboar 6383",
+  "required": [
+   "dragon",
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   463,
+   512,
+   520,
+   553,
+   558,
+   619,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 96,
+  "name": "elemental/mech/quilboar/undead 5541",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   462,
+   462,
+   476,
+   555,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 97,
+  "name": "demon/elemental/murloc 3940",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   215,
+   347,
+   478,
+   512,
+   520,
+   520,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 98,
+  "name": "demon/elemental/pirate 3901",
+  "required": [
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   501,
+   512,
+   520,
+   520,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 99,
+  "name": "demon/elemental/murloc/pirate 5685",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   364,
+   507,
+   512,
+   520,
+   539,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 100,
+  "name": "beast/demon/elemental/murloc 5154",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   364,
+   510,
+   520,
+   523,
+   602,
+   603,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 101,
+  "name": "aberration/dragon/murloc/undead 3409",
+  "required": [
+   "aberration",
+   "dragon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   319,
+   483,
+   512,
+   520,
+   528,
+   553,
+   558
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 102,
+  "name": "elemental/quilboar 5977",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   529,
+   543,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 103,
+  "name": "dragon/elemental/mech/pirate 5466",
+  "required": [
+   "dragon",
+   "elemental",
+   "mech",
+   "pirate"
+  ],
+  "core": [
+   479,
+   479,
+   522,
+   548,
+   564,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 104,
+  "name": "aberration/demon/elemental/mech 5089",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   479,
+   479,
+   613,
+   633,
+   636,
+   636,
+   641
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 105,
+  "name": "beast/elemental/quilboar 6332",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   566,
+   612,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 106,
+  "name": "demon/mech/murloc 4107",
+  "required": [
+   "demon",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   467,
+   507,
+   512,
+   520,
+   520,
+   553,
+   571
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 107,
+  "name": "aberration/elemental/murloc/quilboar 5203",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   460,
+   543,
+   573,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 108,
+  "name": "aberration/beast/elemental/mech 4852",
+  "required": [
+   "aberration",
+   "beast",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   301,
+   479,
+   479,
+   524,
+   571,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 109,
+  "name": "demon/dragon/murloc 3197",
+  "required": [
+   "demon",
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   504,
+   522,
+   602,
+   603,
+   612,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 110,
+  "name": "demon/elemental/murloc/pirate 4969",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   520,
+   602,
+   612,
+   636,
+   644,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 111,
+  "name": "elemental/murloc/pirate/quilboar 4631",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   360,
+   479,
+   507,
+   543,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 112,
+  "name": "dragon/elemental/murloc 5074",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   445,
+   460,
+   479,
+   520,
+   612,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 113,
+  "name": "elemental/quilboar 6362",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   462,
+   576,
+   636,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 114,
+  "name": "elemental/quilboar 6377",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   479,
+   512,
+   543,
+   543,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 115,
+  "name": "demon/elemental/murloc/quilboar 7670",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   460,
+   462,
+   462,
+   520,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 116,
+  "name": "demon/elemental/quilboar 5217",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   543,
+   579,
+   580,
+   619,
+   625
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 117,
+  "name": "dragon/murloc 4076",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   449,
+   449,
+   475,
+   512,
+   520,
+   553,
+   558
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 118,
+  "name": "dragon/elemental 5467",
+  "required": [
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   364,
+   512,
+   558,
+   567,
+   636,
+   636,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 119,
+  "name": "murloc/quilboar 3036",
+  "required": [
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   112,
+   525,
+   551,
+   619,
+   632,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 120,
+  "name": "dragon/elemental/pirate 4928",
+  "required": [
+   "dragon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   426,
+   563,
+   612,
+   636,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 121,
+  "name": "elemental/quilboar 5901",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   314,
+   364,
+   479,
+   557,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 122,
+  "name": "demon/murloc/undead 4348",
+  "required": [
+   "demon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   319,
+   460,
+   504,
+   520,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 123,
+  "name": "aberration/demon/pirate 2805",
+  "required": [
+   "aberration",
+   "demon",
+   "pirate"
+  ],
+  "core": [
+   322,
+   473,
+   520,
+   602,
+   612,
+   613
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 124,
+  "name": "demon/elemental/pirate 5631",
+  "required": [
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   323,
+   479,
+   504,
+   539,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 125,
+  "name": "dragon/elemental/quilboar 5528",
+  "required": [
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   324,
+   462,
+   479,
+   511,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 126,
+  "name": "demon/murloc/undead 5426",
+  "required": [
+   "demon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   325,
+   336,
+   512,
+   520,
+   520,
+   525,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 127,
+  "name": "aberration/elemental/mech/quilboar 5495",
+  "required": [
+   "aberration",
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   348,
+   462,
+   479,
+   484,
+   564,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 128,
+  "name": "beast/demon/quilboar/undead 3501",
+  "required": [
+   "beast",
+   "demon",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   403,
+   568,
+   602,
+   611,
+   619,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 129,
+  "name": "beast/elemental/murloc/quilboar 3917",
+  "required": [
+   "beast",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   332,
+   406,
+   460,
+   474,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 130,
+  "name": "elemental/mech/pirate 5442",
+  "required": [
+   "elemental",
+   "mech",
+   "pirate"
+  ],
+  "core": [
+   417,
+   418,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 131,
+  "name": "aberration/quilboar 4422",
+  "required": [
+   "aberration",
+   "quilboar"
+  ],
+  "core": [
+   419,
+   462,
+   462,
+   543,
+   579,
+   579,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 132,
+  "name": "beast/demon/murloc 4004",
+  "required": [
+   "beast",
+   "demon",
+   "murloc"
+  ],
+  "core": [
+   434,
+   479,
+   512,
+   520,
+   520,
+   553,
+   570
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 133,
+  "name": "elemental/pirate/undead 4317",
+  "required": [
+   "elemental",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   325,
+   356,
+   451,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 134,
+  "name": "beast/elemental 5781",
+  "required": [
+   "beast",
+   "elemental"
+  ],
+  "core": [
+   350,
+   457,
+   479,
+   479,
+   501,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 135,
+  "name": "murloc/pirate 5593",
+  "required": [
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   405,
+   467,
+   539,
+   559,
+   559,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 136,
+  "name": "beast/mech/quilboar 3651",
+  "required": [
+   "beast",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   470,
+   471,
+   479,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 137,
+  "name": "elemental/quilboar/undead 3935",
+  "required": [
+   "elemental",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   462,
+   472,
+   472,
+   479,
+   575,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 138,
+  "name": "elemental/quilboar 6239",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   474,
+   504,
+   636,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 139,
+  "name": "beast/elemental 5988",
+  "required": [
+   "beast",
+   "elemental"
+  ],
+  "core": [
+   337,
+   479,
+   479,
+   523,
+   551,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 140,
+  "name": "aberration/dragon/elemental 3790",
+  "required": [
+   "aberration",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   520,
+   533,
+   558,
+   602,
+   612,
+   636,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 141,
+  "name": "elemental 5252",
+  "required": [
+   "elemental"
+  ],
+  "core": [
+   342,
+   479,
+   542,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 142,
+  "name": "beast/dragon/murloc/quilboar 3281",
+  "required": [
+   "beast",
+   "dragon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   314,
+   359,
+   512,
+   520,
+   520,
+   553,
+   566
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 143,
+  "name": "beast/demon/mech/murloc 4460",
+  "required": [
+   "beast",
+   "demon",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   350,
+   510,
+   555,
+   571,
+   602,
+   632,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 144,
+  "name": "elemental/murloc 5219",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   460,
+   576,
+   580,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 145,
+  "name": "demon/pirate 5841",
+  "required": [
+   "demon",
+   "pirate"
+  ],
+  "core": [
+   512,
+   520,
+   602,
+   612,
+   621,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 146,
+  "name": "beast/elemental/undead 4977",
+  "required": [
+   "beast",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   476,
+   479,
+   612,
+   636,
+   636,
+   638
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 147,
+  "name": "aberration/elemental/murloc 3201",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   407,
+   409,
+   479,
+   504,
+   636,
+   636,
+   643
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 148,
+  "name": "dragon/mech/murloc/pirate 4701",
+  "required": [
+   "dragon",
+   "mech",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   512,
+   520,
+   525,
+   563,
+   612,
+   646,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 149,
+  "name": "elemental/quilboar 6228",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   543,
+   579,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 150,
+  "name": "aberration/elemental/murloc/quilboar 5050",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   409,
+   483,
+   579,
+   636,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 151,
+  "name": "beast/demon/elemental 5391",
+  "required": [
+   "beast",
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   352,
+   479,
+   580,
+   625,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 152,
+  "name": "dragon/elemental/quilboar 4262",
+  "required": [
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   420,
+   449,
+   462,
+   479,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 153,
+  "name": "dragon/pirate 5031",
+  "required": [
+   "dragon",
+   "pirate"
+  ],
+  "core": [
+   449,
+   480,
+   512,
+   539,
+   558,
+   567,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 154,
+  "name": "elemental/murloc/quilboar 7176",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   409,
+   462,
+   543,
+   579,
+   579,
+   580
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 155,
+  "name": "aberration/pirate/quilboar 3548",
+  "required": [
+   "aberration",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   229,
+   462,
+   479,
+   479,
+   484,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 156,
+  "name": "aberration/elemental/quilboar 4029",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   301,
+   462,
+   462,
+   474,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 157,
+  "name": "dragon/pirate/undead 4664",
+  "required": [
+   "dragon",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   307,
+   476,
+   520,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 158,
+  "name": "demon/elemental/quilboar 3932",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   323,
+   324,
+   364,
+   462,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 159,
+  "name": "elemental/murloc/quilboar/undead 5388",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   325,
+   357,
+   460,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 160,
+  "name": "aberration/elemental/pirate/undead 3877",
+  "required": [
+   "aberration",
+   "elemental",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   326,
+   479,
+   539,
+   569,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 161,
+  "name": "demon/elemental/murloc/quilboar 4048",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   336,
+   462,
+   467,
+   602,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 162,
+  "name": "demon/elemental/mech/murloc 4683",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   341,
+   479,
+   512,
+   520,
+   553,
+   636,
+   641
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 163,
+  "name": "aberration/elemental/mech/murloc 4729",
+  "required": [
+   "aberration",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   328,
+   344,
+   460,
+   479,
+   574,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 164,
+  "name": "elemental/mech/quilboar/undead 5541",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   346,
+   351,
+   462,
+   462,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 165,
+  "name": "aberration/demon/elemental/pirate 3542",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   349,
+   531,
+   539,
+   568,
+   612,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 166,
+  "name": "elemental/pirate/quilboar/undead 5448",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   351,
+   479,
+   579,
+   615,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 167,
+  "name": "demon/elemental/murloc 4814",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   354,
+   409,
+   501,
+   510,
+   576,
+   602,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 168,
+  "name": "aberration/elemental/quilboar 4883",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   361,
+   364,
+   475,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 169,
+  "name": "demon/elemental 4638",
+  "required": [
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   402,
+   479,
+   560,
+   636,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 170,
+  "name": "elemental/murloc 5735",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   417,
+   460,
+   460,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 171,
+  "name": "aberration/demon/murloc 3578",
+  "required": [
+   "aberration",
+   "demon",
+   "murloc"
+  ],
+  "core": [
+   348,
+   362,
+   435,
+   512,
+   520,
+   520,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 172,
+  "name": "elemental/mech/quilboar/undead 4526",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   461,
+   479,
+   543,
+   572,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 173,
+  "name": "beast/elemental 5672",
+  "required": [
+   "beast",
+   "elemental"
+  ],
+  "core": [
+   427,
+   466,
+   479,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 174,
+  "name": "elemental/mech/murloc 5407",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   451,
+   468,
+   479,
+   553,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 175,
+  "name": "demon/mech/murloc/undead 5526",
+  "required": [
+   "demon",
+   "mech",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   328,
+   402,
+   476,
+   512,
+   520,
+   520,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 176,
+  "name": "demon/quilboar 3685",
+  "required": [
+   "demon",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   462,
+   478,
+   543,
+   551,
+   579,
+   619
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 177,
+  "name": "beast/elemental/undead 5079",
+  "required": [
+   "beast",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   364,
+   477,
+   479,
+   482,
+   602,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 178,
+  "name": "demon/murloc/pirate 2862",
+  "required": [
+   "demon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   512,
+   520,
+   546,
+   553,
+   559,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 179,
+  "name": "beast/murloc/pirate 5153",
+  "required": [
+   "beast",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   467,
+   523,
+   548,
+   602,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 180,
+  "name": "aberration/elemental/mech/quilboar 5899",
+  "required": [
+   "aberration",
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   358,
+   479,
+   574,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 181,
+  "name": "elemental/undead 4800",
+  "required": [
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   479,
+   572,
+   572,
+   606,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 182,
+  "name": "beast/demon/elemental 5499",
+  "required": [
+   "beast",
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   354,
+   417,
+   479,
+   479,
+   636,
+   636,
+   638
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 183,
+  "name": "dragon/elemental/murloc/quilboar 5816",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   481,
+   579,
+   636,
+   636,
+   644
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 184,
+  "name": "demon/elemental/murloc/undead 3085",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   477,
+   501,
+   512,
+   520,
+   551,
+   553,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 185,
+  "name": "dragon/elemental/quilboar 3969",
+  "required": [
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   445,
+   462,
+   462,
+   579,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 186,
+  "name": "aberration/demon/dragon/elemental 4393",
+  "required": [
+   "aberration",
+   "demon",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   469,
+   483,
+   512,
+   520,
+   563,
+   612,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 187,
+  "name": "demon/elemental/quilboar 5150",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   512,
+   580,
+   625,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 188,
+  "name": "dragon/elemental/undead 4028",
+  "required": [
+   "dragon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   345,
+   364,
+   449,
+   612,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 189,
+  "name": "elemental/murloc/pirate 4306",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   112,
+   364,
+   512,
+   525,
+   632,
+   636,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 190,
+  "name": "aberration/elemental/murloc 2648",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   301,
+   460,
+   561,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 191,
+  "name": "elemental/mech/murloc/pirate 4681",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   302,
+   302,
+   404,
+   460,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 192,
+  "name": "elemental/mech/quilboar 4316",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   309,
+   462,
+   463,
+   504,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 193,
+  "name": "aberration/demon/murloc/quilboar 4849",
+  "required": [
+   "aberration",
+   "demon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   313,
+   406,
+   512,
+   520,
+   520,
+   553
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 194,
+  "name": "beast/elemental/undead 3883",
+  "required": [
+   "beast",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   319,
+   364,
+   470,
+   602,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 195,
+  "name": "elemental/murloc/pirate 4642",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   322,
+   409,
+   546,
+   602,
+   612,
+   636,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 196,
+  "name": "beast/elemental/murloc/undead 4613",
+  "required": [
+   "beast",
+   "elemental",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   326,
+   352,
+   479,
+   603,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 197,
+  "name": "dragon/undead 3514",
+  "required": [
+   "dragon",
+   "undead"
+  ],
+  "core": [
+   335,
+   477,
+   481,
+   602,
+   611,
+   612,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 198,
+  "name": "beast/elemental/quilboar 3625",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   341,
+   406,
+   579,
+   636,
+   636,
+   638
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 199,
+  "name": "elemental/quilboar 5129",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   342,
+   342,
+   462,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 200,
+  "name": "elemental/mech/pirate/quilboar 4624",
+  "required": [
+   "elemental",
+   "mech",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   344,
+   404,
+   462,
+   474,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 201,
+  "name": "elemental/murloc/quilboar/undead 3579",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   345,
+   460,
+   479,
+   543,
+   579,
+   579,
+   580
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 202,
+  "name": "aberration/dragon/quilboar 4061",
+  "required": [
+   "aberration",
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   348,
+   462,
+   543,
+   579,
+   579,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 203,
+  "name": "beast/demon/elemental 4362",
+  "required": [
+   "beast",
+   "demon",
+   "elemental"
+  ],
+  "core": [
+   337,
+   354,
+   479,
+   532,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 204,
+  "name": "pirate/quilboar 4584",
+  "required": [
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   356,
+   512,
+   543,
+   579,
+   637,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 205,
+  "name": "aberration/pirate 5514",
+  "required": [
+   "aberration",
+   "pirate"
+  ],
+  "core": [
+   361,
+   504,
+   612,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 206,
+  "name": "demon/dragon/pirate/quilboar 3888",
+  "required": [
+   "demon",
+   "dragon",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   406,
+   512,
+   520,
+   558,
+   568,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 207,
+  "name": "aberration/elemental/quilboar 4753",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   413,
+   543,
+   579,
+   580,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 208,
+  "name": "elemental/mech/murloc/quilboar 5503",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   417,
+   460,
+   462,
+   564,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 209,
+  "name": "demon/elemental/mech 2990",
+  "required": [
+   "demon",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   418,
+   434,
+   479,
+   602,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 210,
+  "name": "elemental/pirate/quilboar 4772",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   404,
+   423,
+   426,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 211,
+  "name": "demon/quilboar/undead 4440",
+  "required": [
+   "demon",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   457,
+   510,
+   602,
+   611,
+   611,
+   633,
+   634
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 212,
+  "name": "demon/murloc/pirate 5193",
+  "required": [
+   "demon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   459,
+   520,
+   520,
+   602,
+   612,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 213,
+  "name": "elemental/mech/murloc/quilboar 5116",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   460,
+   462,
+   463,
+   479,
+   525,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 214,
+  "name": "aberration/beast/elemental/mech 4206",
+  "required": [
+   "aberration",
+   "beast",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   466,
+   479,
+   484,
+   571,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 215,
+  "name": "dragon/murloc/pirate 3600",
+  "required": [
+   "dragon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   337,
+   467,
+   520,
+   563,
+   612,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 216,
+  "name": "demon/elemental/mech/quilboar 5310",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   344,
+   469,
+   474,
+   520,
+   520,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 217,
+  "name": "demon/mech 6914",
+  "required": [
+   "demon",
+   "mech"
+  ],
+  "core": [
+   471,
+   504,
+   520,
+   520,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 218,
+  "name": "dragon/elemental/pirate 5240",
+  "required": [
+   "dragon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   404,
+   479,
+   511,
+   520,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 219,
+  "name": "aberration/beast/dragon 3813",
+  "required": [
+   "aberration",
+   "beast",
+   "dragon"
+  ],
+  "core": [
+   413,
+   512,
+   520,
+   522,
+   563,
+   612,
+   638
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 220,
+  "name": "dragon/elemental/quilboar 3618",
+  "required": [
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   342,
+   357,
+   479,
+   479,
+   528,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 221,
+  "name": "aberration/elemental/quilboar 4622",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   215,
+   462,
+   533,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 222,
+  "name": "elemental/quilboar 4563",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   462,
+   479,
+   540,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 223,
+  "name": "demon/undead 3632",
+  "required": [
+   "demon",
+   "undead"
+  ],
+  "core": [
+   319,
+   510,
+   542,
+   568,
+   602,
+   611,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 224,
+  "name": "beast/dragon 5323",
+  "required": [
+   "beast",
+   "dragon"
+  ],
+  "core": [
+   303,
+   512,
+   545,
+   558,
+   567,
+   645,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 225,
+  "name": "dragon/murloc/pirate 4655",
+  "required": [
+   "dragon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   520,
+   520,
+   548,
+   558,
+   602,
+   612,
+   632
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 226,
+  "name": "aberration/demon/undead 4285",
+  "required": [
+   "aberration",
+   "demon",
+   "undead"
+  ],
+  "core": [
+   520,
+   520,
+   581,
+   602,
+   612,
+   613
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 227,
+  "name": "elemental/mech/murloc 3784",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   457,
+   460,
+   555,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 228,
+  "name": "aberration/demon/elemental/undead 4528",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   364,
+   446,
+   479,
+   556,
+   573,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 229,
+  "name": "beast/elemental/murloc/quilboar 4473",
+  "required": [
+   "beast",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   459,
+   462,
+   462,
+   566,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 230,
+  "name": "aberration/demon/pirate 4077",
+  "required": [
+   "aberration",
+   "demon",
+   "pirate"
+  ],
+  "core": [
+   504,
+   520,
+   539,
+   569,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 231,
+  "name": "beast/murloc/undead 4391",
+  "required": [
+   "beast",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   362,
+   570,
+   602,
+   611,
+   611,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 232,
+  "name": "pirate/quilboar 4483",
+  "required": [
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   337,
+   504,
+   575,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 233,
+  "name": "aberration/demon/undead 5396",
+  "required": [
+   "aberration",
+   "demon",
+   "undead"
+  ],
+  "core": [
+   510,
+   550,
+   573,
+   602,
+   611,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 234,
+  "name": "elemental/murloc/pirate/undead 3460",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   539,
+   553,
+   602,
+   611,
+   612,
+   640,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 235,
+  "name": "undead 5215",
+  "required": [
+   "undead"
+  ],
+  "core": [
+   472,
+   477,
+   577,
+   602,
+   611,
+   611,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 236,
+  "name": "aberration/demon/dragon/elemental 4570",
+  "required": [
+   "aberration",
+   "demon",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   364,
+   445,
+   479,
+   483,
+   510,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 237,
+  "name": "beast/dragon/murloc/quilboar 5242",
+  "required": [
+   "beast",
+   "dragon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   355,
+   512,
+   553,
+   558,
+   619,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 238,
+  "name": "aberration/dragon/quilboar 3469",
+  "required": [
+   "aberration",
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   479,
+   543,
+   543,
+   558,
+   623,
+   634,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 239,
+  "name": "elemental/quilboar 4872",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   321,
+   420,
+   423,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 240,
+  "name": "dragon/elemental/pirate/quilboar 2688",
+  "required": [
+   "dragon",
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   539,
+   543,
+   567,
+   579,
+   636,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 241,
+  "name": "elemental/undead 4659",
+  "required": [
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   321,
+   417,
+   446,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 242,
+  "name": "dragon/elemental/murloc 3652",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   112,
+   479,
+   525,
+   558,
+   632,
+   636,
+   644
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 243,
+  "name": "elemental/pirate 4472",
+  "required": [
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   364,
+   426,
+   426,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 244,
+  "name": "beast/demon/dragon/pirate 4793",
+  "required": [
+   "beast",
+   "demon",
+   "dragon",
+   "pirate"
+  ],
+  "core": [
+   229,
+   355,
+   434,
+   480,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 245,
+  "name": "beast/mech/quilboar 3004",
+  "required": [
+   "beast",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   302,
+   355,
+   474,
+   479,
+   479,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 246,
+  "name": "elemental/pirate/quilboar 4130",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   309,
+   462,
+   543,
+   579,
+   636,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 247,
+  "name": "beast/elemental/quilboar/undead 4322",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   319,
+   403,
+   543,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 248,
+  "name": "dragon/elemental/pirate/quilboar 4402",
+  "required": [
+   "dragon",
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   322,
+   479,
+   543,
+   563,
+   579,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 249,
+  "name": "demon/pirate 2652",
+  "required": [
+   "demon",
+   "pirate"
+  ],
+  "core": [
+   323,
+   504,
+   510,
+   602,
+   615,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 250,
+  "name": "dragon/elemental/murloc 4860",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   335,
+   420,
+   460,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 251,
+  "name": "demon/pirate 4952",
+  "required": [
+   "demon",
+   "pirate"
+  ],
+  "core": [
+   335,
+   336,
+   539,
+   559,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 252,
+  "name": "elemental/murloc 4408",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   341,
+   479,
+   504,
+   525,
+   632,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 253,
+  "name": "demon/elemental/mech 4068",
+  "required": [
+   "demon",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   344,
+   479,
+   542,
+   556,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 254,
+  "name": "demon/elemental/mech/murloc 4472",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   346,
+   460,
+   520,
+   602,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 255,
+  "name": "demon/elemental/quilboar 4629",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   347,
+   543,
+   543,
+   568,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 256,
+  "name": "beast/demon/elemental/murloc 5252",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   350,
+   460,
+   479,
+   568,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 257,
+  "name": "elemental/murloc/quilboar/undead 2521",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   351,
+   456,
+   460,
+   462,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 258,
+  "name": "beast/quilboar 5062",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   352,
+   462,
+   479,
+   512,
+   543,
+   579,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 259,
+  "name": "demon/murloc/pirate 4281",
+  "required": [
+   "demon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   353,
+   520,
+   553,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 260,
+  "name": "demon/elemental/murloc 4907",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   354,
+   460,
+   553,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 261,
+  "name": "demon/quilboar 2611",
+  "required": [
+   "demon",
+   "quilboar"
+  ],
+  "core": [
+   402,
+   512,
+   520,
+   575,
+   612,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 262,
+  "name": "beast/dragon/elemental/mech 4164",
+  "required": [
+   "beast",
+   "dragon",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   418,
+   479,
+   563,
+   570,
+   602,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 263,
+  "name": "demon/elemental/mech/murloc 4791",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   358,
+   425,
+   469,
+   512,
+   520,
+   612,
+   632
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 264,
+  "name": "aberration/demon/dragon/quilboar 3382",
+  "required": [
+   "aberration",
+   "demon",
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   434,
+   483,
+   543,
+   543,
+   558,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 265,
+  "name": "elemental/mech/quilboar 5049",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   461,
+   462,
+   576,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 266,
+  "name": "elemental/murloc/pirate 4982",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   113,
+   364,
+   465,
+   479,
+   565,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 267,
+  "name": "aberration/demon/elemental/undead 3921",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   473,
+   477,
+   479,
+   636,
+   636,
+   643
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 268,
+  "name": "pirate/undead 3915",
+  "required": [
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   322,
+   476,
+   504,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 269,
+  "name": "demon/elemental/quilboar/undead 4035",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   441,
+   462,
+   478,
+   479,
+   512,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 270,
+  "name": "aberration/elemental/murloc 6102",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   364,
+   460,
+   484,
+   512,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 271,
+  "name": "aberration/demon/elemental/murloc 4335",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   459,
+   479,
+   510,
+   533,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 272,
+  "name": "aberration/dragon/murloc 3445",
+  "required": [
+   "aberration",
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   307,
+   512,
+   520,
+   542,
+   553,
+   612,
+   613
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 273,
+  "name": "demon/murloc/quilboar 4938",
+  "required": [
+   "demon",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   512,
+   520,
+   546,
+   553,
+   619,
+   637,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 274,
+  "name": "demon/elemental/quilboar 4562",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   402,
+   479,
+   543,
+   556,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 275,
+  "name": "beast/elemental/mech 4621",
+  "required": [
+   "beast",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   350,
+   364,
+   471,
+   479,
+   560,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 276,
+  "name": "elemental/murloc/quilboar 2904",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   525,
+   543,
+   565,
+   579,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 277,
+  "name": "elemental/quilboar 4832",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   479,
+   543,
+   543,
+   636,
+   636,
+   640
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 278,
+  "name": "elemental/mech/murloc/pirate 4297",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   460,
+   602,
+   636,
+   636,
+   646,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 279,
+  "name": "elemental/pirate/undead 5033",
+  "required": [
+   "elemental",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   479,
+   504,
+   577,
+   615,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 280,
+  "name": "dragon/elemental/murloc 4384",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   445,
+   520,
+   520,
+   553,
+   553,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 281,
+  "name": "dragon/elemental 5316",
+  "required": [
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   364,
+   428,
+   479,
+   520,
+   636,
+   636,
+   639
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 282,
+  "name": "beast/undead 2938",
+  "required": [
+   "beast",
+   "undead"
+  ],
+  "core": [
+   355,
+   355,
+   479,
+   504,
+   551,
+   635
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 283,
+  "name": "aberration/beast/demon/dragon 2786",
+  "required": [
+   "aberration",
+   "beast",
+   "demon",
+   "dragon"
+  ],
+  "core": [
+   510,
+   523,
+   563,
+   578,
+   602,
+   623,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 284,
+  "name": "beast/dragon/elemental 4683",
+  "required": [
+   "beast",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   307,
+   332,
+   449,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 285,
+  "name": "dragon/murloc 4418",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   359,
+   359,
+   512,
+   538,
+   558,
+   567,
+   645
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 286,
+  "name": "elemental/murloc 3669",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   215,
+   312,
+   460,
+   612,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 287,
+  "name": "aberration/demon/elemental/pirate 4513",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   229,
+   473,
+   479,
+   483,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 288,
+  "name": "beast/dragon/murloc 4702",
+  "required": [
+   "beast",
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   303,
+   332,
+   512,
+   520,
+   553,
+   558,
+   567
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 289,
+  "name": "demon/dragon/elemental 4952",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   323,
+   479,
+   512,
+   563,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 290,
+  "name": "demon/elemental/quilboar 4597",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   324,
+   462,
+   520,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 291,
+  "name": "elemental/pirate/undead 4886",
+  "required": [
+   "elemental",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   325,
+   479,
+   636,
+   636,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 292,
+  "name": "dragon/elemental/murloc 4145",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   335,
+   460,
+   479,
+   511,
+   576,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 293,
+  "name": "beast/quilboar 3595",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   337,
+   462,
+   462,
+   543,
+   557,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 294,
+  "name": "elemental/murloc/quilboar 5391",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   342,
+   460,
+   479,
+   543,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 295,
+  "name": "demon/elemental/mech/quilboar 4398",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   302,
+   347,
+   363,
+   520,
+   602,
+   612,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 296,
+  "name": "elemental/quilboar/undead 3713",
+  "required": [
+   "elemental",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   351,
+   462,
+   479,
+   479,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 297,
+  "name": "beast/quilboar/undead 4180",
+  "required": [
+   "beast",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   352,
+   355,
+   474,
+   512,
+   581,
+   619,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 298,
+  "name": "aberration/elemental/murloc/quilboar 4266",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   361,
+   409,
+   423,
+   462,
+   613,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 299,
+  "name": "beast/demon/elemental/quilboar 4293",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   402,
+   407,
+   479,
+   545,
+   579,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 300,
+  "name": "dragon/elemental/mech 4315",
+  "required": [
+   "dragon",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   418,
+   520,
+   558,
+   602,
+   612,
+   628,
+   641
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 301,
+  "name": "elemental/murloc 4245",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   428,
+   459,
+   479,
+   553,
+   612,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 302,
+  "name": "demon/murloc/pirate 3969",
+  "required": [
+   "demon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   439,
+   520,
+   561,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 303,
+  "name": "mech/murloc/quilboar 4589",
+  "required": [
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   461,
+   462,
+   462,
+   538,
+   543,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 304,
+  "name": "demon/elemental/quilboar 5662",
+  "required": [
+   "demon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   474,
+   479,
+   520,
+   543,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 305,
+  "name": "demon/dragon/elemental/pirate 4695",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   478,
+   479,
+   567,
+   636,
+   636,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 306,
+  "name": "beast/elemental 4350",
+  "required": [
+   "beast",
+   "elemental"
+  ],
+  "core": [
+   479,
+   482,
+   482,
+   512,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 307,
+  "name": "elemental/quilboar 4339",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   529,
+   543,
+   557,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 308,
+  "name": "aberration/beast/elemental 4261",
+  "required": [
+   "aberration",
+   "beast",
+   "elemental"
+  ],
+  "core": [
+   364,
+   479,
+   484,
+   532,
+   636,
+   636,
+   643
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 309,
+  "name": "elemental/quilboar/undead 4091",
+  "required": [
+   "elemental",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   464,
+   479,
+   542,
+   543,
+   572,
+   579,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 310,
+  "name": "demon/mech/pirate 3865",
+  "required": [
+   "demon",
+   "mech",
+   "pirate"
+  ],
+  "core": [
+   504,
+   520,
+   564,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 311,
+  "name": "beast/demon/elemental/murloc 4911",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   512,
+   520,
+   553,
+   566,
+   612,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 312,
+  "name": "beast/demon/elemental/murloc 4761",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   364,
+   425,
+   479,
+   570,
+   633,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 313,
+  "name": "elemental/mech 4883",
+  "required": [
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   341,
+   479,
+   571,
+   580,
+   602,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 314,
+  "name": "elemental/quilboar 4827",
+  "required": [
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   512,
+   576,
+   580,
+   580,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 315,
+  "name": "beast/elemental/undead 3830",
+  "required": [
+   "beast",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   364,
+   524,
+   551,
+   635,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 316,
+  "name": "beast/elemental/pirate 4164",
+  "required": [
+   "beast",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   479,
+   531,
+   566,
+   580,
+   621,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 317,
+  "name": "dragon/elemental/quilboar 4320",
+  "required": [
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   481,
+   520,
+   628,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 318,
+  "name": "aberration/elemental/murloc/quilboar 4464",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   364,
+   409,
+   460,
+   634,
+   636,
+   636,
+   643
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 319,
+  "name": "elemental/pirate 5942",
+  "required": [
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   602,
+   612,
+   636,
+   636,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 320,
+  "name": "beast/dragon/elemental 4159",
+  "required": [
+   "beast",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   355,
+   479,
+   480,
+   602,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 321,
+  "name": "demon/dragon/undead 2841",
+  "required": [
+   "demon",
+   "dragon",
+   "undead"
+  ],
+  "core": [
+   445,
+   602,
+   611,
+   625,
+   633,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 322,
+  "name": "pirate/quilboar 4228",
+  "required": [
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   551,
+   579,
+   619,
+   619,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 323,
+  "name": "elemental/murloc/pirate 4841",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   113,
+   337,
+   479,
+   559,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 324,
+  "name": "elemental/pirate/quilboar 4297",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   342,
+   356,
+   426,
+   462,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 325,
+  "name": "beast/pirate 4167",
+  "required": [
+   "beast",
+   "pirate"
+  ],
+  "core": [
+   229,
+   504,
+   524,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 326,
+  "name": "aberration/dragon/elemental/quilboar 3910",
+  "required": [
+   "aberration",
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   313,
+   469,
+   551,
+   558,
+   619,
+   619,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 327,
+  "name": "elemental/mech/murloc/quilboar 3894",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   314,
+   342,
+   460,
+   636,
+   636,
+   646
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 328,
+  "name": "demon/dragon/elemental/murloc 4740",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   303,
+   323,
+   409,
+   460,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 329,
+  "name": "beast/demon/elemental/pirate 4387",
+  "required": [
+   "beast",
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   336,
+   426,
+   479,
+   570,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 330,
+  "name": "demon/elemental/murloc 4159",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   323,
+   341,
+   460,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 331,
+  "name": "elemental/murloc/undead 4612",
+  "required": [
+   "elemental",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   345,
+   353,
+   364,
+   479,
+   603,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 332,
+  "name": "aberration/elemental/undead 3704",
+  "required": [
+   "aberration",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   349,
+   364,
+   512,
+   606,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 333,
+  "name": "beast/elemental/quilboar 4864",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   350,
+   512,
+   543,
+   579,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 334,
+  "name": "beast/elemental/quilboar 3830",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   352,
+   364,
+   543,
+   560,
+   579,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 335,
+  "name": "aberration/demon/murloc/undead 3988",
+  "required": [
+   "aberration",
+   "demon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   353,
+   425,
+   568,
+   573,
+   602,
+   611,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 336,
+  "name": "dragon/mech/quilboar 2630",
+  "required": [
+   "dragon",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   328,
+   481,
+   512,
+   520,
+   540,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 337,
+  "name": "demon/elemental/undead 3429",
+  "required": [
+   "demon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   417,
+   479,
+   510,
+   606,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 338,
+  "name": "beast/quilboar 3929",
+  "required": [
+   "beast",
+   "quilboar"
+  ],
+  "core": [
+   428,
+   479,
+   512,
+   524,
+   543,
+   619,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 339,
+  "name": "elemental/pirate 4385",
+  "required": [
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   335,
+   337,
+   439,
+   501,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 340,
+  "name": "demon/elemental/undead 2940",
+  "required": [
+   "demon",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   441,
+   464,
+   504,
+   510,
+   625,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 341,
+  "name": "beast/elemental/quilboar 4934",
+  "required": [
+   "beast",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   456,
+   466,
+   479,
+   579,
+   579,
+   619,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 342,
+  "name": "elemental/pirate 3617",
+  "required": [
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   417,
+   457,
+   504,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 343,
+  "name": "elemental/mech/murloc 4590",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   460,
+   460,
+   463,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 344,
+  "name": "elemental 3531",
+  "required": [
+   "elemental"
+  ],
+  "core": [
+   364,
+   464,
+   580,
+   580,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 345,
+  "name": "elemental/pirate/quilboar 3751",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   324,
+   342,
+   462,
+   465,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 346,
+  "name": "beast/elemental/mech 3569",
+  "required": [
+   "beast",
+   "elemental",
+   "mech"
+  ],
+  "core": [
+   302,
+   468,
+   470,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 347,
+  "name": "demon/elemental/murloc/quilboar 4550",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   473,
+   479,
+   546,
+   579,
+   619,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 348,
+  "name": "elemental/pirate 3860",
+  "required": [
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   501,
+   580,
+   612,
+   636,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 349,
+  "name": "elemental/murloc/undead 3766",
+  "required": [
+   "elemental",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   507,
+   572,
+   580,
+   636,
+   636,
+   640
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 350,
+  "name": "demon/dragon/pirate 3985",
+  "required": [
+   "demon",
+   "dragon",
+   "pirate"
+  ],
+  "core": [
+   522,
+   602,
+   602,
+   612,
+   633,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 351,
+  "name": "aberration/pirate/quilboar 3702",
+  "required": [
+   "aberration",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   404,
+   533,
+   539,
+   559,
+   637,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 352,
+  "name": "demon/murloc/pirate 4685",
+  "required": [
+   "demon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   425,
+   520,
+   538,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 353,
+  "name": "elemental/murloc/quilboar 4655",
+  "required": [
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   353,
+   420,
+   462,
+   540,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 354,
+  "name": "dragon/murloc 4976",
+  "required": [
+   "dragon",
+   "murloc"
+  ],
+  "core": [
+   460,
+   512,
+   525,
+   551,
+   557,
+   558,
+   632
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 355,
+  "name": "beast/pirate 3473",
+  "required": [
+   "beast",
+   "pirate"
+  ],
+  "core": [
+   504,
+   539,
+   566,
+   612,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 356,
+  "name": "elemental/mech/quilboar 4329",
+  "required": [
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   543,
+   571,
+   571,
+   579,
+   636,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 357,
+  "name": "demon/pirate/undead 4516",
+  "required": [
+   "demon",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   539,
+   559,
+   559,
+   572,
+   612,
+   633,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 358,
+  "name": "demon/quilboar 3190",
+  "required": [
+   "demon",
+   "quilboar"
+  ],
+  "core": [
+   462,
+   479,
+   543,
+   550,
+   579,
+   634
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 359,
+  "name": "aberration/elemental/mech/murloc 5003",
+  "required": [
+   "aberration",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   113,
+   407,
+   479,
+   483,
+   636,
+   636,
+   641
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 360,
+  "name": "dragon/murloc/undead 5793",
+  "required": [
+   "dragon",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   477,
+   512,
+   520,
+   520,
+   553,
+   558,
+   644
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 361,
+  "name": "dragon/pirate 2526",
+  "required": [
+   "dragon",
+   "pirate"
+  ],
+  "core": [
+   428,
+   445,
+   504,
+   520,
+   539,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 362,
+  "name": "beast/dragon/elemental/murloc 4874",
+  "required": [
+   "beast",
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   332,
+   449,
+   460,
+   580,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 363,
+  "name": "elemental/quilboar/undead 4393",
+  "required": [
+   "elemental",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   215,
+   215,
+   446,
+   462,
+   462,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 364,
+  "name": "aberration/demon/undead 3422",
+  "required": [
+   "aberration",
+   "demon",
+   "undead"
+  ],
+  "core": [
+   361,
+   478,
+   512,
+   520,
+   581,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 365,
+  "name": "dragon/elemental/murloc 4976",
+  "required": [
+   "dragon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   460,
+   504,
+   563,
+   602,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 366,
+  "name": "aberration/demon/elemental/murloc 3736",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   112,
+   313,
+   323,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 367,
+  "name": "elemental/mech/pirate 3201",
+  "required": [
+   "elemental",
+   "mech",
+   "pirate"
+  ],
+  "core": [
+   322,
+   405,
+   463,
+   612,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 368,
+  "name": "elemental/pirate/quilboar 4993",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   426,
+   462,
+   612,
+   636,
+   636,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 369,
+  "name": "dragon/elemental/mech/murloc 4112",
+  "required": [
+   "dragon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   303,
+   344,
+   344,
+   460,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 370,
+  "name": "aberration/beast/mech/murloc 3587",
+  "required": [
+   "aberration",
+   "beast",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   344,
+   484,
+   553,
+   570,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 371,
+  "name": "aberration/dragon/mech/quilboar 2595",
+  "required": [
+   "aberration",
+   "dragon",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   348,
+   358,
+   520,
+   563,
+   612,
+   634
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 372,
+  "name": "aberration/elemental/quilboar 4204",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   349,
+   364,
+   442,
+   479,
+   543,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 373,
+  "name": "dragon/quilboar 5814",
+  "required": [
+   "dragon",
+   "quilboar"
+  ],
+  "core": [
+   357,
+   481,
+   520,
+   520,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 374,
+  "name": "dragon/elemental 3436",
+  "required": [
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   359,
+   479,
+   479,
+   504,
+   612,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 375,
+  "name": "aberration/elemental/murloc/quilboar 4785",
+  "required": [
+   "aberration",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   312,
+   363,
+   460,
+   479,
+   483,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 376,
+  "name": "aberration/demon/elemental/pirate 5331",
+  "required": [
+   "aberration",
+   "demon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   404,
+   434,
+   479,
+   636,
+   636,
+   643
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 377,
+  "name": "beast/dragon/elemental/quilboar 4941",
+  "required": [
+   "beast",
+   "dragon",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   427,
+   479,
+   511,
+   543,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 378,
+  "name": "demon/dragon/pirate 4034",
+  "required": [
+   "demon",
+   "dragon",
+   "pirate"
+  ],
+  "core": [
+   428,
+   480,
+   568,
+   612,
+   621,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 379,
+  "name": "demon/elemental/mech/quilboar 4310",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "quilboar"
+  ],
+  "core": [
+   434,
+   435,
+   479,
+   579,
+   636,
+   636,
+   641
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 380,
+  "name": "aberration/elemental/pirate/undead 4170",
+  "required": [
+   "aberration",
+   "elemental",
+   "pirate",
+   "undead"
+  ],
+  "core": [
+   361,
+   364,
+   439,
+   635,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 381,
+  "name": "aberration/pirate/quilboar 4272",
+  "required": [
+   "aberration",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   439,
+   442,
+   474,
+   512,
+   543,
+   543,
+   637
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 382,
+  "name": "elemental/murloc/pirate 4874",
+  "required": [
+   "elemental",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   404,
+   459,
+   479,
+   559,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 383,
+  "name": "elemental/mech/murloc 4227",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   302,
+   460,
+   464,
+   636,
+   636,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 384,
+  "name": "beast/elemental/pirate 3583",
+  "required": [
+   "beast",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   364,
+   466,
+   539,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 385,
+  "name": "aberration/elemental/quilboar 2522",
+  "required": [
+   "aberration",
+   "elemental",
+   "quilboar"
+  ],
+  "core": [
+   363,
+   469,
+   479,
+   543,
+   543,
+   569,
+   579
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 386,
+  "name": "aberration/dragon/undead 3965",
+  "required": [
+   "aberration",
+   "dragon",
+   "undead"
+  ],
+  "core": [
+   472,
+   512,
+   520,
+   563,
+   612,
+   613
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 387,
+  "name": "demon/elemental/mech/murloc 4906",
+  "required": [
+   "demon",
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   311,
+   364,
+   468,
+   478,
+   479,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 388,
+  "name": "aberration/elemental/undead 4532",
+  "required": [
+   "aberration",
+   "elemental",
+   "undead"
+  ],
+  "core": [
+   476,
+   479,
+   484,
+   512,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 389,
+  "name": "dragon/elemental/pirate 4271",
+  "required": [
+   "dragon",
+   "elemental",
+   "pirate"
+  ],
+  "core": [
+   322,
+   511,
+   560,
+   612,
+   647,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 390,
+  "name": "demon/dragon/elemental 3915",
+  "required": [
+   "demon",
+   "dragon",
+   "elemental"
+  ],
+  "core": [
+   335,
+   479,
+   522,
+   556,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 391,
+  "name": "beast/elemental/murloc/undead 4780",
+  "required": [
+   "beast",
+   "elemental",
+   "murloc",
+   "undead"
+  ],
+  "core": [
+   326,
+   326,
+   460,
+   479,
+   532,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 392,
+  "name": "elemental/mech/murloc 4394",
+  "required": [
+   "elemental",
+   "mech",
+   "murloc"
+  ],
+  "core": [
+   460,
+   460,
+   538,
+   564,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 393,
+  "name": "beast/dragon 4543",
+  "required": [
+   "beast",
+   "dragon"
+  ],
+  "core": [
+   337,
+   479,
+   512,
+   558,
+   558,
+   562,
+   567
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 394,
+  "name": "elemental/murloc 3086",
+  "required": [
+   "elemental",
+   "murloc"
+  ],
+  "core": [
+   113,
+   425,
+   507,
+   529,
+   565,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 395,
+  "name": "aberration/beast/demon 3155",
+  "required": [
+   "aberration",
+   "beast",
+   "demon"
+  ],
+  "core": [
+   568,
+   570,
+   570,
+   573,
+   602,
+   612
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 396,
+  "name": "demon/pirate/quilboar 4934",
+  "required": [
+   "demon",
+   "pirate",
+   "quilboar"
+  ],
+  "core": [
+   322,
+   520,
+   575,
+   602,
+   612,
+   647
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 397,
+  "name": "demon/elemental/murloc/quilboar 3924",
+  "required": [
+   "demon",
+   "elemental",
+   "murloc",
+   "quilboar"
+  ],
+  "core": [
+   357,
+   512,
+   520,
+   520,
+   553,
+   576,
+   642
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 398,
+  "name": "beast/demon 6109",
+  "required": [
+   "beast",
+   "demon"
+  ],
+  "core": [
+   337,
+   504,
+   510,
+   550,
+   602,
+   633
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 399,
+  "name": "elemental/pirate/quilboar/undead 3648",
+  "required": [
+   "elemental",
+   "pirate",
+   "quilboar",
+   "undead"
+  ],
+  "core": [
+   351,
+   462,
+   548,
+   615,
+   636,
+   636
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ },
+ {
+  "rank": 400,
+  "name": "dragon/murloc/pirate 3677",
+  "required": [
+   "dragon",
+   "murloc",
+   "pirate"
+  ],
+  "core": [
+   481,
+   512,
+   520,
+   553,
+   558,
+   621,
+   621
+  ],
+  "hold": null,
+  "lock_turn": 0,
+  "source": "widen_cores"
+ }
+]
