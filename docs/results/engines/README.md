@@ -117,9 +117,11 @@ The demon build #4 alone is 39% of the seats, because it needs only one minion t
 
 **More of the same would not help.** The net from the middle of the run (iteration 1,100) places 2.88 on the held-out builds, 0.25 ± 0.09 better than the last one, again because of build #4. The second half of the run went into the 34 cores.
 
-## What Comes Next
+## The Second Training Run (engine2)
 
-**Round 2 (engine2)** is the same run on a much wider set of engines, so that every minion an engine is made of comes up in several of them. `rl/scripts/review/widen_cores.py` searched for width in place of the one best build: 23,000 cores played out with the finder's planner, a shelf of the best few for every minion.
+*2026-12-28 to 12-29, 24 hours on the Mac mini, 2,198 iterations of 256 lobbies, commit 41e2540.*
+
+Round 2 is the same run on a wider set of engines. `rl/scripts/review/widen_cores.py` searched for width in place of the one best build: 23,000 cores played out with the finder's planner, a shelf of the best few for every minion.
 
 | | Round 1 | Round 2 |
 | :--- | :--- | :--- |
@@ -128,14 +130,29 @@ The demon build #4 alone is 39% of the seats, because it needs only one minion t
 | Seats given an engine | 75% | 50%, to hold the ordinary game |
 | The late net starts as | the 4x net | round 1's net at iteration 1,100, the better one on held-out builds |
 
-The gate, fixed before the run:
+**It met two of its three conditions, so it missed the gate as a whole.** The gate was fixed before the run. 1,000 lobbies an arm, 2,000 for the race:
 
-- from turn 8, on the published ten and on the 40 new cores, the net's place closes at least half of the gap between the untrained 4x net and the planner (published: 2.75 or better, as before);
-- in the ordinary game against the 4x net it places 4.54 or better (round 1: 4.58).
+| Condition | Needed | Untrained | Round 1 | Round 2 | Planner |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 40 new engines, from turn 8 | 3.17 | 3.90 ± 0.08 |  | **2.16 ± 0.06** | 2.43 ± 0.06 |
+| Published ten, from turn 8 | 2.75 | 4.11 ± 0.08 | 3.26 | **3.27 ± 0.08** | 1.11 ± 0.02 |
+| Ordinary game against the 4x net | 4.54 |  | 4.58 | **4.51 ± 0.04** |  |
 
-If it passes, the start moves back: a piece missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step.
+What it says:
+
+- **Piloting carries over to new engines.** On engines it had never seen the net does about as well as the finder's planner. The net it started from places 2.80 on them, the middle of the run 2.27. (As before, the pilot's seven opponents are the same net as the pilot, the planner's seven are the 4x net.)
+- **It does not carry over to engines unlike anything in the training.** The two builds of the published ten that it still plays badly are the two that are furthest from the 400 cores. The closest training core shares 18% of its cards with build #4 (place 4.95) and 27% with #10 (4.70). For the other eight that is 36% to 50%, and seven of them place 1.05 to 3.00 (#6 has six seats). For the 40 new engines the median is 44%.
+- **Build #4 decides the published ten again**, with 38% of the seats. The other nine go from 3.50 to 2.21 (planner 1.17). Its Soul Rewinder is in no training core, Tichondrius in 4 and Dream Inquisitor in 5, because the rule that keeps training cores away from the test cores also kept the good demon cores out. Desert Duelist is in 227 of the 400. A next set needs a limit for each card.
+- **The ordinary game is level again.** Half of the seats on their own board was enough to hold it.
+- **An engine on turn 10 is too late for the net**: 4.68 on both sets, against 4.01 with its own board. The planner itself gets 4.64 from the 40 new engines there, so this is mostly the engines and not the piloting.
+
+## What Comes Next
+
+The net can now play most engines it is handed, but nobody hands it one in a game. The next step of the lead is to take the gift away piece by piece: a card or two missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step: an engine has to be online by about turn 8, and the turns to spend are the early ones.
+
+The gate for that step was the published ten at 2.75, which round 2 missed because of one build. Whether to go on is James's decision.
 
 ## Files
 
 - `prize_*.txt`: the report of each arm of the prize check.
-- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race).
+- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race). Those of engine2 have the same names with `engine2`.
