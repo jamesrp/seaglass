@@ -275,6 +275,12 @@ def build_parser() -> argparse.ArgumentParser:
         "range (default 6)",
     )
     p.add_argument(
+        "--engine-keep",
+        action="store_true",
+        help="with --engine-cores: a seat keeps its own strongest minions in the places its core leaves free on the "
+        "board, and its hand, in place of giving up all it has",
+    )
+    p.add_argument(
         "--explore-cards",
         type=float,
         default=0.0,
@@ -720,6 +726,7 @@ def engine_starts_of(args: argparse.Namespace) -> EngineStarts | None:
         share=1.0 if args.engine_share is None else args.engine_share,
         missing=(0, 0) if missing is None else ends("--engine-missing", missing, "a number of cards or a range", "2, or 1-3"),
         tier=(6, 6) if tier is None else ends("--engine-tier", tier, "a Tavern Tier or a range", "5, or 4-6"),
+        keep=getattr(args, "engine_keep", False),
     )
 
 
@@ -824,8 +831,9 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
         if args.explore_cards > 0:
             raise SystemExit("--explore-cards counts every turn's offers: not with --late-from")
     if args.engine_cores is None:
-        if any(x is not None for x in (args.engine_turn, args.engine_share, args.engine_missing, args.engine_tier)):
-            raise SystemExit("--engine-turn, --engine-share, --engine-missing and --engine-tier are for engine starts: they need --engine-cores")
+        options = (args.engine_turn, args.engine_share, args.engine_missing, args.engine_tier)
+        if args.engine_keep or any(x is not None for x in options):
+            raise SystemExit("the other --engine options (turn, share, missing, tier, keep) are for engine starts: they need --engine-cores")
     else:
         if config.duos:
             raise SystemExit("--engine-cores is Solo-only")

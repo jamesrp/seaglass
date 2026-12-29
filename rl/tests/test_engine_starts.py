@@ -109,8 +109,25 @@ def test_a_core_can_come_with_cards_missing_and_on_a_lower_tier() -> None:
     assert {len(c) for c in cards} == {6, 7, 8} and {h.tier for h in given} == {4, 5}
     assert all(c == sorted(set(c)) and set(c) < set(CARDS) and len(h.board) == min(7, len(c)) for c, h in zip(cards, given, strict=True))
     assert set().union(*({*CARDS} - set(c) for c in cards)) == set(CARDS)  # any card can be the missing one
+    assert not any(h.keep for h in given) and all(h.keep for spec in _specs(replace(whole, keep=True)) for h in spec.handovers)
     small = EngineStarts((Core(frozenset(), tuple(CARDS[:2])),), 3, 3, missing=(4, 4))
     assert all(len(h.board) == 1 for spec in _specs(small) for h in spec.handovers)
+
+
+def test_a_seat_can_keep_its_own_minions_beside_the_core() -> None:
+    engines = EngineStarts((Core(frozenset(), tuple(CARDS[:3])),), 4, 4, tier=(5, 5), keep=True)
+    specs = _specs(engines, games=4)
+    held: dict[tuple[int, int, int], tuple[list[int], int]] = {}
+
+    def on_decision(g: int, p: int, game: seaglass.LobbyGame, mask: np.ndarray) -> None:
+        obs = game.observe(p)
+        held.setdefault((g, p, game.turn), ([u.card_id for u in obs.board], obs.tavern_tier))
+
+    models = {LEARNER: _model(0), "snap": _model(1)}
+    play_games(CONFIG, specs, models, PlayOptions(max_steps_per_turn=12), record=(), on_decision=on_decision)
+    boards = [held[g, h.unit, 4] for g, spec in enumerate(specs) for h in spec.handovers]
+    assert boards and all(cards[-3:] == CARDS[:3] and tier == 5 for cards, tier in boards)
+    assert any(len(cards) > 3 for cards, _ in boards)
 
 
 @pytest.mark.parametrize("tribes", [(), ((1, 1.0),)])
@@ -179,6 +196,7 @@ def test_train_lobby_runs_engine_starts(tmp_path, overlap: bool) -> None:
             ["--engine-share", "0.5"],
             ["--engine-missing", "1"],
             ["--engine-tier", "5"],
+            ["--engine-keep"],
             ["--engine-cores", cores, "--engine-turn", "0"],
             ["--engine-cores", cores, "--engine-turn", "5-4"],
             ["--engine-cores", cores, "--engine-turn", "4-7"],
@@ -198,7 +216,7 @@ def test_train_lobby_runs_engine_starts(tmp_path, overlap: bool) -> None:
 
     run = tmp_path / "run"
     extra = ["--overlap"] if overlap else []
-    train_lobby.main(["--run-dir", str(run), *common, *late, "--engine-cores", cores, "--engine-missing", "1-2", "--engine-tier", "5", *extra])
+    train_lobby.main(["--run-dir", str(run), *common, *late, "--engine-cores", cores, "--engine-missing", "1-2", "--engine-tier", "5", "--engine-keep", *extra])
     rows = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
     assert len(rows) == 2
     for row in rows:

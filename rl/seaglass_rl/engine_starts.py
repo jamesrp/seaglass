@@ -6,7 +6,8 @@ hardly ever holds one, so it has never learned what to do with it. Training on t
 them to it. The cores are a search's (`scripts/review/prize.py cores`), not positions the network
 reached, so this is a scaffold: it is to be taken away step by step. A smaller share of the seats gets
 one (`--engine-share`), it comes with cards missing that the network has to find itself
-(`--engine-missing`), or on a lower Tavern Tier (`--engine-tier`).
+(`--engine-missing`), or on a lower Tavern Tier (`--engine-tier`), or beside what the seat has
+(`--engine-keep`).
 
 A core file is a JSON list. An entry's `required` is the minion types the lobby must have, and `core`
 its card ids: the first `MAX_BOARD` are the board, the rest the hand, none Golden. The other keys are
@@ -81,6 +82,8 @@ class EngineStarts:
     missing: tuple[int, int] = (0, 0)
     # The Tavern Tier the seat stands on with its core: the lowest and the highest.
     tier: tuple[int, int] = (6, 6)
+    # Whether a seat keeps its own strongest minions in the places its core leaves free, and its hand.
+    keep: bool = False
 
     def handovers(self, config: LobbyConfig, spec: GameSpec, rng: random.Random) -> tuple[Handover, ...]:
         """The cores of the game `spec`: one draw for each learner unit, from the cores whose types
@@ -99,7 +102,7 @@ class EngineStarts:
                 kept = sorted(rng.sample(range(len(cards)), len(cards) - gone))
                 cards = tuple(cards[i] for i in kept)
             tier = _draw(self.tier, rng)
-            out.append(Handover(unit=u, turn=turn, board=cards[:MAX_BOARD], hand=cards[MAX_BOARD:], tier=tier))
+            out.append(Handover(unit=u, turn=turn, board=cards[:MAX_BOARD], hand=cards[MAX_BOARD:], tier=tier, keep=self.keep))
         return tuple(out)
 
 

@@ -339,7 +339,8 @@ class PlayOptions:
 @dataclass(frozen=True)
 class Handover:
     """A warband given to a seat as a turn starts, in place of all it holds (`LobbyGame.hand_over`): a
-    training scaffold that starts a seat from a position it did not reach. Solo only."""
+    training scaffold that starts a seat from a position it did not reach. With `keep` the seat holds on
+    to its strongest minions where the new board leaves room, and to its hand. Solo only."""
 
     unit: int
     turn: int
@@ -347,6 +348,7 @@ class Handover:
     board: tuple[tuple[int, bool], ...]
     hand: tuple[tuple[int, bool], ...] = ()
     tier: int = 6
+    keep: bool = False
 
 
 @dataclass
@@ -833,7 +835,7 @@ def play_games(
             if games[g].phase == "turn":
                 for h in specs[g].handovers:
                     if h.turn == games[g].turn and games[g].alive[h.unit]:
-                        games[g].hand_over(h.unit, list(h.board), list(h.hand), h.tier)
+                        games[g].hand_over(h.unit, list(h.board), list(h.hand), h.tier, h.keep)
             for st in seats[g]:
                 st.steps = 0
                 st.context = None

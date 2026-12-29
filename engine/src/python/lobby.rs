@@ -366,17 +366,20 @@ impl PyLobbyGame {
     /// Give Solo player `p` another warband at the start of their turn: the minions `board` and
     /// `hand`, each `(card_id, golden)`, fresh from the card pool, in place of every card they hold,
     /// and Tavern Tier `tier` with a shop of that Tier. Their hero, Health, Gold and counters stay.
+    /// With `keep` they hold on to what they have as far as there is room: their minions with the most
+    /// stats, to the left of the new ones, and the first cards of their hand.
     /// Not a rule of the game: a training scaffold (`engine/docs/lobby_game.md` §7).
-    #[pyo3(signature = (p, board, hand=Vec::new(), tier=6))]
+    #[pyo3(signature = (p, board, hand=Vec::new(), tier=6, keep=false))]
     fn hand_over(
         &mut self,
         p: usize,
         board: Vec<(u32, bool)>,
         hand: Vec<(u32, bool)>,
         tier: u32,
+        keep: bool,
     ) -> PyResult<()> {
         self.inner
-            .hand_over(p, &board, &hand, tier)
+            .hand_over(p, &board, &hand, tier, keep)
             .map_err(PyValueError::new_err)
     }
 

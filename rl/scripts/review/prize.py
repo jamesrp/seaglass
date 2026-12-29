@@ -18,7 +18,8 @@ and not Golden, on Tavern Tier 6.
               with no training: its final place, and its board against the planner's. With `--missing K`
               the seat gets the core without K of its cards, drawn at random (the same first cards for
               every K), and with `--tier T` it stands on a lower Tavern Tier: what an unfinished engine
-              is worth, and whether the network finishes it
+              is worth, and whether the network finishes it. With `--keep` the seat keeps its own
+              strongest minions in the free places
 
 `plain` is the same seat of the same lobbies with nothing handed over.
 
@@ -27,7 +28,7 @@ a shop shows, its combats on the way are against a sparring board, and nobody el
 
     python prize.py cores TABLE.md|REPORT.json CORES.json
     python prize.py run NET CORES.json OUT.json --mode fights|lobbies|pilot|plain [--turn 10]
-                    [--stall 0] [--missing 0] [--tier 6] [--seed 9400000] [--games 200] [--ranks 1-10] [--workers 4] [--chunk 10]
+                    [--stall 0] [--missing 0] [--tier 6] [--keep] [--seed 9400000] [--games 200] [--ranks 1-10] [--workers 4] [--chunk 10]
     python prize.py report OUT.json [OUT.json ...]
 """
 
@@ -141,7 +142,7 @@ def fight(a, b, seed: int) -> int:
 
 
 def _chunk(job: tuple) -> list[dict]:
-    net, mode, turn, stall, missing, tier, items = job
+    net, mode, turn, stall, missing, tier, keep, items = job
     model, opts = _model(net)
     states = []
     for it in items:
@@ -186,7 +187,7 @@ def _chunk(job: tuple) -> list[dict]:
             given = [("board", c) for c in r["board"]] + [("hand", c) for c in r["hand"]]
             gone = set(random.Random(it["seed"]).sample(range(len(given)), len(given))[:missing])
             board, hand = (tuple((c, False) for i, (to, c) in enumerate(given) if to == part and i not in gone) for part in ("board", "hand"))
-            gifts = (Handover(it["seat"], turn, board, hand, tier),)
+            gifts = (Handover(it["seat"], turn, board, hand, tier, keep),)
         specs.append(GameSpec(seed=it["seed"], controllers=[NET] * 8, handovers=gifts))
     for row, res, sts in zip(rows, play_games(LobbyConfig(), specs, {NET: model}, opts, record=(), on_turn_end=on_turn_end), states):
         row["place"], row["turns"] = res.placements[row["seat"]], res.turns
@@ -195,8 +196,8 @@ def _chunk(job: tuple) -> list[dict]:
 
 
 def run(args) -> None:
-    if (args.missing or args.tier != 6) and args.mode != "pilot":
-        raise SystemExit("--missing and --tier are for --mode pilot")
+    if (args.missing or args.tier != 6 or args.keep) and args.mode != "pilot":
+        raise SystemExit("--missing, --tier and --keep are for --mode pilot")
     lo, hi = (int(x) for x in args.ranks.split("-"))
     cores = [c for c in json.loads(Path(args.cores).read_text(encoding="utf-8")) if lo <= c["rank"] <= hi]
     items, skipped, seed = [], 0, args.seed
@@ -214,13 +215,13 @@ def run(args) -> None:
     rolled = rollouts([it.pop("job") for it in items], args.seed, args.workers) if args.mode != "plain" else [None] * len(items)
     for it, r in zip(items, rolled):
         it["rollout"] = r
-    jobs = [(args.net, args.mode, args.turn, args.stall, args.missing, args.tier, items[i : i + args.chunk]) for i in range(0, len(items), args.chunk)]
+    jobs = [(args.net, args.mode, args.turn, args.stall, args.missing, args.tier, args.keep, items[i : i + args.chunk]) for i in range(0, len(items), args.chunk)]
     if args.workers > 1:
         with mp.get_context("spawn").Pool(args.workers) as pool:
             rows = [r for part in pool.imap(_chunk, jobs) for r in part]
     else:
         rows = [r for j in jobs for r in _chunk(j)]
-    out = dict(net=args.net, mode=args.mode, turn=args.turn, stall=args.stall, missing=args.missing, tier=args.tier, seed=args.seed, ranks=args.ranks, no_build=skipped, rows=rows)
+    out = dict(net=args.net, mode=args.mode, turn=args.turn, stall=args.stall, missing=args.missing, tier=args.tier, keep=args.keep, seed=args.seed, ranks=args.ranks, no_build=skipped, rows=rows)
     Path(args.out).write_text(json.dumps(out), encoding="utf-8")
     print(report(out))
 
@@ -266,7 +267,7 @@ def report(res: dict) -> str:
     places = [r["place"] for r in rows]
     lines[0] += f" | handover turn {res['turn']}, stall {res['stall']}"
     if res.get("missing") or res.get("tier", 6) != 6:
-        lines[0] += f" | {res['missing']} cards missing, Tier {res['tier']}"
+        lines[0] += f" | {res['missing']} cards missing, Tier {res['tier']}" + (", beside its own" if res.get("keep") else "")
     # The seats that were still in on the handover turn: before it nothing differs from `plain`.
     alive = [r for r in rows if any(s[0] >= res["turn"] for s in r["seats"])]
     kept = [r["place"] for r in alive]
@@ -324,6 +325,7 @@ def main(argv: list[str]) -> None:
     r.add_argument("--stall", type=int, default=0)
     r.add_argument("--missing", type=int, default=0)
     r.add_argument("--tier", type=int, default=6)
+    r.add_argument("--keep", action="store_true")
     r.add_argument("--seed", type=int, default=9_400_000)
     r.add_argument("--games", type=int, default=200)
     r.add_argument("--ranks", default="1-10")
