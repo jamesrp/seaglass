@@ -100,6 +100,19 @@ def test_a_core_is_given_only_where_its_types_are_and_to_its_share() -> None:
     assert 160 < got < 240  # of 400 learner units
 
 
+def test_a_core_can_come_with_cards_missing_and_on_a_lower_tier() -> None:
+    whole = EngineStarts((Core(frozenset(), tuple(CARDS)),), 3, 5)
+    # Ranges of one number leave every other draw where it was.
+    assert _specs(replace(whole, missing=(0, 0), tier=(6, 6))) == _specs(whole)
+    given = [h for spec in _specs(replace(whole, missing=(1, 3), tier=(4, 5)), games=100) for h in spec.handovers]
+    cards = [[c for c, _ in h.board + h.hand] for h in given]
+    assert {len(c) for c in cards} == {6, 7, 8} and {h.tier for h in given} == {4, 5}
+    assert all(c == sorted(set(c)) and set(c) < set(CARDS) and len(h.board) == min(7, len(c)) for c, h in zip(cards, given, strict=True))
+    assert set().union(*({*CARDS} - set(c) for c in cards)) == set(CARDS)  # any card can be the missing one
+    small = EngineStarts((Core(frozenset(), tuple(CARDS[:2])),), 3, 3, missing=(4, 4))
+    assert all(len(h.board) == 1 for spec in _specs(small) for h in spec.handovers)
+
+
 @pytest.mark.parametrize("tribes", [(), ((1, 1.0),)])
 def test_the_seat_plays_from_the_core_in_the_lobby_that_was_drawn_for(tribes) -> None:
     engines = EngineStarts((Core(frozenset(), tuple(CARDS)),), 3, 4)
@@ -164,12 +177,18 @@ def test_train_lobby_runs_engine_starts(tmp_path, overlap: bool) -> None:
             ["--engine-cores", cores],  # no turn
             ["--engine-turn", "4"],  # no cores
             ["--engine-share", "0.5"],
+            ["--engine-missing", "1"],
+            ["--engine-tier", "5"],
             ["--engine-cores", cores, "--engine-turn", "0"],
             ["--engine-cores", cores, "--engine-turn", "5-4"],
             ["--engine-cores", cores, "--engine-turn", "4-7"],
             ["--engine-cores", cores, "--engine-turn", "4-"],
             ["--engine-cores", cores, "--engine-turn", "4", "--engine-share", "0"],
             ["--engine-cores", cores, "--engine-turn", "4", "--engine-share", "1.5"],
+            ["--engine-cores", cores, "--engine-turn", "4", "--engine-missing", "3-1"],
+            ["--engine-cores", cores, "--engine-turn", "4", "--engine-missing", "-1"],
+            ["--engine-cores", cores, "--engine-turn", "4", "--engine-tier", "5-7"],
+            ["--engine-cores", cores, "--engine-turn", "4", "--engine-tier", "x"],
             ["--engine-cores", cores, "--engine-turn", "4", "--duos"],
             ["--engine-cores", cores, "--engine-turn", "4", "--pure", "--p-bot", "0"],
             ["--engine-cores", str(tmp_path / "none.json"), "--engine-turn", "4"],
@@ -179,7 +198,7 @@ def test_train_lobby_runs_engine_starts(tmp_path, overlap: bool) -> None:
 
     run = tmp_path / "run"
     extra = ["--overlap"] if overlap else []
-    train_lobby.main(["--run-dir", str(run), *common, *late, "--engine-cores", cores, *extra])
+    train_lobby.main(["--run-dir", str(run), *common, *late, "--engine-cores", cores, "--engine-missing", "1-2", "--engine-tier", "5", *extra])
     rows = [json.loads(line) for line in (run / "log.jsonl").read_text().splitlines()]
     assert len(rows) == 2
     for row in rows:
@@ -187,10 +206,11 @@ def test_train_lobby_runs_engine_starts(tmp_path, overlap: bool) -> None:
         assert row["engine_seats"] == 4 and 1 <= row["engine_place"] <= 4 and "own_place" not in row
 
 
-def test_the_shipped_cores_load_and_the_test_builds_are_unseen() -> None:
+@pytest.mark.parametrize(("trained", "tested", "count"), [("train", "test", 10), ("wide_train", "test", 10), ("wide_train", "wide_test", 40)])
+def test_the_shipped_cores_load_and_the_test_builds_are_unseen(trained: str, tested: str, count: int) -> None:
     data = Path(engine_starts.__file__).parent / "data/engine_cores"
-    train, test = load_cores(data / "train.json"), load_cores(data / "test.json")
-    assert len(train) >= 17 and len(test) == 10
+    train, test = load_cores(data / f"{trained}.json"), load_cores(data / f"{tested}.json")
+    assert len(train) >= 17 and len(test) == count
     for core in test:
         for other in train:
             a, b = Counter(core.cards), Counter(other.cards)
