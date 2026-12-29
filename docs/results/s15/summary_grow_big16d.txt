@@ -1,0 +1,32 @@
+Season 15: the 16x net grown from the 4x net at 120 hours, then 48 h of PPO in runs/s15/big16d (lr 1.25e-5, seed 25, league seeds: runs/s15/grow/student.pt runs/s15/big_120h.pt), code 85cfc1a66b74a8a38f8cda3a798962a86bdb2717, finished 2026-12-25 10:55:10 PST
+== the student
+epoch 0/6 | held-out policy ce 2.686 | agree 7.9% (init 94.3%) | value ce 2.114 | kl to init 2.0901 | 0s
+epoch 1/6 | held-out policy ce 0.614 | agree 85.0% (init 94.3%) | value ce 1.616 | kl to init 0.1047 | 934s
+epoch 2/6 | held-out policy ce 0.575 | agree 87.5% (init 94.3%) | value ce 1.602 | kl to init 0.0676 | 949s
+epoch 3/6 | held-out policy ce 0.559 | agree 88.4% (init 94.3%) | value ce 1.570 | kl to init 0.0530 | 953s
+epoch 4/6 | held-out policy ce 0.557 | agree 88.6% (init 94.3%) | value ce 1.571 | kl to init 0.0524 | 952s
+epoch 5/6 | held-out policy ce 0.550 | agree 89.3% (init 94.3%) | value ce 1.568 | kl to init 0.0452 | 957s
+epoch 6/6 | held-out policy ce 0.546 | agree 89.5% (init 94.3%) | value ce 1.568 | kl to init 0.0410 | 960s
+saved runs/s15/grow/student.pt
+== grow_student_big
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 354s
+  a: avg place 4.52 ± 0.04 (2σ) | top 4 50% | 1st 12% | 8000 seat-games  <- runs/s15/grow/student.pt
+  b: avg place 4.48 ± 0.04 (2σ) | top 4 50% | 1st 13% | 8000 seat-games  <- runs/s15/big_120h.pt
+a - 4.5: +0.02 ± 0.04 (2σ); negative: a is better
+== grow_big16d_big
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 357s
+  a: avg place 4.41 ± 0.04 (2σ) | top 4 52% | 1st 13% | 8000 seat-games  <- runs/s15/big16d/latest.pt
+  b: avg place 4.59 ± 0.04 (2σ) | top 4 48% | 1st 12% | 8000 seat-games  <- runs/s15/big_120h.pt
+a - 4.5: -0.09 ± 0.04 (2σ); negative: a is better
+== grow_big16d_student
+versus | 2000 lobbies, 4 seats each | seed 7950000 | commit 85cfc1a6 | engine 1f9b0727c6c2 | 562s
+  a: avg place 4.37 ± 0.04 (2σ) | top 4 53% | 1st 14% | 8000 seat-games  <- runs/s15/big16d/latest.pt
+  b: avg place 4.63 ± 0.04 (2σ) | top 4 47% | 1st 11% | 8000 seat-games  <- runs/s15/grow/student.pt
+a - 4.5: -0.13 ± 0.04 (2σ); negative: a is better
+== rate_big16d
+  13  93%   4.3   0.3   30.7   6.8  22.5  4.3   3.6  0.3   1,127  1.5   0.99  | 6.0
+  14  72%   4.6   0.4   26.8   6.9  22.2  4.2   3.3  0.3   1,452  1.6   0.99  | 6.0
+  15  43%   4.8   0.5   23.1   6.8  22.4  4.3   3.1  0.3   1,780  1.6   0.98  | 6.0
+ 16+  21%   5.1   0.5   17.4   6.9  23.8  4.6   3.3  0.2   2,639  1.9   0.99  | 6.0
+stats: the board's total Attack + Health (median) | t5+: Tier 5 and 6 minions on the board | lvls: the agent's own upgrades
+last boards by minion type: mech 48% | none 16% | dragon 16% | pirate 12% | murloc 4% | demon 2% | elemental 1% | aberration 0% | beast 0%
