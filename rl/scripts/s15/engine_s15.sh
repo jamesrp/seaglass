@@ -7,7 +7,7 @@
 #
 #   T   train_lobby --late-from --early-net --engine-cores for HOURS (the 4x net's flags: lr 5e-5 annealed over the
 #       hours, --overlap, 256 lobbies, one epoch), the league seeded with the best net: runs/s15/<RUN> with code
-#       frozen at the checkout's commit, log runs/s15/<RUN>.train.log
+#       frozen at the commit CODE, log runs/s15/<RUN>.train.log
 #   C   the prize check (rl/scripts/review/prize.py) of its last net and of the best net, on builds the training never
 #       showed (TEST_CORES), handed over on turns 8 and 10: runs/s15/<RUN>_check/
 #   R   a race of 4 seats against 4 in the game itself (VS_GAMES lobbies, no engine handed over) against the best net:
@@ -26,7 +26,8 @@
 #
 # Round 3 (start_engine3.sh: the net has to finish the engine): ENGINE_MISSING, ENGINE_TIER and ENGINE_KEEP hand over
 # engines with cards missing, on a lower Tier, beside the seat's own minions, from an earlier turn (LATE_FROM=6). It
-# adds the checks `part_*`: engines with three cards missing on Tier 5 on turn 8, for the new net and for INIT.
+# adds the checks `part_*`: engines with three cards missing on Tier 5 on turn 8, for the new net and for INIT,
+# and `own_*`: the ordinary game from turn 8, with the engine cards on the seat's own board, for those two and BEST.
 # Its gate, fixed before the run, is the ordinary game, because from turn 6 on the net can now change its own way
 # there: 4.46 or better in the race against BEST (round 2: 4.51).
 #
@@ -141,7 +142,9 @@ stage_c() {
   if [ -n "$ENGINE_MISSING" ]; then
     check $D/latest.pt part_8 pilot 8 $WIDE_TEST --missing 3 --tier 5 --keep || st=1
     check ${INIT:-$BEST} part_8_before pilot 8 $WIDE_TEST --missing 3 --tier 5 --keep || st=1
-    check $D/latest.pt plain_after plain 10 || st=1
+    check $D/latest.pt own_8 plain 8 $TRAIN_CORES || st=1
+    check ${INIT:-$BEST} own_8_before plain 8 $TRAIN_CORES || st=1
+    check $BEST own_8_best plain 8 $TRAIN_CORES || st=1
   fi
   return $st
 }

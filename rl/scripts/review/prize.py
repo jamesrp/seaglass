@@ -21,7 +21,8 @@ and not Golden, on Tavern Tier 6.
               is worth, and whether the network finishes it. With `--keep` the seat keeps its own
               strongest minions in the free places
 
-`plain` is the same seat of the same lobbies with nothing handed over.
+`plain` is the same seat of the same lobbies with nothing handed over. It also counts the most cards of
+any one engine of the file on the seat's own board, which says whether the network goes for engines by itself.
 
 What makes the build's boards a ceiling: the planner buys what the shop odds give on average, not what
 a shop shows, its combats on the way are against a sparring board, and nobody else takes its cards.
@@ -149,7 +150,7 @@ def _chunk(job: tuple) -> list[dict]:
         r = it["rollout"]
         states.append([seaglass.TavernGame.from_state(t) for t in r["turns"]] if r else [])
     rows = [
-        dict(seed=it["seed"], seat=it["seat"], build=it["build"], mode=mode, turn=turn, stall=stall, seats=[], fights=[], core=[]) for it in items
+        dict(seed=it["seed"], seat=it["seat"], build=it["build"], mode=mode, turn=turn, stall=stall, seats=[], fights=[], core=[], near=[]) for it in items
     ]
     frozen = {}
 
@@ -178,6 +179,8 @@ def _chunk(job: tuple) -> list[dict]:
         row["seats"].append((now, seen.tavern_tier, total(seen.board), seen.health + seen.armor))
         if mode == "pilot" and now >= turn:
             row["core"].append(core_left(it["rollout"]["board"], seen.board))
+        if mode == "plain" and now >= turn:
+            row["near"].append(max(core_left(c, seen.board) for c in it["cores"]))
 
     specs = []
     for it in items:
@@ -209,6 +212,8 @@ def run(args) -> None:
         if fits:
             c = rng.choice(fits)
             items.append(dict(seed=seed, seat=rng.randrange(8), build=c["rank"], job=dict(c, tribes=tribes)))
+            if args.mode == "plain":
+                items[-1]["cores"] = [x["core"] for x in fits]
         else:
             skipped += 1
         seed += 1
@@ -292,7 +297,12 @@ def report(res: dict) -> str:
     builds = defaultdict(list)
     for r in alive:
         builds[r["build"]].append(r["place"])
-    lines.append("  place by build: " + ", ".join(f"#{b} {_mean(v):.2f} ({len(v)})" for b, v in sorted(builds.items())))
+    if len(builds) <= 50:
+        lines.append("  place by build: " + ", ".join(f"#{b} {_mean(v):.2f} ({len(v)})" for b, v in sorted(builds.items())))
+    # How close the seat's own board comes to any engine of the file that fits its lobby.
+    if any(r.get("near") for r in alive):
+        near = [[r["near"][k] for r in alive if k < len(r["near"])] for k in range(5)]
+        lines.append(f"  most cards of one engine on its own board on turns +0 to +4: {', '.join(f'{_mean(n):.2f} ± {_se(n):.2f}' for n in near if n)}")
     # How much of the core the network keeps, and its board against the planner's, by build.
     if any(r.get("core") for r in alive):
         held = [[r["core"][k] for r in alive if k < len(r["core"])] for k in range(5)]
