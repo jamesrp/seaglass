@@ -73,17 +73,69 @@ The finder's boards against the boards the net's seats hold on the same turn (20
 
 An engine from turn 8 wins from its first fight on. One from turn 10 loses its first and wins from its second on. One from turn 12 wins half of its fights only on turn 15, when two seats are left.
 
+## The First Training Run (engine1)
+
+*2026-12-27 to 12-28, 24 hours on the Mac mini, 2,225 iterations of 256 lobbies, commit 41e2540.*
+
+The learner started as the 4x net and played from turn 8, with an engine on most of its seats (`train_lobby --late-from 8 --early-net ... --engine-cores ... --engine-turn 8-10`, `rl/scripts/s15/engine_s15.sh`). It trained on 34 cores (`rl/seaglass_rl/data/engine_cores/train.json`): the rest of the published table, the published golden table, and five smaller searches of the finder on random five-type lobbies. None shares more than half of its cards with a build of the test (`rl/scripts/review/engine_cores.py`).
+
+**It missed its gate.** The gate was fixed before the run, on builds the training never showed (ranks 1 to 10 of the published table). 1,000 lobbies an arm:
+
+| Engine arrives on turn | Gate | Untrained | Trained | Planner | Own board |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 2.75 | 4.19 ± 0.08 | **3.26 ± 0.08** | 1.16 ± 0.03 |  |
+| 10 | 4.13 | 5.15 ± 0.07 | **4.68 ± 0.08** | 2.93 ± 0.08 | 4.06 ± 0.07 |
+
+A repeat of the turn-8 arm gave 3.14 trained and 4.13 untrained. In the ordinary game, with nothing handed over, the trained net places 4.58 against 4.42 for the net it started from (2,000 lobbies, four seats each, ± 0.04), so it lost 0.08 places there. All of that comes from turns 8 and later, because the frozen net plays the turns before.
+
+### What It Learned
+
+**It can pilot the engines it trained on.** From turn 8 those place 2.11 ± 0.06 in its hands, against 3.60 ± 0.08 before the training and 2.45 ± 0.07 with the planner's boards. (The two sides do not meet quite the same opponents: the pilot's seven are the same net as the pilot, the planner's seven are the 4x net.)
+
+**Before, it took the engine apart.** The untrained net sells the small minions that make an engine work, most of them on the turn it gets them. The trained net keeps far more. Share of the copies the seat still has at the end of the handover turn and four turns later, held-out builds (`core_cards.py`, 600 lobbies):
+
+| Card | Untrained | Trained |
+| :--- | ---: | ---: |
+| All cards of the core | 70%, 40% | 86%, 70% |
+| Drakkari Enchanter | 20%, 2% | 96%, 58% |
+| Brann Bronzebeard | 7%, 0% | 85%, 30% |
+| Titus Rivendare | 27%, 0% | 60%, 36% |
+| Scaretaker | 26%, 6% | 92%, 86% |
+| Temple Keeper | 46%, 3% | 97%, 66% |
+| Dream Inquisitor (in no training core) | 59%, 13% | 74%, 14% |
+| Soul Rewinder (in no training core) | 20%, 21% | 7%, 12% |
+
+**It fails on engines made of cards it never trained with.** Here are the held-out builds by how many of their cards are in none of the 34 training cores. This split was made after the results were in, and the middle row is few seats:
+
+| Held-out builds, turn 8 | Seats | Untrained | Trained | Planner |
+| :--- | ---: | ---: | ---: | ---: |
+| None or one of 6 to 8 cards is new (#1, 2, 3, 5, 7, 8, 9) | 558 | 3.27 | **1.78** | 1.25 |
+| Two or three of 7 (#6, 10) | 53 | 5.87 | **4.74** | 1.20 |
+| Five of 7 (#4: Dream Inquisitor, Soul Rewinder, Tichondrius) | 385 | 5.13 | **4.88** | 1.02 |
+
+The demon build #4 alone is 39% of the seats, because it needs only one minion type. It decides the gate.
+
+**More of the same would not help.** The net from the middle of the run (iteration 1,100) places 2.88 on the held-out builds, 0.25 ± 0.09 better than the last one, again because of build #4. The second half of the run went into the 34 cores.
+
 ## What Comes Next
 
-The learner plays from turn 8 with an engine on most of its seats (`train_lobby --late-from 8 --early-net ... --engine-cores ... --engine-turn 8-10`, `rl/scripts/s15/engine_s15.sh`). It trains on 34 cores (`rl/seaglass_rl/data/engine_cores/train.json`): the rest of the published table, the published golden table, and five smaller searches of the finder on random five-type lobbies. None shares more than half of its cards with a build of the test (`rl/scripts/review/engine_cores.py`).
+**Round 2 (engine2)** is the same run on a much wider set of engines, so that every minion an engine is made of comes up in several of them. `rl/scripts/review/widen_cores.py` searched for width in place of the one best build: 23,000 cores played out with the finder's planner, a shelf of the best few for every minion.
 
-The gate, fixed before the run, is on builds the training never showed, ranks 1 to 10 of the table above:
+| | Round 1 | Round 2 |
+| :--- | :--- | :--- |
+| Training cores | 34, 51 minions | 400, 184 minions (`wide_train.json`) |
+| Held-out cores | the published ten | the same ten, and 40 new ones (`wide_test.json`), none of which shares more than half of its cards with a training core |
+| Seats given an engine | 75% | 50%, to hold the ordinary game |
+| The late net starts as | the 4x net | round 1's net at iteration 1,100, the better one on held-out builds |
 
-- from turn 8, place 2.75 or better, half of the way from the untrained net to the planner;
-- from turn 10, place 4.13 or better, so that an engine in the net's hands is worth at least its own board.
+The gate, fixed before the run:
+
+- from turn 8, on the published ten and on the 40 new cores, the net's place closes at least half of the gap between the untrained 4x net and the planner (published: 2.75 or better, as before);
+- in the ordinary game against the 4x net it places 4.54 or better (round 1: 4.58).
 
 If it passes, the start moves back: a piece missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step.
 
 ## Files
 
-- `prize_*.txt`: the report of each arm.
+- `prize_*.txt`: the report of each arm of the prize check.
+- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race).

@@ -17,10 +17,17 @@
 # between the untrained net and the finder's planner on turn 8 (4.24 against 1.26: 2.75 or better), and on turn 10 it
 # is no worse than the seat's own board (4.13, untrained 5.15, planner 3.10).
 #
+# Round 2 (start_engine2.sh, after round 1 learned its 34 cores and failed on builds of cards it had never seen): INIT
+# is a network to start the late turns from in place of BEST, WIDE_TEST a second file of held-out builds, checked as
+# the first. Its gate, fixed before the run:
+#   - on WIDE_TEST from turn 8, and on the published builds from turn 8, the place closes at least half of the gap
+#     between the untrained BEST and the planner (published: 2.75 or better, as before);
+#   - in the race against BEST, a place of 4.54 or better (round 1: 4.58), so that the ordinary game holds.
+#
 # Needs an engine built from a commit with `LobbyGame.hand_over` and the late counters (maturin develop --release).
 # Launch from the checkout (jpfeiff-updates, the venv active) when nothing else trains:
 #   cp rl/scripts/s15/engine_s15.sh runs/s15/ && nohup caffeinate -i bash runs/s15/engine_s15.sh > runs/s15/engine.log 2>&1 &
-# The environment may set RUN, HOURS, LATE_FROM, ENGINE_TURN, ENGINE_SHARE, TRAIN_CORES, TEST_CORES, BEST, LR, SEED,
+# The environment may set RUN, INIT, WIDE_TEST, HOURS, LATE_FROM, ENGINE_TURN, ENGINE_SHARE, TRAIN_CORES, TEST_CORES, BEST, LR, SEED,
 # VS_GAMES, CHECK_GAMES, GAMES, WORKERS, MAX_LOBBIES, DEVICE, THREADS and WAIT_FOR (a file to wait for). Stage markers
 # runs/s15/_<RUN><stage>_done; touch runs/s15/queue_stop to stop between stages. A restart skips finished stages and
 # resumes the net from its latest.pt.
@@ -36,6 +43,8 @@ ENGINE_TURN=${ENGINE_TURN:-8-10}
 ENGINE_SHARE=${ENGINE_SHARE:-0.75}
 TRAIN_CORES=${TRAIN_CORES:-rl/seaglass_rl/data/engine_cores/train.json}
 TEST_CORES=${TEST_CORES:-rl/seaglass_rl/data/engine_cores/test.json}
+INIT=${INIT:-}
+WIDE_TEST=${WIDE_TEST:-}
 VS_GAMES=${VS_GAMES:-2000}
 CHECK_GAMES=${CHECK_GAMES:-1000}
 GAMES=${GAMES:-256}
@@ -62,12 +71,12 @@ if [ -n "$WAIT_FOR" ]; then
   log "waiting for $WAIT_FOR"
   while [ ! -f "$WAIT_FOR" ]; do stopped "the wait for $WAIT_FOR"; sleep 60; done
 fi
-for f in $BEST $TRAIN_CORES $TEST_CORES; do [ -f $f ] || { fail "engine_s15: no file $f"; exit 1; }; done
+for f in $BEST $TRAIN_CORES $TEST_CORES $INIT $WIDE_TEST; do [ -f $f ] || { fail "engine_s15: no file $f"; exit 1; }; done
 while pgrep -f "seaglass_rl\.(train_lobby|train_search|ladder|distill)" >/dev/null; do sleep 60; done
 COMMIT=$(git rev-parse HEAD)
 PYTHONPATH=rl:bots python -c "import seaglass; assert hasattr(seaglass.LobbyGame, 'hand_over') and seaglass.late_counter_names()" \
   || { fail "engine_s15: the installed engine is older than the engine starts: maturin develop --release"; exit 1; }
-log "code $COMMIT; RUN=$RUN HOURS=$HOURS LATE_FROM=$LATE_FROM ENGINE_TURN=$ENGINE_TURN ENGINE_SHARE=$ENGINE_SHARE LR=$LR SEED=$SEED BEST=$BEST"
+log "code $COMMIT; RUN=$RUN HOURS=$HOURS LATE_FROM=$LATE_FROM ENGINE_TURN=$ENGINE_TURN ENGINE_SHARE=$ENGINE_SHARE LR=$LR SEED=$SEED BEST=$BEST INIT=$INIT TRAIN_CORES=$TRAIN_CORES WIDE_TEST=$WIDE_TEST"
 
 stage() {  # $1 name, $2 function
   [ -f $R/_$RUN$1_done ] && { log "stage $RUN$1 already done"; return 0; }
@@ -83,15 +92,16 @@ stage_t() {
   else
     rm -rf $D && mkdir -p $D/code $D/snapshots && git archive $COMMIT rl bots | tar -x -C $D/code \
       && echo $COMMIT > $D/code/COMMIT && cp $BEST $D/snapshots/iter_00000_1.pt || return 1
+    [ -n "$INIT" ] && from=(--init $INIT)
   fi
   SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=$ROOT/$D/code/rl:$ROOT/$D/code/bots \
     python -m seaglass_rl.train_lobby --run-dir $D "${from[@]}" "${FLAGS[@]}" >> $D.train.log 2>&1
   local st=$?; [ $st -eq 0 ] || tail -30 $D.train.log; return $st
 }
-check() {  # $1 net, $2 name, $3 mode, $4 turn
+check() {  # $1 net, $2 name, $3 mode, $4 turn, $5 cores (TEST_CORES)
   [ -s ${D}_check/$2.json ] && { echo "check $2: already done"; return 0; }
-  PYTHONPATH=rl:bots OMP_NUM_THREADS=1 python rl/scripts/review/prize.py run $1 $TEST_CORES ${D}_check/$2.json --mode $3 \
-    --turn $4 --games $CHECK_GAMES --workers 8 > ${D}_check/$2.txt 2>&1
+  PYTHONPATH=rl:bots OMP_NUM_THREADS=1 python rl/scripts/review/prize.py run $1 ${5:-$TEST_CORES} ${D}_check/$2.json --mode $3 \
+    --turn $4 --games $CHECK_GAMES --ranks 1-999 --workers 8 > ${D}_check/$2.txt 2>&1
   local st=$?; head -2 ${D}_check/$2.txt; return $st
 }
 stage_c() {
@@ -102,6 +112,10 @@ stage_c() {
     check $D/latest.pt pilot_$t pilot $t || st=1
     check $BEST pilot_${t}_before pilot $t || st=1
     check $BEST planner_$t lobbies $t || st=1
+    [ -n "$WIDE_TEST" ] || continue
+    check $D/latest.pt wide_$t pilot $t $WIDE_TEST || st=1
+    check $BEST wide_${t}_before pilot $t $WIDE_TEST || st=1
+    check $BEST wide_planner_$t lobbies $t $WIDE_TEST || st=1
   done
   check $BEST plain plain 10 || st=1
   return $st
