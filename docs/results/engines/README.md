@@ -117,9 +117,11 @@ The demon build #4 alone is 39% of the seats, because it needs only one minion t
 
 **More of the same would not help.** The net from the middle of the run (iteration 1,100) places 2.88 on the held-out builds, 0.25 ± 0.09 better than the last one, again because of build #4. The second half of the run went into the 34 cores.
 
-## What Comes Next
+## The Second Training Run (engine2)
 
-**Round 2 (engine2)** is the same run on a much wider set of engines, so that every minion an engine is made of comes up in several of them. `rl/scripts/review/widen_cores.py` searched for width in place of the one best build: 23,000 cores played out with the finder's planner, a shelf of the best few for every minion.
+*2026-12-28 to 12-29, 24 hours on the Mac mini, 2,198 iterations of 256 lobbies, commit 41e2540.*
+
+Round 2 is the same run on a wider set of engines. `rl/scripts/review/widen_cores.py` searched for width in place of the one best build: 23,000 cores played out with the finder's planner, a shelf of the best few for every minion.
 
 | | Round 1 | Round 2 |
 | :--- | :--- | :--- |
@@ -128,14 +130,50 @@ The demon build #4 alone is 39% of the seats, because it needs only one minion t
 | Seats given an engine | 75% | 50%, to hold the ordinary game |
 | The late net starts as | the 4x net | round 1's net at iteration 1,100, the better one on held-out builds |
 
+**It met two of its three conditions, so it missed the gate as a whole.** The gate was fixed before the run. 1,000 lobbies an arm, 2,000 for the race:
+
+| Condition | Needed | Untrained | Round 1 | Round 2 | Planner |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 40 new engines, from turn 8 | 3.17 | 3.90 ± 0.08 |  | **2.16 ± 0.06** | 2.43 ± 0.06 |
+| Published ten, from turn 8 | 2.75 | 4.11 ± 0.08 | 3.26 | **3.27 ± 0.08** | 1.11 ± 0.02 |
+| Ordinary game against the 4x net | 4.54 |  | 4.58 | **4.51 ± 0.04** |  |
+
+What it says:
+
+- **Piloting carries over to new engines.** On engines it had never seen the net does about as well as the finder's planner. The net it started from places 2.80 on them, the middle of the run 2.27. (As before, the pilot's seven opponents are the same net as the pilot, the planner's seven are the 4x net.)
+- **It does not carry over to engines unlike anything in the training.** The two builds of the published ten that it still plays badly are the two that are furthest from the 400 cores. The closest training core shares 18% of its cards with build #4 (place 4.95) and 27% with #10 (4.70). For the other eight that is 36% to 50%, and seven of them place 1.05 to 3.00 (#6 has six seats). For the 40 new engines the median is 44%.
+- **Build #4 decides the published ten again**, with 39% of the seats. The other nine go from 3.50 to 2.21 (planner 1.17). Its Soul Rewinder is in no training core, Tichondrius in 4 and Dream Inquisitor in 5, because the rule that keeps training cores away from the test cores also kept the good demon cores out. Desert Duelist is in 227 of the 400. A next set needs a limit for each card.
+- **The ordinary game is level again.** Half of the seats on their own board was enough to hold it.
+- **An engine on turn 10 is too late for the net**: 4.68 on both sets, against 4.01 with its own board. The planner itself gets 4.64 from the 40 new engines there, so this is mostly the engines and not the piloting.
+
+## What Comes Next
+
+The net can now play most engines it is handed, but nobody hands it one in a game. The next step of the lead is to take the gift away piece by piece: a card or two missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step: an engine has to be online by about turn 8, and the turns to spend are the early ones.
+
+The gate for that step was the published ten at 2.75, which round 2 missed because of one build. James was asked whether to go on.
+
+**How far round 2's net carries an unfinished engine.** 600 lobbies an arm on the 40 new engines from turn 8, in places. Its own board from the same turn finishes 4.58.
+
+| Cards missing | Tier 6 | Tier 5 | Tier 4 |
+| ---: | ---: | ---: | ---: |
+| 0 | 2.31 | | |
+| 1 | 2.67 | | |
+| 2 | 3.34 | 3.83 | 4.38 |
+| 3 | 4.05 | | |
+| 4 | 5.04 | 5.57 | 6.01 |
+
+The 4x net it is compared with finishes 4.49 with two cards missing on Tier 6 (its own board: 4.48), so round 2 did teach something about engines in part. But it plays what it has. The number of engine cards it holds does not go up, and the seat stays on the Tier it was given. With four missing it starts on a nearly empty board, which no seat in a game ever does.
+
+**Round 3 (`rl/scripts/s15/start_engine3.sh`)** makes the net finish the engine. Half of the learner's seats are handed one on turn 6, 7 or 8 with none to five cards missing, on Tier 4, 5 or 6, beside their strongest own minions (`--engine-keep`). The other half play on from their own turn 5. It starts from round 2's net, trains turns 6 and later for 24 hours, and turns 1 to 5 stay with the 4x net. At one end of that range the seat has a won game, at the other an ordinary board with one or two pieces, so the value of a piece can spread from one to the other.
+
 The gate, fixed before the run:
 
-- from turn 8, on the published ten and on the 40 new cores, the net's place closes at least half of the gap between the untrained 4x net and the planner (published: 2.75 or better, as before);
-- in the ordinary game against the 4x net it places 4.54 or better (round 1: 4.58).
+- **Ordinary game: 4.46 or better** against the 4x net over 2,000 lobbies (round 2: 4.51). From turn 6 on the net can now change how it gets to the late game, so this is where the lead has to pay.
+- **Unfinished engines: better than round 2's net** with three cards missing on Tier 5 on turn 8, beside its own minions, by more than the noise.
 
-If it passes, the start moves back: a piece missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step.
+A pass on the first alone would not show that engines did it, because the 4x net was still improving slowly when its own training ended. So its Tier and the engine cards on its own board on turns 8 to 12 of the ordinary game are read as well (the checks `own_*`: the most cards of any one of the 400 training engines).
 
 ## Files
 
 - `prize_*.txt`: the report of each arm of the prize check.
-- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race).
+- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race). Those of engine2 have the same names with `engine2`.

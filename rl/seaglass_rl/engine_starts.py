@@ -4,7 +4,10 @@ as a late turn starts, and plays on from there (`play.Handover`).
 The network, handed a strong late-game warband, plays it far worse than it could: in its own games it
 hardly ever holds one, so it has never learned what to do with it. Training on these positions shows
 them to it. The cores are a search's (`scripts/review/prize.py cores`), not positions the network
-reached, so this is a scaffold: it is to be taken away step by step (`--engine-share`).
+reached, so this is a scaffold: it is to be taken away step by step. A smaller share of the seats gets
+one (`--engine-share`), it comes with cards missing that the network has to find itself
+(`--engine-missing`), or on a lower Tavern Tier (`--engine-tier`), or beside what the seat has
+(`--engine-keep`).
 
 A core file is a JSON list. An entry's `required` is the minion types the lobby must have, and `core`
 its card ids: the first `MAX_BOARD` are the board, the rest the hand, none Golden. The other keys are
@@ -74,10 +77,18 @@ class EngineStarts:
     last: int
     # The chance that a learner unit starts with a core.
     share: float = 1.0
+    # How many cards of its core, drawn at random, a seat is not given: the fewest and the most. One card
+    # at least is always given.
+    missing: tuple[int, int] = (0, 0)
+    # The Tavern Tier the seat stands on with its core: the lowest and the highest.
+    tier: tuple[int, int] = (6, 6)
+    # Whether a seat keeps its own strongest minions in the places its core leaves free, and its hand.
+    keep: bool = False
 
     def handovers(self, config: LobbyConfig, spec: GameSpec, rng: random.Random) -> tuple[Handover, ...]:
         """The cores of the game `spec`: one draw for each learner unit, from the cores whose types
-        are all in the lobby. A league seat never gets one."""
+        are all in the lobby. A league seat never gets one. A range that is one number takes no draw, so
+        that whole cores on Tier 6 are the same ones with and without these options."""
         lobby = set(spec.config(config).make(spec.seed).tribes)
         fits = [c for c in self.cores if c.required <= lobby]
         out = []
@@ -86,8 +97,17 @@ class EngineStarts:
                 continue
             cards = tuple((c, False) for c in rng.choice(fits).cards)
             turn = rng.randint(self.first, self.last)
-            out.append(Handover(unit=u, turn=turn, board=cards[:MAX_BOARD], hand=cards[MAX_BOARD:]))
+            gone = min(_draw(self.missing, rng), len(cards) - 1)
+            if gone:
+                kept = sorted(rng.sample(range(len(cards)), len(cards) - gone))
+                cards = tuple(cards[i] for i in kept)
+            tier = _draw(self.tier, rng)
+            out.append(Handover(unit=u, turn=turn, board=cards[:MAX_BOARD], hand=cards[MAX_BOARD:], tier=tier, keep=self.keep))
         return tuple(out)
+
+
+def _draw(ends: tuple[int, int], rng: random.Random) -> int:
+    return ends[0] if ends[0] == ends[1] else rng.randint(*ends)
 
 
 def log_row(specs: list[GameSpec], results: list[GameResult], first: int) -> dict[str, Any]:

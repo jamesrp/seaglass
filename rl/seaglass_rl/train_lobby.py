@@ -261,6 +261,26 @@ def build_parser() -> argparse.ArgumentParser:
         "warband on (default 1)",
     )
     p.add_argument(
+        "--engine-missing",
+        default=None,
+        metavar="CARDS|FEWEST-MOST",
+        help="with --engine-cores: how many cards of its core a seat is not given, drawn for each seat from the "
+        "range, so that it has to find them, or others, itself (default 0)",
+    )
+    p.add_argument(
+        "--engine-tier",
+        default=None,
+        metavar="TIER|LOWEST-HIGHEST",
+        help="with --engine-cores: the Tavern Tier a seat stands on with its core, drawn for each seat from the "
+        "range (default 6)",
+    )
+    p.add_argument(
+        "--engine-keep",
+        action="store_true",
+        help="with --engine-cores: a seat keeps its own strongest minions in the places its core leaves free on the "
+        "board, and its hand, in place of giving up all it has",
+    )
+    p.add_argument(
         "--explore-cards",
         type=float,
         default=0.0,
@@ -685,16 +705,29 @@ def engine_starts_of(args: argparse.Namespace) -> EngineStarts | None:
     text = args.engine_turn if args.engine_turn is not None else args.late_from
     if text is None:
         raise SystemExit("--engine-cores needs the turn of the cores: --engine-turn, or --late-from")
-    try:
-        first, dash, last = str(text).partition("-")
-        turns = (int(first), int(last if dash else first))
-    except ValueError:
-        raise SystemExit(f"--engine-turn: not a turn or a range of turns: {text!r} (10, or 10-12)")
+
+    def ends(option: str, text: object, what: str, example: str) -> tuple[int, int]:
+        try:
+            first, dash, last = str(text).partition("-")
+            return int(first), int(last if dash else first)
+        except ValueError:
+            raise SystemExit(f"{option}: not {what}: {text!r} ({example})")
+
+    turns = ends("--engine-turn", text, "a turn or a range of turns", "10, or 10-12")
+    missing = getattr(args, "engine_missing", None)
+    tier = getattr(args, "engine_tier", None)
     try:
         cores = engine_starts.load_cores(path)
     except ValueError as e:
         raise SystemExit(f"--engine-cores: {e}")
-    return EngineStarts(cores, *turns, share=1.0 if args.engine_share is None else args.engine_share)
+    return EngineStarts(
+        cores,
+        *turns,
+        share=1.0 if args.engine_share is None else args.engine_share,
+        missing=(0, 0) if missing is None else ends("--engine-missing", missing, "a number of cards or a range", "2, or 1-3"),
+        tier=(6, 6) if tier is None else ends("--engine-tier", tier, "a Tavern Tier or a range", "5, or 4-6"),
+        keep=getattr(args, "engine_keep", False),
+    )
 
 
 def anneal_frac(args: argparse.Namespace, it: int, start: int, t_start: float) -> float:
@@ -798,8 +831,9 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
         if args.explore_cards > 0:
             raise SystemExit("--explore-cards counts every turn's offers: not with --late-from")
     if args.engine_cores is None:
-        if args.engine_turn is not None or args.engine_share is not None:
-            raise SystemExit("--engine-turn and --engine-share are for engine starts: they need --engine-cores")
+        options = (args.engine_turn, args.engine_share, args.engine_missing, args.engine_tier)
+        if args.engine_keep or any(x is not None for x in options):
+            raise SystemExit("the other --engine options (turn, share, missing, tier, keep) are for engine starts: they need --engine-cores")
     else:
         if config.duos:
             raise SystemExit("--engine-cores is Solo-only")
@@ -814,6 +848,10 @@ def settings(args: argparse.Namespace) -> tuple[LobbyConfig, int, list[str], Typ
             )
         if not 0.0 < engines.share <= 1.0:
             raise SystemExit("--engine-share is a chance: above 0, 1 at most")
+        if not 0 <= engines.missing[0] <= engines.missing[1]:
+            raise SystemExit("--engine-missing is a number of cards, or the range it is drawn from: 0 or more, the fewest first")
+        if not 1 <= engines.tier[0] <= engines.tier[1] <= 6:
+            raise SystemExit("--engine-tier is a Tavern Tier, or the range it is drawn from: 1..6, the lowest first")
     return config, learner_units, bots, mix
 
 

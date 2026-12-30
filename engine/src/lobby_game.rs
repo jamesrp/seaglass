@@ -499,6 +499,10 @@ impl LobbyGame {
     /// counters stay. Not a rule of the game: a training scaffold, which starts a player from a
     /// position they would not have reached.
     ///
+    /// With `keep` they hold on to what they have as far as there is room beside the new cards: their
+    /// minions with the most stats, in their order and to the left of the new ones, and the first
+    /// cards of their hand.
+    ///
     /// The cards are taken from the shared pool as far as it has copies left. The lobby's replay
     /// does not re-simulate past it ([`Match::edit_player`]).
     pub fn hand_over(
@@ -507,6 +511,7 @@ impl LobbyGame {
         board: &[(CardId, bool)],
         hand: &[(CardId, bool)],
         tier: u32,
+        keep: bool,
     ) -> Result<(), String> {
         self.check_editable(p)?;
         if self.done[p] {
@@ -543,14 +548,28 @@ impl LobbyGame {
         };
         let (board, hand) = (units(board)?, units(hand)?);
         self.game.edit_player(p, |state, pool, rng| {
+            let (mut own_board, mut own_hand) = (Vec::new(), Vec::new());
+            if keep {
+                own_board = std::mem::take(&mut state.board);
+                while own_board.len() > MAX_BOARD_SIZE - board.len() {
+                    let weakest = (0..own_board.len())
+                        .min_by_key(|&i| own_board[i].attack + own_board[i].health)
+                        .expect("there is a minion to give up");
+                    state.board.push(own_board.remove(weakest));
+                }
+                own_hand = std::mem::take(&mut state.hand);
+                state.hand = own_hand.split_off(own_hand.len().min(MAX_HAND_SIZE - hand.len()));
+            }
             for old in state.board.drain(..).chain(state.hand.drain(..)) {
                 pool.return_unit(&old);
             }
             for new in board.iter().chain(&hand) {
                 pool.take_unit(new);
             }
-            state.board = board;
-            state.hand = hand;
+            own_board.extend(board);
+            own_hand.extend(hand);
+            state.board = own_board;
+            state.hand = own_hand;
             state.tavern_tier = tier;
             state.upgrade_cost = state.base_upgrade_price();
             state.sync_all_auras();
@@ -1244,7 +1263,7 @@ mod tests {
             .map(|&(id, _)| left(&game, id) + on_shelves(&game, id))
             .collect();
         let (health, gold) = (game.player(3).health, game.player(3).gold);
-        game.hand_over(3, &core, &core[1..], 6).unwrap();
+        game.hand_over(3, &core, &core[1..], 6, false).unwrap();
         let state = game.player(3);
         let held: Vec<(CardId, bool)> = state.board.iter().map(|u| (u.card_id, u.is_golden)).collect();
         assert_eq!(held, core);
@@ -1264,6 +1283,39 @@ mod tests {
         game.end_phase().unwrap();
         game.begin_phase().unwrap();
         assert!(game.game().header().meta.contains_key("edited"));
+    }
+
+    #[test]
+    fn a_player_can_keep_their_strongest_minions_beside_a_warband_handed_over() {
+        let mut game = on_turn(5);
+        let core = a_core(&game);
+        let ids = game.game().pool(0).card_ids();
+        // Seven minions of 1/1 to 7/7, the strongest in the middle, and three cards in hand.
+        let sizes = [2, 5, 7, 6, 1, 4, 3];
+        game.game.edit_player(3, |state, _, _| {
+            // A card each, so that no three of them make a Triple.
+            let sized = |n: i32| {
+                let mut unit = Unit::new("Own", n, n);
+                unit.card_id = ids[2 + n as usize];
+                unit
+            };
+            state.board = sizes.iter().map(|&n| sized(n)).collect();
+            state.hand = vec![sized(8), sized(9), sized(10)];
+        });
+        let mut full = game.clone();
+        game.hand_over(3, &core, &[], 5, true).unwrap();
+        let state = game.player(3);
+        let own: Vec<i32> = state.board[..5].iter().map(|u| u.attack).collect();
+        assert_eq!(own, vec![5, 7, 6, 4, 3]);
+        let new: Vec<CardId> = state.board[5..].iter().map(|u| u.card_id).collect();
+        assert_eq!(new, vec![core[0].0, core[1].0]);
+        assert_eq!((state.hand.len(), state.tavern_tier), (3, 5));
+        // Where there is no room, nothing is kept but the first cards of the hand.
+        full.hand_over(3, &[core[1]; 7], &[core[1]; 8], 6, true).unwrap();
+        let state = full.player(3);
+        assert!(state.board.iter().all(|u| u.card_id == core[1].0) && state.board.len() == 7);
+        let hand: Vec<i32> = state.hand[..2].iter().map(|u| u.attack).collect();
+        assert_eq!((hand, state.hand.len()), (vec![8, 9], 10));
     }
 
     #[test]
@@ -1291,14 +1343,14 @@ mod tests {
     fn a_warband_is_not_set_out_of_turn_or_from_unknown_cards() {
         let mut game = on_turn(3);
         let core = a_core(&game);
-        assert!(game.hand_over(8, &core, &[], 6).is_err());
-        assert!(game.hand_over(0, &core, &[], 7).is_err());
-        assert!(game.hand_over(0, &[(u32::MAX, false)], &[], 6).is_err());
-        assert!(game.hand_over(0, &[core[0]; 8], &[], 6).is_err());
+        assert!(game.hand_over(8, &core, &[], 6, false).is_err());
+        assert!(game.hand_over(0, &core, &[], 7, false).is_err());
+        assert!(game.hand_over(0, &[(u32::MAX, false)], &[], 6, false).is_err());
+        assert!(game.hand_over(0, &[core[0]; 8], &[], 6, false).is_err());
         game.force_end(0).unwrap();
-        assert!(game.hand_over(0, &core, &[], 6).is_err());
+        assert!(game.hand_over(0, &core, &[], 6, false).is_err());
         let fresh = LobbyGame::new(LobbyConfig::default()).unwrap();
-        assert!(fresh.clone().hand_over(0, &core, &[], 6).is_err());
+        assert!(fresh.clone().hand_over(0, &core, &[], 6, false).is_err());
         assert!(fresh.clone().set_warband(0, &TavernState::new()).is_err());
     }
 

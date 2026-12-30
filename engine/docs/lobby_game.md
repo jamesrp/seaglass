@@ -218,7 +218,7 @@ action_ms=250, flat_damage_cap=None)`:
   played on, are independent samples of how the game goes from that position
   (`rl/scripts/phase_study.py` uses them). A reseeded lobby's replay does not re-simulate past the
   reseed: the replay records no seed but the header's, and the header is labelled `reseeded`.
-- **Warbands set by hand (§7):** `hand_over(p, board, hand=[], tier=6)`, `set_warband(p, tavern)`.
+- **Warbands set by hand (§7):** `hand_over(p, board, hand=[], tier=6, keep=False)`, `set_warband(p, tavern)`.
 
 ```python
 import seaglass
@@ -239,10 +239,12 @@ game.save("replays/duos.replay.pb")  # match_replay tui replays/duos.replay.pb
 Two calls change a Solo player's Tavern outside the rules, during a turn. They are not moves of the
 game. They are for training scaffolds and analysis, and only the caller can make them.
 
-- **`hand_over(p, board, hand, tier)`** starts player `p` from a position they did not reach: the
+- **`hand_over(p, board, hand, tier, keep)`** starts player `p` from a position they did not reach: the
   minions `board` and `hand`, each a card and whether it is Golden, come fresh from the shared pool
   (as far as it has copies left; a Golden minion takes three), every card the player held goes back,
   and the player has Tavern Tier `tier` with a new shop. Their hero, Health, Gold and counters stay.
+  With `keep` they hold on to what they have as far as there is room: their minions with the most
+  stats, to the left of the new ones, and the first cards of their hand.
   Call it after `begin_phase()`, before the player acts.
 - **`set_warband(p, tavern)`** sends player `p` into this turn's combat with the warband of another
   Tavern (a `TavernGame`): its board, hand, Tavern Tier and counters. Their hero, Health, Deity and

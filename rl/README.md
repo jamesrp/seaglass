@@ -193,6 +193,7 @@ Handed a strong late-game warband, the network plays it far worse than it could.
 - **The core file** is what `scripts/review/prize.py cores` writes. A seat draws uniformly from the cores whose `required` minion types are all in its lobby; when none fits it gets nothing. The first seven cards go on the board and the rest in the hand, none Golden, on Tavern Tier 6. League seats never get one, and a seat that is out by then gets nothing.
 - **`--engine-turn`** is the turn, or a range (`10-12`) that each seat draws from. It defaults to `--late-from`, and without that it has to be given.
 - **`--engine-share`** (default 1) is the chance that a learner unit starts with a core. The others play their own warband on. The seating and the lobbies of a seed are the same with and without engine starts.
+- **`--engine-missing`** (default 0) leaves cards of the core out, a number or a range (`1-3`) that each seat draws from, so that the seat has to finish the engine itself. **`--engine-tier`** (default 6) is the Tavern Tier it stands on, also a number or a range. With **`--engine-keep`** the seat keeps its own strongest minions in the places the core leaves free, and its hand.
 - **The log** has `engine_seats` (learner units that were still in to receive a core), `engine_place` (their mean final place) and `own_place` (that of the learner units with no core that were still in on the first turn of the range).
 - Solo only, and not with `--pure` or `train_search`.
 

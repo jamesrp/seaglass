@@ -15,16 +15,21 @@ and not Golden, on Tavern Tier 6.
               `--stall K` the seat's board stands still for the K turns before the handover, as if
               it spent them on getting there
     pilot     one seat is given the core (`GameSpec.handovers`) and the network plays it from there,
-              with no training: its final place, and its board against the planner's
+              with no training: its final place, and its board against the planner's. With `--missing K`
+              the seat gets the core without K of its cards, drawn at random (the same first cards for
+              every K), and with `--tier T` it stands on a lower Tavern Tier: what an unfinished engine
+              is worth, and whether the network finishes it. With `--keep` the seat keeps its own
+              strongest minions in the free places
 
-`plain` is the same seat of the same lobbies with nothing handed over.
+`plain` is the same seat of the same lobbies with nothing handed over. It also counts the most cards of
+any one engine of the file on the seat's own board, which says whether the network goes for engines by itself.
 
 What makes the build's boards a ceiling: the planner buys what the shop odds give on average, not what
 a shop shows, its combats on the way are against a sparring board, and nobody else takes its cards.
 
     python prize.py cores TABLE.md|REPORT.json CORES.json
     python prize.py run NET CORES.json OUT.json --mode fights|lobbies|pilot|plain [--turn 10]
-                    [--stall 0] [--seed 9400000] [--games 200] [--ranks 1-10] [--workers 4] [--chunk 10]
+                    [--stall 0] [--missing 0] [--tier 6] [--keep] [--seed 9400000] [--games 200] [--ranks 1-10] [--workers 4] [--chunk 10]
     python prize.py report OUT.json [OUT.json ...]
 """
 
@@ -138,14 +143,14 @@ def fight(a, b, seed: int) -> int:
 
 
 def _chunk(job: tuple) -> list[dict]:
-    net, mode, turn, stall, items = job
+    net, mode, turn, stall, missing, tier, keep, items = job
     model, opts = _model(net)
     states = []
     for it in items:
         r = it["rollout"]
         states.append([seaglass.TavernGame.from_state(t) for t in r["turns"]] if r else [])
     rows = [
-        dict(seed=it["seed"], seat=it["seat"], build=it["build"], mode=mode, turn=turn, stall=stall, seats=[], fights=[], core=[]) for it in items
+        dict(seed=it["seed"], seat=it["seat"], build=it["build"], mode=mode, turn=turn, stall=stall, seats=[], fights=[], core=[], near=[]) for it in items
     ]
     frozen = {}
 
@@ -174,13 +179,18 @@ def _chunk(job: tuple) -> list[dict]:
         row["seats"].append((now, seen.tavern_tier, total(seen.board), seen.health + seen.armor))
         if mode == "pilot" and now >= turn:
             row["core"].append(core_left(it["rollout"]["board"], seen.board))
+        if mode == "plain" and now >= turn:
+            row["near"].append(max(core_left(c, seen.board) for c in it["cores"]))
 
     specs = []
     for it in items:
         gifts = ()
         if mode == "pilot":
             r = it["rollout"]
-            gifts = (Handover(it["seat"], turn, tuple((c, False) for c in r["board"]), tuple((c, False) for c in r["hand"])),)
+            given = [("board", c) for c in r["board"]] + [("hand", c) for c in r["hand"]]
+            gone = set(random.Random(it["seed"]).sample(range(len(given)), len(given))[:missing])
+            board, hand = (tuple((c, False) for i, (to, c) in enumerate(given) if to == part and i not in gone) for part in ("board", "hand"))
+            gifts = (Handover(it["seat"], turn, board, hand, tier, keep),)
         specs.append(GameSpec(seed=it["seed"], controllers=[NET] * 8, handovers=gifts))
     for row, res, sts in zip(rows, play_games(LobbyConfig(), specs, {NET: model}, opts, record=(), on_turn_end=on_turn_end), states):
         row["place"], row["turns"] = res.placements[row["seat"]], res.turns
@@ -189,6 +199,8 @@ def _chunk(job: tuple) -> list[dict]:
 
 
 def run(args) -> None:
+    if (args.missing or args.tier != 6 or args.keep) and args.mode != "pilot":
+        raise SystemExit("--missing, --tier and --keep are for --mode pilot")
     lo, hi = (int(x) for x in args.ranks.split("-"))
     cores = [c for c in json.loads(Path(args.cores).read_text(encoding="utf-8")) if lo <= c["rank"] <= hi]
     items, skipped, seed = [], 0, args.seed
@@ -200,19 +212,21 @@ def run(args) -> None:
         if fits:
             c = rng.choice(fits)
             items.append(dict(seed=seed, seat=rng.randrange(8), build=c["rank"], job=dict(c, tribes=tribes)))
+            if args.mode == "plain":
+                items[-1]["cores"] = [x["core"] for x in fits]
         else:
             skipped += 1
         seed += 1
     rolled = rollouts([it.pop("job") for it in items], args.seed, args.workers) if args.mode != "plain" else [None] * len(items)
     for it, r in zip(items, rolled):
         it["rollout"] = r
-    jobs = [(args.net, args.mode, args.turn, args.stall, items[i : i + args.chunk]) for i in range(0, len(items), args.chunk)]
+    jobs = [(args.net, args.mode, args.turn, args.stall, args.missing, args.tier, args.keep, items[i : i + args.chunk]) for i in range(0, len(items), args.chunk)]
     if args.workers > 1:
         with mp.get_context("spawn").Pool(args.workers) as pool:
             rows = [r for part in pool.imap(_chunk, jobs) for r in part]
     else:
         rows = [r for j in jobs for r in _chunk(j)]
-    out = dict(net=args.net, mode=args.mode, turn=args.turn, stall=args.stall, seed=args.seed, ranks=args.ranks, no_build=skipped, rows=rows)
+    out = dict(net=args.net, mode=args.mode, turn=args.turn, stall=args.stall, missing=args.missing, tier=args.tier, keep=args.keep, seed=args.seed, ranks=args.ranks, no_build=skipped, rows=rows)
     Path(args.out).write_text(json.dumps(out), encoding="utf-8")
     print(report(out))
 
@@ -257,6 +271,8 @@ def report(res: dict) -> str:
         return "\n".join(lines)
     places = [r["place"] for r in rows]
     lines[0] += f" | handover turn {res['turn']}, stall {res['stall']}"
+    if res.get("missing") or res.get("tier", 6) != 6:
+        lines[0] += f" | {res['missing']} cards missing, Tier {res['tier']}" + (", beside its own" if res.get("keep") else "")
     # The seats that were still in on the handover turn: before it nothing differs from `plain`.
     alive = [r for r in rows if any(s[0] >= res["turn"] for s in r["seats"])]
     kept = [r["place"] for r in alive]
@@ -281,9 +297,16 @@ def report(res: dict) -> str:
     builds = defaultdict(list)
     for r in alive:
         builds[r["build"]].append(r["place"])
-    lines.append("  place by build: " + ", ".join(f"#{b} {_mean(v):.2f} ({len(v)})" for b, v in sorted(builds.items())))
+    if len(builds) <= 50:
+        lines.append("  place by build: " + ", ".join(f"#{b} {_mean(v):.2f} ({len(v)})" for b, v in sorted(builds.items())))
+    # How close the seat's own board comes to any engine of the file that fits its lobby.
+    if any(r.get("near") for r in alive):
+        near = [[r["near"][k] for r in alive if k < len(r["near"])] for k in range(5)]
+        lines.append(f"  most cards of one engine on its own board on turns +0 to +4: {', '.join(f'{_mean(n):.2f} ± {_se(n):.2f}' for n in near if n)}")
     # How much of the core the network keeps, and its board against the planner's, by build.
     if any(r.get("core") for r in alive):
+        held = [[r["core"][k] for r in alive if k < len(r["core"])] for k in range(5)]
+        lines.append(f"  core cards held at the end of turns +0 to +4: {', '.join(f'{_mean(h):.1f}' for h in held)}")
         for b in sorted(builds):
             mine = [r for r in alive if r["build"] == b and r.get("core")]
             cells = []
@@ -310,6 +333,9 @@ def main(argv: list[str]) -> None:
     r.add_argument("--mode", choices=("fights", "lobbies", "pilot", "plain"), required=True)
     r.add_argument("--turn", type=int, default=10)
     r.add_argument("--stall", type=int, default=0)
+    r.add_argument("--missing", type=int, default=0)
+    r.add_argument("--tier", type=int, default=6)
+    r.add_argument("--keep", action="store_true")
     r.add_argument("--seed", type=int, default=9_400_000)
     r.add_argument("--games", type=int, default=200)
     r.add_argument("--ranks", default="1-10")
