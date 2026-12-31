@@ -150,7 +150,7 @@ What it says:
 
 The net can now play most engines it is handed, but nobody hands it one in a game. The next step of the lead is to take the gift away piece by piece: a card or two missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step: an engine has to be online by about turn 8, and the turns to spend are the early ones.
 
-The gate for that step was the published ten at 2.75, which round 2 missed because of one build. James was asked whether to go on.
+The gate for that step was the published ten at 2.75, which round 2 missed because of one build. James decided to go on (2026-12-30).
 
 **How far round 2's net carries an unfinished engine.** 600 lobbies an arm on the 40 new engines from turn 8, in places. Its own board from the same turn finishes 4.58.
 
@@ -173,7 +173,33 @@ The gate, fixed before the run:
 
 A pass on the first alone would not show that engines did it, because the 4x net was still improving slowly when its own training ended. So its Tier and the engine cards on its own board on turns 8 to 12 of the ordinary game are read as well (the checks `own_*`: the most cards of any one of the 400 training engines).
 
+## The Third Training Run (engine3)
+
+24 hours on the Mac mini, 2,073 iterations, ended 2026-12-30 4:06 PM Pacific. **The net carries unfinished engines further, but it goes for them in the ordinary game no more than before.** So the condition that counts was missed.
+
+| Condition | Needed | Round 2's net | Round 3's net | |
+| :--- | ---: | ---: | ---: | :--- |
+| Ordinary game against the 4x net, 2,000 lobbies | 4.46 | 4.51 | 4.50 ± 0.04 | missed |
+| Three cards missing, Tier 5, turn 8, beside its own minions | better than round 2 | 3.12 | 2.70 | passed, 0.42 ± 0.08 better |
+
+(The race is ± 2 standard errors, everything else ± 1, paired by lobby where two nets are compared.)
+
+**In the ordinary game nothing moved.** The most cards of any one of the 400 training engines on the seat's own board, 1,000 lobbies an arm:
+
+| Net | Turn 8 | Turn 10 | Turn 12 | Tier on turn 8 | Tier on turn 12 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 4x net | 1.02 | 1.11 | 1.16 | 3.5 | 3.8 |
+| Round 2 | 1.00 | 1.08 | 1.12 | 3.5 | 3.8 |
+| Round 3 | 0.99 | 1.09 | 1.15 | 3.3 | 3.9 |
+
+**What it did learn:**
+
+- It keeps more of what it is given (2.3 engine cards after four turns, round 2: 2.0), but it still does not complete an engine: the number goes down, not up.
+- It levels on from a Tier it was given: Tier 5.7 on turn 14 from Tier 5, round 2 5.4.
+- Whole engines on turn 8 came along: 3.05 on the published ten (3.27 before), 2.05 on the 40 new ones (2.16 before, planner 2.36). Demon build #4 is still weak at 4.60.
+- Whole engines on turn 10 did not: 4.86 on the published ten (4.68 before) and 4.52 on the new ones (4.68 before). Its own board does better there, 4.02 for the 4x net.
+
 ## Files
 
 - `prize_*.txt`: the report of each arm of the prize check.
-- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race). Those of engine2 have the same names with `engine2`.
+- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race). Those of engine2 and engine3 have the same names with `engine2` and `engine3`.
