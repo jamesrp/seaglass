@@ -21,7 +21,8 @@
 # Launch from the checkout (jpfeiff-updates, the venv active) when nothing else trains:
 #   cp rl/scripts/s15/grow_s15.sh runs/s15/ && nohup caffeinate -i bash runs/s15/grow_s15.sh > runs/s15/grow.log 2>&1 &
 # The environment may set HOURS, GEN_LOBBIES, STUDENT_EPOCHS, STUDENT_LR, GATE, VS_GAMES, RATE_GAMES, GAMES, WORKERS,
-# MAX_LOBBIES, DEVICE, THREADS, LR, SEED, RUN16, POOL_SEED, INIT16, WAIT_FOR, YIELD_TO and YIELD_DONE.
+# MAX_LOBBIES, DEVICE, THREADS, LR, SEED, RUN16, POOL_SEED, INIT16, WAIT_FOR, YIELD_TO, YIELD_DONE, MINIBATCH, MICRO,
+# CODE, EXT and SRC.
 # A second try at stage T (the first 16x run, big16, fell behind the 4x net from its first iterations: its league was
 # empty for 10 iterations, so it played rule bots alone, and its updates moved 3 times as far as the 4x net's):
 #   RUN16=big16b LR=2.5e-5 SEED=23 POOL_SEED="runs/s15/grow/student.pt runs/s15/big_120h.pt" \
@@ -37,6 +38,11 @@
 #   YIELD_TO and YIELD_DONE let another queued run go first: once WAIT_FOR is there, if the file YIELD_TO exists
 #   (e.g. runs/s15/engine1_queued, made when that run is placed on the Mac), wait for YIELD_DONE as well
 #   (runs/s15/done_engine1.txt). The code is frozen at the checkout's commit after the last wait.
+# MINIBATCH (2048) is the rows of one optimizer step; MICRO splits it into chunks of that many rows for memory
+# (train_lobby --micro-batch): MINIBATCH=4096 MICRO=2048 is the 4x recipe's batch on the 16x net in 16 GB.
+# CODE, EXT and SRC run a round on code and an engine of its own, so the checkout and its venv stay as they are:
+# start_grow.sh COMMIT builds them (CODE the commit to freeze, EXT the unpacked extension, SRC that commit's tree,
+# paths under the checkout) and runs this script from SRC. Without them, the checkout's code and the venv's engine.
 # Stage markers runs/s15/_grow<stage>_done (T and R with RUN16 in the name); touch runs/s15/queue_stop to stop
 # between stages. A restart after a stop skips finished stages and resumes the 16x net from its latest.pt.
 ROOT=${SEAGLASS_ROOT:-/Users/jamespfeiffer/seaglass}
@@ -49,6 +55,9 @@ INIT16=${INIT16:-$STUDENT}
 WAIT_FOR=${WAIT_FOR:-}
 YIELD_TO=${YIELD_TO:-}
 YIELD_DONE=${YIELD_DONE:-}
+CODE=${CODE:-}
+EXT=${EXT:-}
+SRC=${SRC:-}
 RUN16=${RUN16:-big16}
 D16=$R/$RUN16
 read -r -a POOL_SEED <<< "${POOL_SEED:-}"
@@ -64,12 +73,15 @@ WORKERS=${WORKERS:-4}
 MAX_LOBBIES=${MAX_LOBBIES:-32}
 DEVICE=${DEVICE:-mps}
 THREADS=${THREADS:-2}
+MINIBATCH=${MINIBATCH:-2048}
+MICRO=${MICRO:-}
 LR=${LR:-5e-5}
 SEED=${SEED:-22}
 export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
 COMMON=(--max-steps-per-turn 80 --no-reposition --max-lost-plays 10 --games $GAMES --epochs 1 --workers $WORKERS
   --iterations 1000000 --time-limit $HOURS --anneal-lr --anneal-time --overlap --eval-every 15 --threads $THREADS
-  --device $DEVICE --minibatch 2048)
+  --device $DEVICE --minibatch $MINIBATCH)
+[ -n "$MICRO" ] && COMMON+=(--micro-batch $MICRO)
 FLAGS=(--p-bot 0.15 --force-curve standard --force-share 0.0 --school-tribes 1:0.3,2:0.2 --lr $LR --replays
   --seed $SEED)
 
@@ -89,10 +101,21 @@ if [ -n "$YIELD_TO" ] && [ -e "$YIELD_TO" ]; then
 fi
 [ -f $R/big/latest.pt ] || [ -f $TEACHER ] || { fail "grow_s15: no 4x net at $R/big/latest.pt"; exit 1; }
 while pgrep -f "seaglass_rl\.(train_lobby|train_search|ladder|distill)" >/dev/null; do sleep 60; done
-COMMIT=$(git rev-parse HEAD)
-PYTHONPATH=rl:bots python -c "import seaglass_rl.actions as a; assert a.ACTION_SPACE_SIZE == 336, a.ACTION_SPACE_SIZE" \
+if [ -n "$CODE" ]; then
+  COMMIT=$(git rev-parse --verify "$CODE^{commit}") || { fail "grow_s15: no commit $CODE"; exit 1; }
+else
+  COMMIT=$(git rev-parse HEAD)
+fi
+# The code and engine of the checks and races (the run itself uses its frozen copy, with EXT before it).
+if [ -n "$EXT" ]; then
+  [ -n "$SRC" ] || { fail "grow_s15: EXT without SRC"; exit 1; }
+  LIBPY=$ROOT/$EXT:$ROOT/$SRC/rl:$ROOT/$SRC/bots
+else
+  LIBPY=rl:bots
+fi
+PYTHONPATH=$LIBPY python -c "import seaglass_rl.actions as a; assert a.ACTION_SPACE_SIZE == 336, a.ACTION_SPACE_SIZE" \
   || { fail "grow_s15: the installed extension or code is not Season 15's"; exit 1; }
-log "code $COMMIT; HOURS=$HOURS GEN_LOBBIES=$GEN_LOBBIES STUDENT_EPOCHS=$STUDENT_EPOCHS STUDENT_LR=$STUDENT_LR GATE=$GATE LR=$LR SEED=$SEED RUN16=$RUN16 INIT16=$INIT16"
+log "code $COMMIT${EXT:+ (engine $EXT)}; MINIBATCH=$MINIBATCH MICRO=${MICRO:-none} GAMES=$GAMES HOURS=$HOURS GEN_LOBBIES=$GEN_LOBBIES STUDENT_EPOCHS=$STUDENT_EPOCHS STUDENT_LR=$STUDENT_LR GATE=$GATE LR=$LR SEED=$SEED RUN16=$RUN16 INIT16=$INIT16"
 
 stage() {  # $1 name, $2 function
   [ -f $R/_grow$1_done ] && { log "stage grow$1 already done"; return 0; }
@@ -103,13 +126,13 @@ stage() {  # $1 name, $2 function
 }
 versus() {  # $1 net a, $2 net b, $3 name
   [ -f $R/$3.json ] && { echo "versus $3: already done"; return 0; }
-  PYTHONPATH=rl:bots python -m seaglass_rl.ladder versus $1 $2 --games $VS_GAMES --seed 7950000 --workers 8 \
+  PYTHONPATH=$LIBPY python -m seaglass_rl.ladder versus $1 $2 --games $VS_GAMES --seed 7950000 --workers 8 \
     --no-yardstick --out $R/$3.json > $R/$3.txt 2>&1
   local st=$?; tail -4 $R/$3.txt; return $st
 }
 rate() {  # $1 net, $2 name
   [ -f $R/$2.json ] && { echo "rate $2: already done"; return 0; }
-  PYTHONPATH=rl:bots python -m seaglass_rl.ladder rate $1 --games $RATE_GAMES --workers 8 --no-yardstick \
+  PYTHONPATH=$LIBPY python -m seaglass_rl.ladder rate $1 --games $RATE_GAMES --workers 8 --no-yardstick \
     --out $R/$2.json > $R/$2.txt 2>&1
   local st=$?; tail -6 $R/$2.txt; return $st
 }
@@ -150,7 +173,7 @@ stage_d() {
 }
 stage_t() {
   if [ -e $D16/latest.pt ]; then  # a restart after a stop: resume the 16x net
-    SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=$ROOT/$D16/code/rl:$ROOT/$D16/code/bots \
+    SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=${EXT:+$ROOT/$EXT:}$ROOT/$D16/code/rl:$ROOT/$D16/code/bots \
       python -m seaglass_rl.train_lobby --run-dir $D16 --resume $D16/latest.pt "${COMMON[@]}" "${FLAGS[@]}" \
       >> $D16.train.log 2>&1
   else
@@ -162,7 +185,7 @@ stage_t() {
       [ -f "$f" ] || { echo "POOL_SEED: no file $f"; return 1; }
       n=$((n + 1)); cp "$f" $D16/snapshots/iter_00000_$n.pt && echo "league seed iter_00000_$n.pt: $f"
     done
-    SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=$ROOT/$D16/code/rl:$ROOT/$D16/code/bots \
+    SEAGLASS_MAX_LOBBIES=$MAX_LOBBIES PYTHONPATH=${EXT:+$ROOT/$EXT:}$ROOT/$D16/code/rl:$ROOT/$D16/code/bots \
       python -m seaglass_rl.train_lobby --run-dir $D16 --init $INIT16 "${COMMON[@]}" "${FLAGS[@]}" \
       > $D16.train.log 2>&1
   fi
@@ -176,7 +199,7 @@ stage_r() {
   versus $B $INIT16 $start || st=1
   rate $B rate_$RUN16 || st=1
   {
-    echo "Season 15: the 16x net grown from the 4x net at 120 hours, then $HOURS h of PPO in $D16 from $INIT16 (lr $LR, seed $SEED, league seeds: ${POOL_SEED[*]:-none}), code $COMMIT, finished $(now)"
+    echo "Season 15: the 16x net grown from the 4x net at 120 hours, then $HOURS h of PPO in $D16 from $INIT16 (lr $LR, minibatch $MINIBATCH${MICRO:+ in chunks of $MICRO}, $GAMES lobbies, seed $SEED, league seeds: ${POOL_SEED[*]:-none}), code $COMMIT, finished $(now)"
     echo "== the student"; grep -E "epoch|agree|saved" $G/train.log 2>/dev/null | tail -8
     for f in $names; do echo "== $f"; tail -6 $R/$f.txt 2>/dev/null; done
   } > $R/summary_grow_$RUN16.txt

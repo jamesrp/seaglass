@@ -331,6 +331,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--epochs", type=int, default=4)
     p.add_argument("--minibatch", type=int, default=4096)
+    p.add_argument(
+        "--micro-batch",
+        type=int,
+        default=None,
+        help="split each minibatch into chunks of this many rows whose gradients add up before the one step, so a "
+        "minibatch larger than the device's memory holds trains as one (off by default: the plain path)",
+    )
     p.add_argument("--gamma", type=float, default=1.0, help="discount per turn")
     p.add_argument("--lam", type=float, default=0.95, help="GAE lambda (per turn, or per action with --lam-per action)")
     p.add_argument(
@@ -1082,6 +1089,7 @@ def main(argv: list[str] | None = None) -> None:
                 aux_coef=args.aux_coef,
                 search_coef=args.search_coef if args.search_share > 0 else 0.0,
                 amp=args.amp,
+                micro_batch=args.micro_batch,
             )
             empty_cache(device)
             places = [r.placements[u] for r in results for u in range(config.units) if r.controllers[u] == LEARNER]
