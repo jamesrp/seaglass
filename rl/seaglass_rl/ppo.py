@@ -321,6 +321,7 @@ def ppo_update(
     aux_coef: float = 0.0,
     search_coef: float = 0.0,
     amp: str = "off",
+    micro_batch: int | None = None,
 ) -> dict[str, float]:
     """Clipped PPO over shuffled minibatches, with the advantages normalized over the batch.
 
@@ -351,6 +352,13 @@ def ppo_update(
     either of the others only the model's forward runs under `torch.autocast` on the model's device;
     the log-softmax, entropy, ratio and every loss are float32. "fp16" also scales the loss with a
     `torch.amp.GradScaler`; a device that can't raises `ValueError` (use bf16).
+
+    `micro_batch` (smaller than `minibatch_size`) splits each minibatch into chunks of that many rows that
+    go through the model one at a time, their gradients added up (each chunk's loss weighted by its share
+    of the minibatch's rows) before the one clipped step: a minibatch larger than the device's memory
+    holds. The losses and the KL are the minibatch's to within the weighting of the chunks' means (rows
+    left out of a mean, such as searched rows or unknown places, are counted per chunk); the stats and
+    the `target_kl` stop use the chunks' KL averaged by their rows. None (or not smaller) is the plain path.
     """
     if amp not in ("off", "bf16", "fp16"):
         raise ValueError(f"unknown amp mode {amp!r} (off, bf16 or fp16)")
@@ -384,108 +392,121 @@ def ppo_update(
     for epoch in range(epochs):
         perm = torch.randperm(n)
         for start in range(0, n, minibatch_size):
-            idx = perm[start : start + minibatch_size]
-            if batch.get("packed"):
-                rows = idx.numpy()
-                feats = torch.from_numpy(packing.unpack_rows(batch["num_ptr"], batch["num_idx"], batch["num_val"], rows))
-                mask = torch.from_numpy(packing.unpack_mask(batch["mask_bits"], rows))
-            else:
-                feats, mask = batch["slot_num_feats"][idx].float(), batch["action_mask"][idx]
-            args = (
-                batch["player_vec"][idx].to(device),
-                batch["slot_card_ids"][idx].to(device),
-                feats.to(device),
-                mask.to(device),
-            )
-            aux_logits = None
-            value_logits = None
-            # Off: no autocast context at all, so the plain path is exactly what it was.
-            with torch.autocast(device_type=device.type, dtype=amp_dtype) if amp_dtype is not None else nullcontext():
-                if aux_on:
-                    logits, values, value_logits, aux_logits = model(*args, return_aux=True)
-                elif placement:
-                    logits, values, value_logits = model(*args, return_value_logits=True)
-                else:
-                    logits, values = model(*args)
-            if amp_dtype is not None:
-                logits, values = logits.float(), values.float()
-                value_logits = value_logits.float() if value_logits is not None else None
-                aux_logits = aux_logits.float() if aux_logits is not None else None
-            log_probs = torch.log_softmax(logits, dim=-1)
-            new_lp = log_probs.gather(1, batch["actions"][idx].to(device).unsqueeze(-1)).squeeze(-1)
-            probs = log_probs.exp()
-            row_entropy = -(probs * log_probs.clamp(min=-20.0)).sum(-1)
-            log_ratio = new_lp - batch["old_log_probs"][idx].to(device)
-            ratio = log_ratio.exp()
-            a = adv[idx].to(device)
-            surrogate = -torch.min(ratio * a, ratio.clamp(1 - clip_eps, 1 + clip_eps) * a)
-            if searched is None:
-                entropy = row_entropy.mean()
-                policy_loss = surrogate.mean()
-            else:
-                s_rows = searched[idx].to(device)
-                played = ~s_rows
-                # No rows of the policy's own in the minibatch: nothing for the surrogate to say.
-                entropy = row_entropy[played].mean() if bool(played.any()) else logits.sum() * 0.0
-                policy_loss = surrogate[played].mean() if bool(played.any()) else logits.sum() * 0.0
-            if soft:
-                target = batch["place_target"][idx].to(device)
-                known = target.sum(-1) > 0.5
-                ce = -(target * torch.log_softmax(value_logits, dim=-1)).sum(-1)
-                value_loss = (ce * known).sum() / known.sum() if bool(known.any()) else value_logits.sum() * 0.0
-            elif placement:
-                value_loss = nn.functional.cross_entropy(
-                    value_logits, batch["places"][idx].to(device), ignore_index=-1
-                )
-            else:
-                value_loss = 0.5 * (values - batch["returns"][idx].to(device)).pow(2).mean()
-            loss = policy_loss + vf_coef * value_loss - ent_coef * entropy
-            aux_loss = torch.zeros(())
-            if aux_on:
-                w = batch["aux_mask"][idx].to(device).float()
-                bce = nn.functional.binary_cross_entropy_with_logits(
-                    aux_logits, batch["aux_target"][idx].to(device), weight=w, reduction="sum"
-                )
-                aux_loss = bce / w.sum() if w.sum() > 0 else bce * 0.0
-                loss = loss + aux_coef * aux_loss
-            search_loss = None
-            if searching and bool(s_rows.any()):
-                target = batch["search_policy"][idx].to(device)[s_rows].float()
-                logp = log_probs[s_rows]
-                search_loss = -torch.where(target > 0, target * logp, torch.zeros_like(target)).sum(-1).mean()
-                loss = loss + search_coef * search_loss
-                if epoch == 0:
-                    with torch.no_grad():
-                        kl_rows = torch.where(
-                            target > 0, target * (target.clamp_min(1e-30).log() - logp), torch.zeros_like(target)
-                        ).sum(-1)
-                        search_kl_sum += kl_rows.sum().item()
-                        search_agree_sum += int((logp.argmax(-1) == target.argmax(-1)).sum())
-                        search_rows += int(s_rows.sum())
+            mb = perm[start : start + minibatch_size]
+            # With micro_batch, the minibatch is split into chunks whose gradients add up before the one step
+            # (each chunk's loss weighted by its share of the rows); without it, one chunk, the plain path.
+            chunks = mb.split(micro_batch) if micro_batch and micro_batch < len(mb) else (mb,)
             optimizer.zero_grad(set_to_none=True)
+            kl = 0.0
+            for idx in chunks:
+                share = len(idx) / len(mb)
+                if batch.get("packed"):
+                    rows = idx.numpy()
+                    feats = torch.from_numpy(
+                        packing.unpack_rows(batch["num_ptr"], batch["num_idx"], batch["num_val"], rows)
+                    )
+                    mask = torch.from_numpy(packing.unpack_mask(batch["mask_bits"], rows))
+                else:
+                    feats, mask = batch["slot_num_feats"][idx].float(), batch["action_mask"][idx]
+                args = (
+                    batch["player_vec"][idx].to(device),
+                    batch["slot_card_ids"][idx].to(device),
+                    feats.to(device),
+                    mask.to(device),
+                )
+                aux_logits = None
+                value_logits = None
+                # Off: no autocast context at all, so the plain path is exactly what it was.
+                autocast = torch.autocast(device_type=device.type, dtype=amp_dtype) if amp_dtype is not None else None
+                with autocast if autocast is not None else nullcontext():
+                    if aux_on:
+                        logits, values, value_logits, aux_logits = model(*args, return_aux=True)
+                    elif placement:
+                        logits, values, value_logits = model(*args, return_value_logits=True)
+                    else:
+                        logits, values = model(*args)
+                if amp_dtype is not None:
+                    logits, values = logits.float(), values.float()
+                    value_logits = value_logits.float() if value_logits is not None else None
+                    aux_logits = aux_logits.float() if aux_logits is not None else None
+                log_probs = torch.log_softmax(logits, dim=-1)
+                new_lp = log_probs.gather(1, batch["actions"][idx].to(device).unsqueeze(-1)).squeeze(-1)
+                probs = log_probs.exp()
+                row_entropy = -(probs * log_probs.clamp(min=-20.0)).sum(-1)
+                log_ratio = new_lp - batch["old_log_probs"][idx].to(device)
+                ratio = log_ratio.exp()
+                a = adv[idx].to(device)
+                surrogate = -torch.min(ratio * a, ratio.clamp(1 - clip_eps, 1 + clip_eps) * a)
+                if searched is None:
+                    entropy = row_entropy.mean()
+                    policy_loss = surrogate.mean()
+                else:
+                    s_rows = searched[idx].to(device)
+                    played = ~s_rows
+                    # No rows of the policy's own in the minibatch: nothing for the surrogate to say.
+                    entropy = row_entropy[played].mean() if bool(played.any()) else logits.sum() * 0.0
+                    policy_loss = surrogate[played].mean() if bool(played.any()) else logits.sum() * 0.0
+                if soft:
+                    target = batch["place_target"][idx].to(device)
+                    known = target.sum(-1) > 0.5
+                    ce = -(target * torch.log_softmax(value_logits, dim=-1)).sum(-1)
+                    value_loss = (ce * known).sum() / known.sum() if bool(known.any()) else value_logits.sum() * 0.0
+                elif placement:
+                    value_loss = nn.functional.cross_entropy(
+                        value_logits, batch["places"][idx].to(device), ignore_index=-1
+                    )
+                else:
+                    value_loss = 0.5 * (values - batch["returns"][idx].to(device)).pow(2).mean()
+                loss = policy_loss + vf_coef * value_loss - ent_coef * entropy
+                aux_loss = torch.zeros(())
+                if aux_on:
+                    w = batch["aux_mask"][idx].to(device).float()
+                    bce = nn.functional.binary_cross_entropy_with_logits(
+                        aux_logits, batch["aux_target"][idx].to(device), weight=w, reduction="sum"
+                    )
+                    aux_loss = bce / w.sum() if w.sum() > 0 else bce * 0.0
+                    loss = loss + aux_coef * aux_loss
+                search_loss = None
+                if searching and bool(s_rows.any()):
+                    target = batch["search_policy"][idx].to(device)[s_rows].float()
+                    logp = log_probs[s_rows]
+                    search_loss = -torch.where(target > 0, target * logp, torch.zeros_like(target)).sum(-1).mean()
+                    loss = loss + search_coef * search_loss
+                    if epoch == 0:
+                        with torch.no_grad():
+                            kl_rows = torch.where(
+                                target > 0, target * (target.clamp_min(1e-30).log() - logp), torch.zeros_like(target)
+                            ).sum(-1)
+                            search_kl_sum += kl_rows.sum().item()
+                            search_agree_sum += int((logp.argmax(-1) == target.argmax(-1)).sum())
+                            search_rows += int(s_rows.sum())
+                chunk_loss = loss if len(chunks) == 1 else loss * share
+                if scaler is not None:
+                    scaler.scale(chunk_loss).backward()
+                else:
+                    chunk_loss.backward()
+                with torch.no_grad():
+                    chunk_kl = ((ratio - 1) - log_ratio).mean().item()
+                    kl = chunk_kl if len(chunks) == 1 else kl + chunk_kl * share
+                    stats["kl"].append(chunk_kl)
+                    outside = ((ratio - 1).abs() > clip_eps).float()
+                    if searched is not None:
+                        outside = outside[played]
+                    stats["clip_frac"].append(outside.mean().item() if outside.numel() else 0.0)
+                stats["policy_loss"].append(policy_loss.item())
+                stats["value_loss"].append(value_loss.item())
+                stats["entropy"].append(entropy.item())
+                stats["aux_loss"].append(aux_loss.item())
+                if search_loss is not None:
+                    stats["search_loss"].append(search_loss.item())
             if scaler is not None:
-                scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
                 nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
                 scaler.step(optimizer)
                 scaler.update()
             else:
-                loss.backward()
                 nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
                 optimizer.step()
-            with torch.no_grad():
-                kl = ((ratio - 1) - log_ratio).mean().item()
-                stats["kl"].append(kl)
-                outside = ((ratio - 1).abs() > clip_eps).float()
-                if searched is not None:
-                    outside = outside[played]
-                stats["clip_frac"].append(outside.mean().item() if outside.numel() else 0.0)
-            stats["policy_loss"].append(policy_loss.item())
-            stats["value_loss"].append(value_loss.item())
-            stats["entropy"].append(entropy.item())
-            stats["aux_loss"].append(aux_loss.item())
-            if search_loss is not None:
-                stats["search_loss"].append(search_loss.item())
             if target_kl is not None and kl > 1.5 * target_kl:
                 stop = True
                 break
