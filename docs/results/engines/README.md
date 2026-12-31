@@ -6,6 +6,8 @@ The review of 2026-12-24 ranked "teach piloting first" as the top lead: start tr
 
 **It does not lose, so the lead goes on.** Handed over on turn 10 and played by the finder's own planner, an engine places 3.10 against seven of our nets, where the same seats place 4.13 with their own boards. Handed over on turn 8 it places 1.26. Our net, given the same engines and no training, places 5.15 and 4.24. The gap between the planner and the net is what training on these positions can win.
 
+**How it ended (2026-12-30):** three 24-hour runs taught the net to play most engines it is handed, unfinished ones included, on new engines a little better than the finder's planner. It still does not go for them in the ordinary game, because the shops do not show enough of one engine before turn 10, and by then it is too late (see "Why It Does Not Go for Engines").
+
 Two findings shape what follows:
 
 - **It has to be early.** From turn 12 on, the seat's own board is worth more than a fresh engine.
@@ -146,7 +148,7 @@ What it says:
 - **The ordinary game is level again.** Half of the seats on their own board was enough to hold it.
 - **An engine on turn 10 is too late for the net**: 4.68 on both sets, against 4.01 with its own board. The planner itself gets 4.64 from the 40 new engines there, so this is mostly the engines and not the piloting.
 
-## What Comes Next
+## Taking the Gift Away
 
 The net can now play most engines it is handed, but nobody hands it one in a game. The next step of the lead is to take the gift away piece by piece: a card or two missing, a lower Tier, an earlier turn, until the seat gets there by itself. The cost table is the measure for that step: an engine has to be online by about turn 8, and the turns to spend are the early ones.
 
@@ -199,7 +201,53 @@ A pass on the first alone would not show that engines did it, because the 4x net
 - Whole engines on turn 8 came along: 3.05 on the published ten (3.27 before), 2.05 on the 40 new ones (2.16 before, planner 2.36). Demon build #4 is still weak at 4.60.
 - Whole engines on turn 10 did not: 4.86 on the published ten (4.68 before) and 4.52 on the new ones (4.68 before). Its own board does better there, 4.02 for the 4x net.
 
+## Why It Does Not Go for Engines
+
+Engines pay if they are there by turn 8. The shops do not show enough of one by then, and what they show by turn 10 comes too late.
+
+**What a few engine cards pay.** Round 3's net is given a Tavern Tier and some cards of an engine beside its own minions, 1,000 lobbies an arm, ± 0.07. With nothing given it finishes 4.55 from turn 8. On turn 10 only the seats still in count, which finish about 4.0 with nothing given. The engines have 6 or 7 cards.
+
+| Given | Turn 8, Tier 4 | Turn 8, Tier 5 | Turn 10, Tier 5 |
+| :--- | ---: | ---: | ---: |
+| The Tier alone | 4.19 | 3.76 | 3.78 |
+| 1 or 2 cards | | 3.42 | |
+| 2 or 3 cards | 3.40 | 3.04 | |
+| 3 or 4 cards | 3.11 | 2.70 | 3.96 |
+
+- On turn 8 the first two or three cards are worth 0.7 to 0.8 places, so there is a slope from nothing to a whole engine. The training did its part: for the 4x net, 3 or 4 cards add 0.14 ± 0.09 to the Tier.
+- On turn 10 the same cards are worth nothing (0.15 ± 0.10 worse than the Tier alone).
+
+**What the Tier costs.** One seat is made to level on a curve and pays for it itself. Places lost against the same seat levelling as it likes, paired, ± 0.10:
+
+| Curve | Round 3's net | 4x net |
+| :--- | ---: | ---: |
+| Tier 4 on turn 8 | 0.02 | 0.14 |
+| Tier 4 on turn 7, Tier 5 on turn 8 | 0.35 | 0.73 |
+| Tier 4 on turn 7, Tier 5 on turn 9 | 0.46 | 0.58 |
+| Tier 4 on turn 6, Tier 5 on turn 8 | 0.38 | 0.68 |
+| Tier 4 on turn 8, Tier 5 on turn 10 | 0.15 | |
+
+Round 3 made early levels cheaper, but Tier 5 by turn 8 or 9 still costs more than a third of a place.
+
+**What the shops show** (`rl/scripts/review/reach.py`, 64 lobbies of the 4x net). The most cards of any one of the 400 engines that a seat was shown by the end of the turn, its Discovers included. This is a ceiling, because the engine is picked with hindsight and nobody asks whether the seat could pay for it.
+
+| Levelling | Turn 6 | Turn 8 | Shown 3 by turn 8 | Turn 10 | Shown 3 by turn 10 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| As it likes | 1.2 | 2.2 | 29% | 2.8 | 60% |
+| Tier 4 on turn 8 | 1.2 | 2.2 | 30% | 3.1 | 75% |
+| Tier 5 on turn 8 | 1.2 | 1.8 | 18% | 3.5 | 87% |
+
+The seats hold 1.0 of them on turn 8 and 1.1 on turn 10. Two thirds of the cards of an engine are on Tier 5 and 6, and a seat that is there on turn 8 has paid for it with a third of a place.
+
+So a seat that knew the right engine from the start could hold about one card more on turn 8 than it does now, and no seat knows it. That leaves little to gain from going for engines in these lobbies, which fits what the training found: nothing.
+
+**Limits.** These are lobbies of eight nets that play for tempo and end around turn 15. Among slower opponents an engine on turn 10 could still pay. The 400 engines were searched for their growth from turn 8 to 15, so small engines of low Tiers, such as the magnetic Mechs the nets play already, are not among them.
+
+## What This Means for the Lead
+
+The lead was: teach piloting first, then take the gift away. The first half worked. The second half ends here, because the pieces are not in the shops in time, not because the net cannot use them. Another run with other handovers would meet the same gap of two turns.
+
 ## Files
 
 - `prize_*.txt`: the report of each arm of the prize check.
-- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race). Those of engine2 and engine3 have the same names with `engine2` and `engine3`.
+- The files of engine1 are on the Mac mini: `runs/s15/engine1_check/` (the gate), `runs/s15/engine1_read/` (what it learned), `runs/s15/engine1_best.txt` (the race). Those of engine2 and engine3 have the same names with `engine2` and `engine3`. The arms on what the first steps cost and pay are in `runs/s15/price/`.
