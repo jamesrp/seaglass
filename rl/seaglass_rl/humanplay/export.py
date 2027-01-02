@@ -60,6 +60,11 @@ def describe(kind: str, args: tuple, o: Any) -> str | None:
         if kind == "choose_trinket":
             opts = [TRINKETS.get(t, str(t)) for t in o.trinket_options]
             return f"trinket {opts[a0]} (of {', '.join(opts)})"
+        if kind == "buy_timewarp":
+            opts = [f"{u.name} ({cost})" for u, cost in zip(o.timewarp_options, o.timewarp_option_costs)]
+            return f"timewarp {opts[a0]} (of {', '.join(opts)})"
+        if kind == "exit_timewarp":
+            return f"leave timewarp ({o.chronum} Chronum left)"
         if kind == "choose_hero":
             opts = [HEROES.get(h, str(h)) for h in o.hero_options]
             return f"hero {opts[a0]} (of {', '.join(opts)})"

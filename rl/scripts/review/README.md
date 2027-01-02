@@ -57,6 +57,7 @@ python scripts/review/prize.py run NET.pt $REVIEW_DIR/cores.json $REVIEW_DIR/pri
 | Script | What it does |
 | :--- | :--- |
 | `prize.py` | The build finder's warbands against a net, by the turn the seat is given one: fights turn by turn, final places in real lobbies with the finder's boards or with the net playing the warband on, and the same seats with nothing given. |
+| `reach.py` | How many cards of one engine the shops and Discovers show a seat by each turn, how many it buys and how many it holds. |
 | `watch.py` | Plays lobbies (all-search, mixed, slow ladder, plain self-play, rule bots) and writes the per-turn log and the replay. |
 | `analyze.py` | Tavern Tier, Gold, rolls, buys and board stats by turn; the first turn on each Tier; the most common cards on final boards. |
 | `show.py` | Prints one seat's game turn by turn, or a lobby summary. |

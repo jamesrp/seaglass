@@ -98,8 +98,6 @@ class HumanLobbyConfig(play.LobbyConfig):
 
     names: tuple[str, ...] = ()
     extra_meta: tuple[tuple[str, str], ...] = ()
-    # The browser page has no Timewarped Tavern UI yet, so human games play without it.
-    timewarp: bool = False
 
     def make(self, seed: int, meta: dict[str, str] | None = None) -> seaglass.LobbyGame:
         return seaglass.LobbyGame(

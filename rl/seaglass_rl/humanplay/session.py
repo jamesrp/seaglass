@@ -132,7 +132,7 @@ class HumanSeat:
     """The bot `play_games` runs for the human: `act(seat)` publishes the Tavern and waits for a click.
 
     The clock counts only the time spent waiting here. When the turn's budget is spent, `act` plays
-    for the human: the pending Trinket or Discover choice, else End Turn."""
+    for the human: the pending Trinket or Discover choice, out of the Timewarped Tavern, else End Turn."""
 
     def __init__(self, session: Session, tracker: Tracker, turn_seconds: float, texts_note: str | None = None) -> None:
         self.session = session
@@ -208,7 +208,7 @@ class HumanSeat:
             self.tracker.add_log(f"Turn {turn}: out of time")
         legal = sorted(ids)
         kinds = {i: action_from_index(i).kind for i in legal}
-        for kind in ("choose_trinket", "choose_discover"):
+        for kind in ("choose_trinket", "choose_discover", "exit_timewarp"):
             for i in legal:
                 if kinds[i] == kind:
                     return i

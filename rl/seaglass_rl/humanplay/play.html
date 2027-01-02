@@ -41,7 +41,7 @@ a { color: var(--cyan); }
 .stat b { font-size: 22px; font-variant-numeric: tabular-nums; }
 .stat small { font-size: 12px; }
 .stat.hpst b { color: #ff8a80; } .stat.hpst i { font-style: normal; color: #c9d1dc; font-size: 15px; }
-.stat.goldst b { color: var(--gold); } .stat.tierst b { color: #c9a2ff; }
+.stat.goldst b { color: var(--gold); } .stat.tierst b { color: #c9a2ff; } .stat.chrst b { color: #7fe0d0; }
 #clock { min-width: 86px; justify-content: center; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; border-color: var(--cyan); color: var(--cyan); padding: 0 12px; }
 #clock.red { color: #fff; background: #b32020; border-color: #ff9a9a; animation: blink 1s ease-in-out infinite; }
 #clock.off { color: var(--muted); border-color: var(--line); font-size: 22px; }
@@ -177,6 +177,8 @@ details summary { padding: 4px 8px; cursor: pointer; color: var(--muted); }
 .discard { position: relative; cursor: pointer; }
 .discard:hover .card { outline: 4px solid var(--cyan); outline-offset: 4px; }
 .discard .dl { margin-top: 8px; font-size: 12px; color: var(--muted); max-width: 220px; white-space: pre-line; }
+.discard.off { cursor: default; opacity: .45; } .discard.off:hover .card { outline: none; }
+.discard .dl.chr { font-size: 16px; font-weight: 700; color: #7fe0d0; }
 #peek { z-index: 31; left: 560px; top: 76px; }
 .big-btn { height: 44px; padding: 0 22px; border: 3px solid var(--line); border-radius: 12px; background: var(--wood-2); font-size: 18px; font-weight: 700; cursor: pointer; }
 .big-btn:hover { border-color: var(--cyan); color: var(--cyan); }
@@ -247,7 +249,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
   let allOpen = false;     // "All actions" expanded
   let dragSrc = null;
   let toastTimer = 0;
-  const KW = { taunt: "Taunt", divine_shield: "Divine", reborn: "Reborn", venomous: "Venom", windfury: "Windfury", stealth: "Stealth", magnetic: "Magnetic" };
+  const KW = { taunt: "Taunt", divine_shield: "Divine", reborn: "Reborn", venomous: "Venom", windfury: "Windfury", stealth: "Stealth", magnetic: "Magnetic", resilient: "Resilient" };
   const KWTIP = { taunt: "Taunt: enemies must attack this minion first.", divine_shield: "Divine Shield: blocks the first damage.", reborn: "Reborn: returns once with 1 Health after dying.", venomous: "Venomous: destroys any minion it damages (once).", windfury: "Windfury: attacks twice.", stealth: "Stealth: can't be attacked until it attacks.", magnetic: "Magnetic: play it onto a friendly minion of its type to merge with it." };
 
   const me = () => (S && S.me) || {};
@@ -427,6 +429,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
       const gift = typeof g === "string" ? { name: g } : (g || {});
       s += `\n<b>Dark Gift: ${esc(gift.name || "?")}</b>${gift.text ? " " + esc(gift.text) : ""}`;
     }
+    if (c.locked) s += `\n<span class="m">Locked: it can't be played yet</span>`;
     if (c.frozen) s += `\n<span class="m">Frozen</span>`;
     if (c.costs_health) s += `\n<span class="m">Costs Health</span>`;
     if (extra) s += `\n<span class="a">${esc(extra)}</span>`;
@@ -453,13 +456,13 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
     const el = h("div", { class: cls.join(" "), tip: cardTip(c, o.tipExtra) });
     el.append(h("div", { class: "top" },
       h("span", { text: c.spell ? "Spell" : "T" + num(c.tier, "?") }),
-      h("span", { class: "fz", text: (c.frozen ? "❄ " : "") + (c.counter ? "×" + c.counter : "") + (arr(c.gifts).length ? " ★" + arr(c.gifts).length : "") })));
+      h("span", { class: "fz", text: (c.locked ? "🔒 " : "") + (c.frozen ? "❄ " : "") + (c.counter ? "×" + c.counter : "") + (arr(c.gifts).length ? " ★" + arr(c.gifts).length : "") })));
     el.append(h("div", { class: "name", text: (c.name || "?") + (c.golden ? " ★" : "") }));
     if (!c.spell && arr(c.tribes).length) el.append(h("div", { class: "tribe", text: arr(c.tribes).join(" / ") }));
     if (kws.length) el.append(h("div", { class: "kws" }, kws.map((k) => h("span", { class: "kw " + (KW[k] ? k : "misc"), text: KW[k] || k }))));
     if (c.text && !o.mini) el.append(h("div", { class: "rt", text: c.text }));
     if (c.spell) {
-      el.append(h("div", { class: "cost", text: num(c.spell_cost) + (c.costs_health ? "♥" : "") }));
+      if (c.spell_cost != null) el.append(h("div", { class: "cost", text: num(c.spell_cost) + (c.costs_health ? "♥" : "") }));
     } else {
       el.append(h("div", { class: "atk", text: num(c.attack) }), h("div", { class: "hp", text: num(c.health) }));
     }
@@ -502,6 +505,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
     top.append(h("div", { class: "stat hpst", tip: "Health + Armor" }, h("small", { text: "♥" }), h("b", { text: String(num(m.health)) }), m.armor ? h("i", { text: "+" + m.armor }) : null));
     top.append(h("div", { class: "stat goldst" }, h("small", { text: "Gold" }), h("b", { text: num(m.gold) + "/" + num(m.max_gold) }),
       m.bonus_gold_next_turn ? h("small", { text: "(+" + m.bonus_gold_next_turn + " next)" }) : null));
+    if (m.chronum) top.append(h("div", { class: "stat chrst", tip: "Chronum: what cards cost in the Timewarped Tavern (turns 6 and 9). What you don't spend, you keep." }, h("small", { text: "Chronum" }), h("b", { text: String(m.chronum) })));
     top.append(h("div", { class: "stat tierst" }, h("small", { text: "Tier" }), h("b", { text: String(num(m.tier, 1)) })));
     top.append(h("div", { class: "spacer" }));
     const up = m.upgrade_cost == null ? "Upgrade" : `Upgrade (${m.upgrade_cost})`;
@@ -651,9 +655,8 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
     el.append(hb);
     const trs = arr(m.trinkets);
     const tb = h("div", { class: "box" }, h("h3", { text: "Trinkets" }));
-    if (!trs.length) tb.append(h("div", { class: "txt", text: "None" }));
     for (const t of trs) tb.append(h("div", { class: "t", tip: `<b>${esc(t.name)}</b>\n${esc(t.text || "")}` }, h("b", { text: t.name || "?" }), t.text ? h("div", { class: "txt", text: t.text }) : null));
-    el.append(tb);
+    if (trs.length) el.append(tb); // Season 15 has none
     const tribes = arr(S.game && S.game.tribes);
     el.append(h("div", { class: "box" }, h("h3", { text: "Minion types in this lobby" }), tribes.length ? tribes.map((t) => h("span", { class: "tribe-chip", text: String(t) })) : h("span", { class: "txt", text: "?" })));
     const lg = h("div", { id: "log" }, arr(S.log).map((l) => h("div", { text: String(l) })));
@@ -701,7 +704,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
       ap(d, h("div", { class: "spin" }), h("h2", { text: "Waiting for the lobby..." }), S && S.message && st === "waiting" ? h("p", { text: S.message }) : null);
       return;
     }
-    // Choices: Discover, then trinket, then hero.
+    // Choices: Discover, then the Timewarped Tavern, then trinket, then hero.
     const discover = arr(m.discover), as = acts();
     let content = null;
     if (st === "shop" && discover.length && as.some((a) => a.kind === "choose_discover")) {
@@ -711,6 +714,14 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
         if (a) w.addEventListener("click", () => act(a)); else w.style.opacity = ".5";
         return w;
       })];
+    } else if (m.timewarp && as.some((a) => a.kind === "exit_timewarp")) {
+      const out = as.find((a) => a.kind === "exit_timewarp");
+      content = [`${m.timewarp.major ? "Major" : "Minor"} Timewarp`, `You have ${num(m.chronum)} Chronum. What you don't spend is kept for the next visit.`, arr(m.timewarp.options).map((c, i) => {
+        const a = as.find((x) => x.kind === "buy_timewarp" && refEq(x.src, "timewarp", i));
+        const w = h("div", { class: "discard" + (a ? "" : " off"), tip: cardTip(c) }, cardEl({ ...c, spell_cost: null }, { big: true }), h("div", { class: "dl chr", text: `${num(c.cost)} Chronum` }));
+        if (a) w.addEventListener("click", () => act(a));
+        return w;
+      }), h("button", { class: "big-btn", type: "button", text: out.label, on: { click: () => act(out) } })];
     } else if (as.some((a) => a.kind === "choose_trinket") && arr(m.trinket_options).length) {
       content = ["Choose a trinket", "", arr(m.trinket_options).map((t, i) => {
         const a = as.find((x) => x.kind === "choose_trinket" && refEq(x.src, "trinket", t.index != null ? t.index : i));
@@ -733,7 +744,7 @@ pre.err { max-width: 1000px; max-height: 520px; overflow: auto; padding: 10px; t
       $("stage").append(b); return;
     }
     const d = pane();
-    ap(d, h("h2", { text: content[0] }), content[1] ? h("p", { text: content[1] }) : null, h("div", { class: "opts" }, content[2]));
+    ap(d, h("h2", { text: content[0] }), content[1] ? h("p", { text: content[1] }) : null, h("div", { class: "opts" }, content[2]), content[3]);
     if (st === "shop") ap(d, h("button", { class: "tb", type: "button", text: "Look at the board first", on: { click: () => { peek = true; renderOverlay(); } } }));
   }
 
