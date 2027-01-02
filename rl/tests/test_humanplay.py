@@ -266,8 +266,10 @@ def test_timeout_picks_the_pending_choice() -> None:
     assert human._timed_out(seat, 4, discover) == index("choose_discover", 0)
     both = discover | {index("choose_trinket", 1), index("choose_trinket", 3)}
     assert human._timed_out(seat, 4, both) == index("choose_trinket", 1)
+    visit = {index("buy_timewarp", 0), index("exit_timewarp")}
+    assert human._timed_out(seat, 6, visit) == index("exit_timewarp")
     assert human._timed_out(seat, 5, {index("buy", 0), END_TURN_INDEX}) == END_TURN_INDEX
-    assert game.meta["human_timeouts"] == "4,5"
+    assert game.meta["human_timeouts"] == "4,6,5"
 
 
 def test_quit_and_errors_save_the_game_so_far(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -300,7 +302,7 @@ def test_every_legal_action_has_a_label_and_valid_refs(tmp_path: Path, with_text
     if with_texts and not HAVE_BINARY:
         pytest.skip("match_replay is not built")
     tx = texts_mod.load() if with_texts else texts_mod.Texts()
-    checked = 0
+    checked, visits = 0, set()
     for seed in (1, 2):
         _, human = play_game(tmp_path / str(seed), ["heuristic"], seed=seed, tx=tx)
         for st in human.states:
@@ -316,6 +318,7 @@ def test_every_legal_action_has_a_label_and_valid_refs(tmp_path: Path, with_text
                 "discover": len(me["discover"] or []),
                 "hero": len(me["hero_options"]),
                 "trinket": len(me["trinket_options"]),
+                "timewarp": len(me["timewarp"]["options"]) if me["timewarp"] else 0,
                 "power": 3,
             }
             ids = [a["id"] for a in st["actions"]]
@@ -328,7 +331,7 @@ def test_every_legal_action_has_a_label_and_valid_refs(tmp_path: Path, with_text
                 for ref in (a["src"], a["dst"]):
                     if ref is not None and ref["zone"] != "pair":
                         assert 0 <= ref["index"] < sizes[ref["zone"]] or (ref["zone"] == "power" and ref["index"] in (1, 2)), a
-                if a["kind"] in ("buy", "sell", "choose_discover", "choose_hero", "choose_trinket"):
+                if a["kind"] in ("buy", "sell", "choose_discover", "choose_hero", "choose_trinket", "buy_timewarp"):
                     assert a["src"] is not None and a["dst"] is None
                 if a["kind"] == "end_turn":
                     assert a["src"] is None and a["dst"] is None
@@ -336,7 +339,12 @@ def test_every_legal_action_has_a_label_and_valid_refs(tmp_path: Path, with_text
                 assert (a["kind"] == "reposition") == (a["dst"] is not None and a["dst"]["zone"] == "slot"), a
             assert legal
             checked += 1
+            if me["timewarp"]:
+                visits.add((st["turn"], me["timewarp"]["major"]))
+                assert me["chronum"] > 0 and any(a["kind"] == "exit_timewarp" for a in st["actions"])
+                assert all(c["cost"] in (1, 2, 3) and (c["text"] or not with_texts) for c in me["timewarp"]["options"])
     assert checked > 100
+    assert (6, False) in visits
 
 
 def finish(game: Any, p: int) -> None:
@@ -369,7 +377,8 @@ def test_the_snapshot_reads_only_the_humans_seat() -> None:
         tracker = state.Tracker({"names": names, "human_seat": human}, texts_mod.Texts())
         rng = random.Random(human)
         game.begin_phase()
-        for turn in range(5):
+        visits = []
+        for turn in range(11):
             for p in game.active_players():
                 if p != human:
                     finish(game, p)
@@ -382,6 +391,8 @@ def test_the_snapshot_reads_only_the_humans_seat() -> None:
             legal = spy.legal_actions(human)
             snap = tracker.snapshot(spy, "shop" if game.phase == "turn" else "hero", legal=legal)
             json.dumps(snap)
+            if snap["me"]["timewarp"]:
+                visits.append((game.turn, snap["me"]["timewarp"]["major"]))
             players = {a[0] for _, a in spy.calls if a and isinstance(a[0], int)}
             assert players <= {human}, spy.calls
             # Hands, shops and trinkets are only the human's; the others show a name, a hero, numbers and a seen board.
@@ -399,6 +410,7 @@ def test_the_snapshot_reads_only_the_humans_seat() -> None:
             if game.done:
                 break
             game.begin_phase()
+        assert visits == [(6, False), (9, True)]
 
 
 @pytest.mark.skipif(not HAVE_BINARY, reason="match_replay is not built")

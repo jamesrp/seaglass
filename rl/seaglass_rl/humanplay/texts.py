@@ -99,9 +99,12 @@ class Texts:
     def card(self, card_id: int) -> dict[str, Any] | None:
         return self._get("cards", card_id)
 
-    def text(self, card_id: int) -> str | None:
+    def text(self, card_id: int, golden: bool = False) -> str | None:
+        """A card's rules text; a Golden Timewarped minion has its own."""
         card = self.card(card_id)
-        return card.get("text") if card else None
+        if not card:
+            return None
+        return (golden and card.get("golden_text")) or card.get("text")
 
     def stat_buffs(self, card_id: int) -> list[list[int]]:
         """The printed `[atk, hp]` of a Tavern spell's stat buffs, which the spell bonus adds to."""

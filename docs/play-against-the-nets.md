@@ -17,7 +17,7 @@ python3.12 -m venv .venv && source .venv/bin/activate
 pip install torch numpy maturin
 (cd rl && maturin develop --release --manifest-path ../engine/Cargo.toml --features python)
 cargo build --release --manifest-path tools/Cargo.toml --bin match_replay
-mkdir -p nets && cp /path/to/runs/school/l2/latest.pt nets/l2.pt
+mkdir -p nets && cp /path/to/runs/s15/big16e/latest.pt nets/big16e.pt
 ```
 
 `match_replay` is optional. Without it the game still runs, but the cards show no rules text and no
@@ -37,15 +37,15 @@ From the clone's root, with its venv active:
 
 ```bash
 export PYTHONPATH=rl:bots
-python -m seaglass_rl.humanplay nets/l2.pt                              # you vs 7 copies of l2
-python -m seaglass_rl.humanplay l2=nets/l2.pt sovereign 9kgamerbot      # the list is cycled over the 7 seats
-python -m seaglass_rl.humanplay nets/l2.pt --games 2 --name James
+python -m seaglass_rl.humanplay nets/big16e.pt                              # you vs 7 copies of big16e
+python -m seaglass_rl.humanplay big16e=nets/big16e.pt sovereign 9kgamerbot      # the list is cycled over the 7 seats
+python -m seaglass_rl.humanplay nets/big16e.pt --games 2 --name James
 ```
 
 It opens `http://127.0.0.1:8765/` (`--no-browser` to skip, `--port 0` for any free port). Ctrl-C,
 or the page's Quit button, saves the game in progress and stops.
 
-An opponent is a checkpoint path, `LABEL=PATH`, or a bot name (`heuristic`, `random`, `9kgamerbot`, `9kgamerbot-tempo`, `apex`, `sovereign`). A checkpoint's label is its file stem (`nets/l2.pt` is `l2`), or its folder's name for `latest.pt`. Options:
+An opponent is a checkpoint path, `LABEL=PATH`, or a bot name (`heuristic`, `random`, `9kgamerbot`, `9kgamerbot-tempo`, `apex`, `sovereign`). A checkpoint's label is its file stem (`nets/big16e.pt` is `big16e`), or its folder's name for `latest.pt`. Options:
 
 | Option | Meaning |
 |---|---|
@@ -62,14 +62,17 @@ An opponent is a checkpoint path, `LABEL=PATH`, or a bot name (`heuristic`, `ran
 
 The move rules of the checkpoint seats (step cap, end-of-turn step, Reposition, Freeze) are the first checkpoint's, and every other checkpoint must agree. Your own seat plays the engine's rules, as the rule bots do: you can move minions and Freeze at any time in your turn.
 
+The rules are Season 15's (Patch 37.2). On turns 6 and 9 the Timewarped Tavern opens over the page: click
+a card to take it for its Chronum, or leave and keep what you have for the next visit.
+
 ## The clock
 
 There is no clock by default: the page is slower to use than the game's, so a clock would measure
 the page more than the play. `--turn-seconds 90` gives you the engine's turn timer as real time,
 counted only while the game waits for you (not the nets' thinking). The engine's own timer is
 simulated (each action costs 250 ms), so a person never hits it. The hero choice has no clock.
-When your clock runs out the game acts for you: the pending trinket or Discover choice, else End
-Turn. Those turns are listed as `timeouts` in the JSON and as `human_timeouts` in the replay
+When your clock runs out the game acts for you: the pending trinket or Discover choice, out of the
+Timewarped Tavern, else End Turn. Those turns are listed as `timeouts` in the JSON and as `human_timeouts` in the replay
 header. With or without a clock, `human_clock` in the JSON has the seconds you took on each turn.
 
 ## What is exported

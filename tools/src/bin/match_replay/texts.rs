@@ -13,8 +13,8 @@ use serde::Serialize;
 
 use seaglass::cards::{self, spells, tokens};
 use seaglass::scenario::card_index;
-use seaglass::{dark_gifts, heroes, replay, trinkets, CardId};
-use seaglass_tools::render::text::{card_text, stat_buffs};
+use seaglass::{dark_gifts, heroes, replay, timewarp, trinkets, CardId};
+use seaglass_tools::render::text::{card_text, golden_text, stat_buffs};
 
 #[derive(Serialize)]
 struct Texts {
@@ -38,6 +38,9 @@ struct DarkDiscovery {
 #[derive(Serialize)]
 struct CardInfo {
     text: Option<&'static str>,
+    /// A Golden card's own text, where the game words it separately (`render::text::golden_text`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    golden_text: Option<&'static str>,
     /// `ActivateTargetKind` as its variant name.
     activate: String,
     /// A spell that needs a minion of the board as its target.
@@ -83,15 +86,27 @@ fn texts() -> Texts {
     for card in card_index().cards() {
         cards_out.entry(card.card_id).or_insert_with(|| CardInfo {
             text: card_text(card.card_id),
+            golden_text: golden_text(card.card_id),
             activate: format!("{:?}", cards::activate_target_kind(card.card_id)),
             board_target: spells::spell_requires_board_target(card.card_id),
             stat_buffs: stat_buffs(card.card_id),
+        });
+    }
+    // The Timewarped cards are outside the card index too.
+    for card in timewarp::TIMEWARP_CARDS {
+        cards_out.entry(card.id).or_insert_with(|| CardInfo {
+            text: card_text(card.id),
+            golden_text: golden_text(card.id),
+            activate: format!("{:?}", cards::activate_target_kind(card.id)),
+            board_target: card.is_spell && spells::spell_requires_board_target(card.id),
+            stat_buffs: stat_buffs(card.id),
         });
     }
     // The Choose One options are not cards of the index; a Discover shows them.
     for id in (0..4096).filter(|&id| tokens::is_choice_option(id)) {
         cards_out.entry(id).or_insert_with(|| CardInfo {
             text: card_text(id),
+            golden_text: None,
             activate: format!("{:?}", cards::activate_target_kind(id)),
             board_target: false,
             stat_buffs: stat_buffs(id),
@@ -187,6 +202,14 @@ mod tests {
         assert!(card["text"].as_str().unwrap().starts_with("Divine Shield."));
         assert_eq!(card["activate"], "None");
         assert!(!data["engine"].as_str().unwrap().is_empty());
+    }
+
+    #[test]
+    fn timewarped_cards_are_in_the_table() {
+        let data = data();
+        for card in timewarp::TIMEWARP_CARDS {
+            assert!(data["cards"][card.id.to_string()]["text"].is_string(), "{}", card.name);
+        }
     }
 
     #[test]

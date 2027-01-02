@@ -21,8 +21,7 @@ from .texts import TOKEN_TEXT, Texts
 HEROES = {i: name for i, name, _ in seaglass.heroes_table()}
 TRINKETS = {row[0]: row[1] for row in seaglass.trinkets_table()}
 GIFTS = {row[0]: row[1] for row in seaglass.dark_gifts_table()}
-KEYWORDS = ("taunt", "divine_shield", "reborn", "venomous", "windfury", "stealth", "magnetic")
-COUNTERS = {name: i for i, name in enumerate(seaglass.player_counter_names())}
+KEYWORDS = ("taunt", "divine_shield", "reborn", "venomous", "windfury", "stealth", "magnetic", "resilient")
 LOG_LINES = 14
 
 _warned: set[tuple[str, Any, Any]] = set()
@@ -35,7 +34,7 @@ def hero_name(hero_id: int) -> str | None:
 def card_view(u: Any, texts: Texts, pc: Mapping[str, int] | None = None) -> dict[str, Any]:
     """A shop, hand, board or Discover card. Its text has the numbers it will use now (`livetext`);
     `pc`, the owner's counters, only for the human's own cards."""
-    printed = texts.text(u.card_id) or TOKEN_TEXT.get(u.name)
+    printed = texts.text(u.card_id, u.is_golden) or TOKEN_TEXT.get(u.name)
     buffs = texts.stat_buffs(u.card_id)
     text = live_text(u, printed, buffs, pc)
     return {
@@ -51,6 +50,7 @@ def card_view(u: Any, texts: Texts, pc: Mapping[str, int] | None = None) -> dict
         "tribes": ["all"] if u.tribe == "all" else list(u.tribes),
         "keywords": [k for k in KEYWORDS if getattr(u, k)],
         "frozen": u.frozen,
+        "locked": getattr(u, "locked", False),
         "counter": u.counter,
         "gifts": [gift_view(g, texts) for g in u.dark_gifts],
         "text": text,
@@ -175,6 +175,10 @@ def _describe(
         return f"Choose {HEROES.get(obs.hero_options[a0], '?')}", _ref("hero", a0), None
     if kind == "choose_trinket":
         return f"Choose {TRINKETS.get(obs.trinket_options[a0], '?')}", _ref("trinket", a0), None
+    if kind == "buy_timewarp":
+        return f"Take {_label_name(obs.timewarp_options[a0])} ({obs.timewarp_option_costs[a0]} Chronum)", _ref("timewarp", a0), None
+    if kind == "exit_timewarp":
+        return f"Leave the Timewarped Tavern (keep {obs.chronum} Chronum)", None, None
     if kind == "refresh":
         return ("Refresh (free)" if obs.free_refreshes else f"Refresh ({obs.refresh_cost} Gold)"), None, None
     if kind == "upgrade_tavern":
@@ -271,6 +275,16 @@ def me_view(obs: Any, name: str, seat: int, texts: Texts, legal: list[Any]) -> d
         "discover": None if obs.discover_pending is None else [card_view(u, texts, pc) for u in obs.discover_pending],
         "hero_options": [{"index": i, **_hero_view(h, obs, texts)} for i, h in enumerate(obs.hero_options)],
         "trinket_options": offers,
+        "chronum": obs.chronum,
+        # The Timewarped Tavern while the seat is in it (`engine/docs/timewarp.md`), else None.
+        "timewarp": {
+            "major": obs.timewarp_major,
+            "options": [
+                {"cost": cost, **card_view(u, texts, pc)} for u, cost in zip(obs.timewarp_options, obs.timewarp_option_costs)
+            ],
+        }
+        if obs.timewarp_options
+        else None,
         "trinkets": trinkets,
         "dark_gifts": {
             "enabled": obs.dark_gifts_enabled,
@@ -333,6 +347,20 @@ def lobby_view(game: Any, human: int, obs: Any, ctx: Any, names: list[str], text
     }
 
 
+def combat_result(game: Any, seat: int, turn: int) -> str:
+    """`"won"`, `"lost"` or `"tie"` for `seat` in `turn`'s combat, from the replay so far. (The engine clears
+    its own `last_combat_won` as the next turn starts, before anyone can read it.)"""
+    timeline = game.timeline()
+    for i in range(len(timeline) - 1, -1, -1):
+        frame = timeline[i]
+        if frame.turn < turn:
+            break
+        if frame.turn == turn and frame.kind in ("combat", "ghost_combat") and frame.combatants is not None and seat in frame.combatants:
+            win, lose = ("a_win", "b_win") if frame.combatants[0] == seat else ("b_win", "a_win")
+            return {win: "won", lose: "lost"}.get(frame.outcome, "tie")
+    return "tie"
+
+
 class Tracker:
     """What the page shows beyond the Tavern, kept across one game's turns: the lobby log, the
     last combat, and the knockouts. Fed by `HumanSeat.act` and the `on_turn_end` hook."""
@@ -377,9 +405,7 @@ class Tracker:
         if game.turn <= 1 or self.total_before is None:
             self.last_combat = None
             return
-        won = obs.player_counters[COUNTERS["last_combat_won"]]
-        lost = obs.player_counters[COUNTERS["last_combat_lost"]]
-        result = "won" if won else "lost" if lost else "tie"
+        result = combat_result(game, self.human, game.turn - 1)
         if last is None:
             result = "bye"
         damage = max(0, self.total_before - (obs.health + obs.armor)) if result == "lost" else 0
